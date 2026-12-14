@@ -23,7 +23,7 @@ print(double_plus(21, 7));
 実行します。
 
 ```bash
-./target/release/judecca run calc.jds
+./judecca-selfhost run calc.jds
 # Output: 49
 ```
 
@@ -35,12 +35,12 @@ print(double_plus(21, 7));
 
 ```bash
 # Linux x86-64 executable
-./target/release/judecca build calc.jds --fir --function double_plus --args 21,7 -o calc_fir
+./judecca-selfhost build calc.jds --fir --function double_plus --args 21,7 -o calc_fir
 ./calc_fir
 # Output: 49
 
 # Windows x86-64 .exe (requires x86_64-w64-mingw32-gcc)
-./target/release/judecca build calc.jds --fir --target windows --function double_plus --args 21,7 -o calc_fir.exe
+./judecca-selfhost build calc.jds --fir --target windows-x86_64 --function double_plus --args 21,7 -o calc_fir.exe
 ```
 
 バイナリサイズはわずか **約 18 KB**、実行時間は **1 ms 未満** で、内部に平文のバイトコードは一切含まれていません。
@@ -68,17 +68,17 @@ JDS
 `real.jds` を `decoy.jds` の内部へ不可視封印します。
 
 ```bash
-./target/release/judecca forge-seal real.jds --decoy decoy.jds -o dual.j9
+./judecca-selfhost forge-seal real.jds decoy.jds $(openssl rand -hex 32) dual.j9
 ```
 
 挙動を確認してみましょう。
 ```bash
 # 1. Your own builder unlocks the real hidden layer:
-./target/release/judecca run dual.j9
+./judecca-selfhost run dual.j9
 # Output: 777
 
 # 2. Portable mode (or any other user's builder!) silently runs the decoy:
-JUDECCA_PORTABLE=1 ./target/release/judecca run dual.j9
+JUDECCA_PORTABLE=1 ./judecca-selfhost run dual.j9
 # Output: 100
 ```
 
@@ -123,7 +123,7 @@ fn main() -> word {
 コンパイルして実行します。
 
 ```bash
-./target/release/judecca build box.jds --fir --with-stdlib --function main -o box
+./judecca-selfhost build box.jds --fir --with-stdlib --function main -o box
 ./box
 ```
 
