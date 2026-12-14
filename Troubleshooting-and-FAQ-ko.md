@@ -1,0 +1,48 @@
+[日本語](Troubleshooting-and-FAQ-ja) · [English](Troubleshooting-and-FAQ) · **한국어**
+
+# 문제 해결 및 FAQ
+
+## 자주 발생하는 컴파일러 오류
+
+### `E1001: 0.1 word literal must be in 0..255`
+- **원인:** 기본 워드 너비가 8비트(`%u8;`)이므로 `480`이나 `0xC41A28` 같은 값이 255를 초과합니다.
+- **해결:** `.jds` 파일 첫 줄에 **`word u64;`**(`.jud` 파일에서는 `%u64;`)를 추가하세요.
+
+### `E1001: expected expression (current token: Step / Word / Repeat)`
+- **원인:** 예약어(예: `step`)를 변수나 매개변수 이름으로 사용했습니다.
+- **해결:** 변수 이름을 변경하세요(예: `step` -> `vel` 또는 `stride`). 전체 예약어 목록은 [JDS 언어 레퍼런스](JDS-Language-Reference-ko)를 참고하세요.
+
+### `E2001: branch stack types differ`
+- **원인:** `if` 블록이 값을 반환하거나 스택에 값을 남겼지만 짝이 되는 `else` 분기가 없습니다.
+- **해결:** 분기 내부에서 값을 변경하거나 반환할 때는 항상 `if { ... } else { ... }` 쌍으로 작성하세요.
+
+### `--fir --fir-key`로 빌드한 바이너리가 종료 코드 `5`로 즉시 종료됨
+- **원인:** 실행 파일이 2-of-2 `FIRL:` 서버 리스에 바인딩되어 있으며 `FIR_LEASE`가 누락되었거나 변조·만료되었습니다.
+- **해결:** 일치하는 `fir.key`로 새 리스 토큰을 발급해 실행하세요.
+  ```bash
+  FIR_LEASE=$(judecca fir-lease --fir-key fir.key --ttl 300) ./your_app
+  ```
+
+### Linux에서 GUI 창이 열리지 않음
+- **원인:** `libSDL2-2.0.so.0`이 설치되어 있지 않습니다.
+- **해결:** SDL2를 설치하거나(Arch: `sudo pacman -S sdl2`, Debian/Ubuntu: `sudo apt install libsdl2-2.0-0`), `FIR_GUI_HEADLESS_PPM=/tmp/out.ppm ./your_app`로 헤드리스 테스트를 실행하세요.
+
+### Linux에서 Windows `.exe` 크로스 컴파일이 실패함
+- **원인:** `x86_64-w64-mingw32-gcc`가 설치되어 있지 않습니다.
+- **해결:** MinGW-w64를 설치하세요(Arch: `sudo pacman -S mingw-w64-gcc`, Debian/Ubuntu: `sudo apt install gcc-mingw-w64-x86-64`).
+
+---
+
+## 자주 묻는 질문 (FAQ)
+
+### 컴파일된 앱을 실행하려면 최종 사용자도 Rust를 설치해야 하나요?
+**아니요.** `judecca build --fir`로 빌드한 실행 파일은 Rust 런타임 의존성이 전혀 없는 단독 네이티브 Linux ELF64 또는 Windows PE64 `.exe` 바이너리(약 18~43 KB)입니다.
+
+### 팀원이 같은 `.j9` 파일을 실행했는데 결과가 다른 이유는 무엇인가요?
+**Personal Forge**가 새로 `cargo build`할 때마다 고유한 256비트 시드를 생성하기 때문입니다. 팀이나 CI에서 완전히 동일한 빌더를 공유하려면 `judecca forge-keygen -o .fir_forge.key`로 공통 키를 하나 생성하고 `JUDECCA_FIR_FORGE_KEY=... cargo build --release`로 빌드하세요.
+
+### Judecca FIR는 외부 Rust 크레이트 의존성이 있나요?
+**전혀 없습니다.** `Cargo.toml`과 `build.rs` 모두 Rust 표준 라이브러리(`std`)만 사용하며 완전히 오프라인으로 컴파일됩니다.
+
+### Judecca FIR는 상업적 용도로도 정말 무료인가요?
+**네.** Judecca FIR는 **MIT 라이선스**로 배포됩니다.

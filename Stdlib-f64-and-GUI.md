@@ -1,3 +1,5 @@
+[日本語](Stdlib-f64-and-GUI-ja) · **English** · [한국어](Stdlib-f64-and-GUI-ko)
+
 # Stdlib: `f64`, Filesystem, TCP Sockets & GUI
 
 Judecca FIR includes a zero-dependency C99 standard library (`src/fir_stdlib.rs`) with **Personal Forge shuffled hostcall IDs** (`FIR_HOSTCALL`), enabling pure `.jds` programs to perform floating-point math, file I/O, TCP networking, and 60 FPS GUI rendering.

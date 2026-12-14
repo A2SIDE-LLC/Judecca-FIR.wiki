@@ -1,6 +1,25 @@
 ### Judecca FIR Wiki
 
-- [Home](Home)
+<details open>
+<summary><strong>日本語</strong></summary>
+
+- [ホーム](Home)
+- [はじめに](Getting-Started-ja)
+- [チュートリアル：ゼロからゲーム開発まで](Tutorials-Zero-to-Game-ja)
+- [JDS 言語リファレンス](JDS-Language-Reference-ja)
+- [5 層構文ガイド](5-Tier-Syntax-ja)
+- [Personal Forge (FIRF1)](Personal-Forge-ja)
+- [FIR2 Shield & サーバーリース](FIR2-Shield-and-Server-Lease-ja)
+- [標準ライブラリ：f64・FS・ソケット・GUI](Stdlib-f64-and-GUI-ja)
+- [ツール・IDE・セルフホスティング](Tools-and-IDE-ja)
+- [トラブルシューティング & FAQ](Troubleshooting-and-FAQ-ja)
+
+</details>
+
+<details>
+<summary><strong>English</strong></summary>
+
+- [Home](Home-en)
 - [Getting Started](Getting-Started)
 - [Tutorials: Zero to Game](Tutorials-Zero-to-Game)
 - [JDS Language Reference](JDS-Language-Reference)
@@ -10,3 +29,21 @@
 - [Stdlib: f64, FS, Sockets & GUI](Stdlib-f64-and-GUI)
 - [Tools, IDE & Self-Hosting](Tools-and-IDE)
 - [Troubleshooting & FAQ](Troubleshooting-and-FAQ)
+
+</details>
+
+<details>
+<summary><strong>한국어</strong></summary>
+
+- [홈](Home-ko)
+- [시작하기](Getting-Started-ko)
+- [튜토리얼: 기초부터 게임 개발까지](Tutorials-Zero-to-Game-ko)
+- [JDS 언어 레퍼런스](JDS-Language-Reference-ko)
+- [5계층 문법 가이드](5-Tier-Syntax-ko)
+- [Personal Forge (FIRF1)](Personal-Forge-ko)
+- [FIR2 Shield 및 서버 리스](FIR2-Shield-and-Server-Lease-ko)
+- [표준 라이브러리: f64, FS, 소켓, GUI](Stdlib-f64-and-GUI-ko)
+- [도구, IDE 및 셀프 호스팅](Tools-and-IDE-ko)
+- [문제 해결 및 FAQ](Troubleshooting-and-FAQ-ko)
+
+</details>

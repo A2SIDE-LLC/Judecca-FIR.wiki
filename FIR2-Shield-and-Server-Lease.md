@@ -1,3 +1,5 @@
+[日本語](FIR2-Shield-and-Server-Lease-ja) · **English** · [한국어](FIR2-Shield-and-Server-Lease-ko)
+
 # FIR2 Shield & Server Lease (`FIRL:`)
 
 `--fir` compiles JUDECCA programs into standalone, protected native executables (~15–18 KB) for **Linux x86-64 (ELF64)** and **Windows x86-64 (PE32+ `.exe`)** — emitted directly by pure `.jud` modules (`compiler-self/fir_shield_self.jud` and `compiler-self/fir_pe_self.jud`) with **0% Rust and no LLVM or MinGW required**.

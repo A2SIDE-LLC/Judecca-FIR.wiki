@@ -1,3 +1,5 @@
+[日本語](5-Tier-Syntax-ja) · **English** · [한국어](5-Tier-Syntax-ko)
+
 # 5-Tier Syntax Guide
 
 Judecca FIR supports **five fully interoperable surface syntaxes** that all normalize to the same canonical `.jud` core and bytecode IR. Every tier can import and call functions written in any other tier.

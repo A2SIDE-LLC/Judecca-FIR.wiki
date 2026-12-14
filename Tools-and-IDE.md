@@ -1,3 +1,5 @@
+[日本語](Tools-and-IDE-ja) · **English** · [한국어](Tools-and-IDE-ko)
+
 # Tools, IDE & Self-Hosting (`v1.0.0`)
 
 ## VS Code Extension (`editors/vscode-judecca/`)

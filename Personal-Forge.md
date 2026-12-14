@@ -1,3 +1,5 @@
+[日本語](Personal-Forge-ja) · **English** · [한국어](Personal-Forge-ko)
+
 # Personal Forge (`FIRF1`)
 
 **Personal Forge** makes every compiled `judecca` binary cryptographically unique to the user or team who built it — defeating copy-paste source theft and generic unpacker scripts.

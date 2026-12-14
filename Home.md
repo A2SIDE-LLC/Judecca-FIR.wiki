@@ -1,3 +1,5 @@
+**日本語** · [English](Home-en) · [한국어](Home-ko)
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/A2SIDE-LLC/Judecca-FIR/main/assets/judecca-logo-dark.svg" />
@@ -6,25 +8,25 @@
   </picture>
 </p>
 
-# Welcome to the Judecca FIR Wiki (`v1.0.0`)
+# Judecca FIR Wiki へようこそ (`v1.0.0`)
 
-**Judecca FIR** is an MIT-licensed, **0%-Rust self-hosting systems programming language** (`1.9 MB` standalone binary, `libc.so.6` only, **no LLVM**) built around five interchangeable surface syntaxes, per-builder cryptographic personalization (**Personal Forge**), lightweight executable protection (**FIR2 Shield + `FIRL:` 2-of-2 Server Lease**), and a native stdlib supporting **IEEE-754 `f64`**, **filesystem I/O**, **TCP sockets**, and **60 FPS GUI rendering**.
+**Judecca FIR** は MIT ライセンスの **Rust 0% セルフホスティング・システムプログラミング言語**（`1.9 MB` スタンドアロンバイナリ、`libc.so.6` のみ依存、**LLVM 不使用**）です。相互変換可能な 5 種類の表層構文、ビルダーごとの暗号学的パーソナライズ（**Personal Forge**）、軽量な実行ファイル保護（**FIR2 Shield + `FIRL:` 2-of-2 サーバーリース**）、さらに **IEEE-754 `f64`**・**ファイルシステム I/O**・**TCP ソケット**・**60 FPS GUI 描画**を備えたネイティブ標準ライブラリを中心に設計されています。
 
-> **What does the name mean?**
-> - **JUDECCA (`IX`, `.j9`)**: Named after the 9th and deepest circle of Hell in Dante's *Inferno* — directly beneath *Malebolge* (inspiration for *Malbolge*).
-> - **FIR**: Officially **Forge-Isolated Release**. Unofficially: **F\*ck Illegal Reversers**.
+> **名前の由来**
+> - **JUDECCA（`IX`, `.j9`）**: ダンテ『神曲』地獄篇の第 9 圏（最深部）に由来します。*Malbolge* の着想元である *Malebolge* の直下に位置します。
+> - **FIR**: 正式には **Forge-Isolated Release**。非公式には **F\*ck Illegal Reversers**。
 
-## Start Here (Beginner Path — No Rust Required)
+## はじめに（初心者向けパス — Rust 不要）
 
-1. **[Getting Started](Getting-Started)** — Download the `v1.0.0` `judecca-selfhost` binary (`1.9 MB`) and run your first program in 30 seconds.
-2. **[Tutorials: Zero to Game](Tutorials-Zero-to-Game)** — 4 copy-paste tutorials from a 5-line calculator to a 25-line moving GUI app.
-3. **[JDS Language Reference](JDS-Language-Reference)** — Complete cheat sheet for `.jds` syntax, types, loops, structs, and reserved keywords.
-4. **[Troubleshooting & FAQ](Troubleshooting-and-FAQ)** — Instant fixes for common compiler errors (`E1001`, `E2001`, `exit 5`).
+1. **[はじめに (Getting Started)](Getting-Started-ja)** — `v1.0.0` の `judecca-selfhost` バイナリ（`1.9 MB`）をダウンロードし、30 秒で最初のプログラムを実行します。
+2. **[チュートリアル：ゼロからゲーム開発まで](Tutorials-Zero-to-Game-ja)** — 5 行の計算機から 25 行の動く GUI アプリまで、コピペで試せる 4 つのチュートリアル。
+3. **[JDS 言語リファレンス](JDS-Language-Reference-ja)** — `.jds` の構文、型、ループ、構造体、予約語の完全チートシート。
+4. **[トラブルシューティング & FAQ](Troubleshooting-and-FAQ-ja)** — よくあるコンパイラエラー（`E1001`、`E2001`、`exit 5`）の即座の解決法。
 
-## Deep-Dive Guides
+## 詳細ガイド
 
-5. **[5-Tier Syntax Guide](5-Tier-Syntax)** — `.jds`, `.jai`, `.jud`, `.j9`, and Ghost stealth syntax + lossless transpilation.
-6. **[Personal Forge (FIRF1)](Personal-Forge)** — Per-user 256-bit compiler identity, dual-layer `.j9` sealing with silent decoy fallback, and `--forge-state`.
-7. **[FIR2 Shield & Server Lease](FIR2-Shield-and-Server-Lease)** — Building ~15–18 KB Speck128-protected Linux ELF64 & Windows PE32+ `.exe` binaries and live `firl-serve` 2-of-2 leases.
-8. **[Stdlib: f64, FS, Sockets & GUI](Stdlib-f64-and-GUI)** — Pure `.jds` 60 FPS GUI (`examples/galaga.jds`, 0 lines of C), `f64` math, files, and TCP networking.
-9. **[Tools, IDE & Self-Hosting](Tools-and-IDE)** — VS Code extension, `check --json`, `fmt`, `init`, and 0%-Rust `v1.0.0` self-rebuild (`sha256(a) == sha256(b)`).
+5. **[5 層構文ガイド](5-Tier-Syntax-ja)** — `.jds`・`.jai`・`.jud`・`.j9`・Ghost ステルス構文と可逆トランスパイル。
+6. **[Personal Forge (FIRF1)](Personal-Forge-ja)** — ユーザー固有の 256 ビットコンパイラ識別子、サイレントなデコイフォールバック付き二重層 `.j9` 封印、および `--forge-state`。
+7. **[FIR2 Shield & サーバーリース](FIR2-Shield-and-Server-Lease-ja)** — Speck128 で保護された約 15〜18 KB の Linux ELF64 / Windows PE32+ `.exe` バイナリのビルドと、`firl-serve` によるライブ 2-of-2 リース。
+8. **[標準ライブラリ：f64・FS・ソケット・GUI](Stdlib-f64-and-GUI-ja)** — 純粋な `.jds` による 60 FPS GUI（`examples/galaga.jds`、C コード 0 行）、`f64` 数値計算、ファイル操作、TCP ネットワーク。
+9. **[ツール・IDE・セルフホスティング](Tools-and-IDE-ja)** — VS Code 拡張機能、`check --json`、`fmt`、`init`、および Rust 0% の `v1.0.0` セルフ再ビルド（`sha256(a) == sha256(b)`）。

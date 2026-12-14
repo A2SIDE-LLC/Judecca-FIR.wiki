@@ -1,3 +1,5 @@
+[日本語](Troubleshooting-and-FAQ-ja) · **English** · [한국어](Troubleshooting-and-FAQ-ko)
+
 # Troubleshooting & FAQ
 
 ## Common Compiler Errors

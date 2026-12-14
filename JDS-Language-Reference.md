@@ -1,3 +1,5 @@
+[日本語](JDS-Language-Reference-ja) · **English** · [한국어](JDS-Language-Reference-ko)
+
 # JDS Language Reference (Tier 1 — Heaven)
 
 `.jds` is the primary human-friendly syntax for Judecca FIR. If you have ever read Rust, TypeScript, C, or JavaScript, you will feel at home in 5 minutes.

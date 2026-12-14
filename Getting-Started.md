@@ -1,3 +1,5 @@
+[日本語](Getting-Started-ja) · **English** · [한국어](Getting-Started-ko)
+
 # Getting Started (`v1.0.0` — No Rust Required)
 
 ## Prerequisites

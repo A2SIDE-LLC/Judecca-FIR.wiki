@@ -1,0 +1,86 @@
+**日本語** · [English](Getting-Started) · [한국어](Getting-Started-ko)
+
+# はじめに（`v1.0.0` — Rust 不要）
+
+## 前提条件
+
+- **必須**:
+  - ネイティブ実行ファイルのリンクおよびセルフ再ビルド用の標準 C リンカ（`cc` / `gcc` または `clang`）を備えた Linux x86-64 環境。
+  - **Rust ツールチェーン（`rustc` / `cargo`）および LLVM は不要です。**
+- **任意**:
+  - `libSDL2-2.0.so.0`（Linux）：60 FPS のリアルタイム GUI ウィンドウ表示用（`examples/galaga.jds`。未インストール時はヘッドレス PPM モードへ自動フォールバックします）。
+
+## 1. `v1.0.0` スタンドアロンコンパイラをダウンロード（1.9 MB）
+
+```bash
+git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
+cd Judecca-FIR
+make download-seed
+./judecca-selfhost --version
+# -> judecca-selfhost 1.0.0
+```
+
+> **補足:** 歴史的な Rust ステージ 0 ブートストラップシードが必要な場合は、[`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) ブランチにそのまま保存されています。
+
+## 2. 60 秒クイックスタート
+
+### `.jds` プログラムを実行する
+```bash
+cat > hello.jds <<'JDS'
+word u8;
+
+fn mix(a: word, b: word) -> word {
+    return (a + b * 2) % 251;
+}
+
+fn main() -> word {
+    return mix(8, 17);
+}
+JDS
+
+./judecca-selfhost check hello.jds --json
+./judecca-selfhost run hello.jds --function main --print-result
+# Output: 42
+```
+
+### 保護された約 15 KB の Linux ELF64 / Windows PE32+ `.exe` をコンパイルする（`--fir`）
+```bash
+# Linux ELF64
+./judecca-selfhost build hello.jds --fir -o hello_fir
+./hello_fir; echo "exit=$?"
+# exit=42
+
+# Cross-compile Windows PE32+ (.exe) directly on Linux — no MinGW needed!
+./judecca-selfhost build hello.jds --fir --target windows-x86_64 -o hello.exe
+file hello.exe
+# hello.exe: PE32+ executable for MS Windows 6.00 (console), x86-64, 2 sections
+```
+
+### C コード 0 行・純粋 `.jds` の Galaga アーケードゲームをビルド＆プレイ（約 40 KB）
+```bash
+make galaga
+./galaga
+```
+
+### コンパイラ自身を再ビルド（Rust 0%）＆ 全 8 件のテストを実行
+```bash
+make selfhost
+make test
+```
+
+## CLI コマンドリファレンス（`judecca-selfhost 1.0.0`）
+
+| コマンド | 説明 |
+|---|---|
+| `judecca-selfhost --version` | スタンドアロンコンパイラのバージョンを表示（`judecca-selfhost 1.0.0`） |
+| `judecca-selfhost init <dir>` | 新しい `.jds` スタータープロジェクトの雛形を生成 |
+| `judecca-selfhost check <file> [--json]` | 構文を検証し、IDE 向けの構造化 JSON 診断情報を出力 |
+| `judecca-selfhost fmt <file> [-w\|--write]` | 正規 `.jds` フォーマッタ |
+| `judecca-selfhost run <file> [--with-stdlib] [--function <name>] [--print-result]` | `.jds` / `.jai` / `.jud` / `.j9` をコンパイルして実行 |
+| `judecca-selfhost build <file> [--with-stdlib] [--function <name>] -o <out>` | ネイティブ ELF64 実行ファイルをビルド（任意で 24 ホストコール標準ライブラリを同梱） |
+| `judecca-selfhost build <file> --fir [--target linux-x86_64\|windows-x86_64] [--fir-lease <host:port> --fir-key-hex <64-hex>] -o <out>` | FIR2 Speck128 で保護された Linux ELF64 または Windows PE32+ `.exe` をビルド |
+| `judecca-selfhost transpile <in> <jud\|j9\|ghost> <out>` | 構文ティア間を可逆変換 |
+| `judecca-selfhost forge-seal <real> <decoy> <seed64hex> <out.j9>` | 実行可能なデコイ `.j9` の内部に本物のソースを不可視封印 |
+| `judecca-selfhost forge-unseal <sealed.j9> <seed64hex> <out>` | `.j9` の封印を解除（所有者のシードなら本物のソース、それ以外はデコイを復元） |
+| `judecca-selfhost firl-serve --bind <addr:port> --key-hex <64-hex> [--max-requests N]` | `FIRL:` 2-of-2 TCP リースサーバーを起動 |
+| `judecca-selfhost selfc build-standalone <out> [--self-dir <dir>] [--driver-c <file>]` | `compiler-self/*.jud` から `judecca-selfhost` 自身を Rust 0% で再ビルド |
