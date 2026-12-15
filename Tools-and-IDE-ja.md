@@ -1,6 +1,6 @@
 **日本語** · [English](Tools-and-IDE) · [한국어](Tools-and-IDE-ko)
 
-# ツール・IDE・セルフホスティング (`v1.0.0`)
+# ツール・IDE・セルフホスティング (`v1.1.5`)
 
 ## VS Code 拡張機能 (`editors/vscode-judecca/`)
 
@@ -26,12 +26,12 @@ python3 tools/fir-studio/studio.py
 
 ## 100% Rust フリーのセルフホスティング (`compiler-self/`)
 
-`v1.0.0` 時点で、`main` ブランチには **Rust ファイルが 0 個** となっています。コンパイラ全体が **16 個の純粋な `.jud` モジュール（825 個のコンパイル済み関数）** で記述されており、ビット単位で同一のスタンドアロンバイナリ（`1.9 MB`、`libc.so.6` のみ依存）へと自己再ビルドできます。
+`v1.1.5` 時点で、`main` ブランチには **Rust ファイルが 0 個** となっています。コンパイラ全体が **19 個の純粋な `.jud` モジュール（860 個のコンパイル済み関数）** で記述されており、ビット単位で同一のスタンドアロンバイナリ（`2.0 MB`、`libc.so.6` のみ依存）へと自己再ビルドできます。
 
-| フォレンジック検証項目 | 検証結果（`v1.0.0`） |
+| フォレンジック検証項目 | 検証結果（`v1.1.5`） |
 |---|---|
 | `ldd judeccaFIR` | `libc.so.6` のみ |
-| `nm -C` の Rust シンボル数 | **0**（純粋な `judecca_fn_*` 関数が `825` 個） |
+| `nm -C` の Rust シンボル数 | **0**（純粋な `judecca_fn_*` 関数が `860` 個） |
 | `strings` の Rust 痕跡 | **0** |
 | セルフ再ビルド不動点（`a -> b`） | `sha256(a) == sha256(b)`（ビット完全一致） |
 | `rustc` / `cargo` トラップテスト（`exit 99`） | **呼び出し 0 回** |
@@ -39,7 +39,7 @@ python3 tools/fir-studio/studio.py
 ### コンパイラの再ビルド & 全 8 件のテストスイート実行（Rust ゼロ）
 
 ```bash
-make download-seed   # fetches v1.0.0 judeccaFIR (1.9 MB)
+make download-seed   # fetches v1.1.5 judeccaFIR (2.0 MB)
 make selfhost        # rebuilds ./judeccaFIR from compiler-self/*.jud
 make test            # runs tests/run_tests.sh (all 8 E2E tests in ~12s)
 ```

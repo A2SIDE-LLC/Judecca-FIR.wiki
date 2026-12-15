@@ -48,3 +48,7 @@ judecca fir-stdlib-emit -o fir_stdlib.c
 - **Filesystem (POSIX & Windows)**: `fir_fs_read`, `fir_fs_write`, `fir_fs_exists`, `fir_fs_size`
 - **TCP Sockets (BSD & Winsock2)**: `fir_net_listen`, `fir_net_accept`, `fir_net_connect`, `fir_net_send`, `fir_net_recv`, `fir_net_close`
 - **GUI Canvas**: `fir_gui_open`, `fir_gui_pixel`, `fir_gui_rect`, `fir_gui_save_ppm`, `fir_gui_close`, plus `fir_hostcall_vm(...)`
+
+## See Also
+
+- **[Dynamic FFI, OpenGL GPU 3D & Native Vulkan 1.x](FFI-OpenGL-and-Vulkan)** — Rust-style dynamic FFI (`ffi_*`), hardware-accelerated OpenGL 3D (`gl3d_*`), and dynamic Vulkan 1.x (`vk_*` & `vk3d_*`) with zero static linkage.

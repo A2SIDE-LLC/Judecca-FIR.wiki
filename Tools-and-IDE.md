@@ -1,6 +1,6 @@
 [日本語](Tools-and-IDE-ja) · **English** · [한국어](Tools-and-IDE-ko)
 
-# Tools, IDE & Self-Hosting (`v1.0.0`)
+# Tools, IDE & Self-Hosting (`v1.1.5`)
 
 ## VS Code Extension (`editors/vscode-judecca/`)
 
@@ -26,12 +26,12 @@ python3 tools/fir-studio/studio.py
 
 ## 100% Rust-Free Self-Hosting (`compiler-self/`)
 
-As of `v1.0.0`, the `main` branch contains **0 Rust files**. The entire compiler is written in **16 pure `.jud` modules (825 compiled functions)** that rebuild themselves into a byte-identical standalone binary (`1.9 MB`, `libc.so.6` only):
+As of `v1.1.5`, the `main` branch contains **0 Rust files**. The entire compiler is written in **19 pure `.jud` modules (860 compiled functions)** that rebuild themselves into a byte-identical standalone binary (`2.0 MB`, `libc.so.6` only):
 
-| Forensic Check | Verified Result (`v1.0.0`) |
+| Forensic Check | Verified Result (`v1.1.5`) |
 |---|---|
 | `ldd judeccaFIR` | `libc.so.6` only |
-| `nm -C` Rust symbols | **0** (`825` pure `judecca_fn_*` functions) |
+| `nm -C` Rust symbols | **0** (`860` pure `judecca_fn_*` functions) |
 | `strings` Rust artifacts | **0** |
 | Self-rebuild fixed point (`a -> b`) | `sha256(a) == sha256(b)` (bit-identical) |
 | `rustc`/`cargo` trap test (`exit 99`) | **0 invocations** |
@@ -39,7 +39,7 @@ As of `v1.0.0`, the `main` branch contains **0 Rust files**. The entire compiler
 ### Rebuilding the Compiler & Running the 8-Test Suite (Zero Rust)
 
 ```bash
-make download-seed   # fetches v1.0.0 judeccaFIR (1.9 MB)
+make download-seed   # fetches v1.1.5 judeccaFIR (2.0 MB)
 make selfhost        # rebuilds ./judeccaFIR from compiler-self/*.jud
 make test            # runs tests/run_tests.sh (all 8 E2E tests in ~12s)
 ```

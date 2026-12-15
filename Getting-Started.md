@@ -1,6 +1,6 @@
 [日本語](Getting-Started-ja) · **English** · [한국어](Getting-Started-ko)
 
-# Getting Started (`v1.1.0` — No Rust Required)
+# Getting Started (`v1.1.5` — No Rust Required)
 
 ## Prerequisites
 
@@ -10,14 +10,14 @@
 - **Optional**:
   - `libSDL2-2.0.so.0` (Linux) for live 60 FPS GUI windows (`examples/galaga.jds`, falls back automatically to headless PPM mode if absent).
 
-## 1. Download the `v1.1.0` Standalone Compiler (2.0 MB)
+## 1. Download the `v1.1.5` Standalone Compiler (2.0 MB)
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judeccaFIR --version
-# -> judeccaFIR 1.1.0
+# -> judeccaFIR 1.1.5
 ```
 
 > **Note:** Need the historical Rust stage-0 bootstrap seed? It is archived intact on the [`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) branch.
@@ -68,11 +68,11 @@ make selfhost
 make test
 ```
 
-## CLI Command Reference (`judeccaFIR 1.1.0`)
+## CLI Command Reference (`judeccaFIR 1.1.5`)
 
 | Command | Description |
 |---|---|
-| `judeccaFIR --version` | Print standalone compiler version (`judeccaFIR 1.1.0`) |
+| `judeccaFIR --version` | Print standalone compiler version (`judeccaFIR 1.1.5`) |
 | `judeccaFIR init <dir>` | Scaffold a new `.jds` starter project |
 | `judeccaFIR pkg <init\|add\|remove\|install\|list\|build\|run>` | Zero-dependency package manager with `judecca.toml` / `judecca.lock` (see [Package Manager](Package-Manager)) |
 | `judeccaFIR check <file> [--json]` | Validate syntax & emit structured JSON diagnostics for IDEs |

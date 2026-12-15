@@ -1,6 +1,6 @@
 [日本語](Getting-Started-ja) · [English](Getting-Started) · **한국어**
 
-# 시작하기 (`v1.1.0` — Rust 불필요)
+# 시작하기 (`v1.1.5` — Rust 불필요)
 
 ## 사전 요구 사항
 
@@ -10,14 +10,14 @@
 - **선택**:
   - `libSDL2-2.0.so.0` (Linux): 실시간 60 FPS GUI 창 출력용(`examples/galaga.jds`, 미설치 시 헤드리스 PPM 모드로 자동 전환).
 
-## 1. `v1.1.0` 단독 컴파일러 다운로드 (2.0 MB)
+## 1. `v1.1.5` 단독 컴파일러 다운로드 (2.0 MB)
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judeccaFIR --version
-# -> judeccaFIR 1.1.0
+# -> judeccaFIR 1.1.5
 ```
 
 > **참고:** 초기 Rust 스테이지 0 부트스트랩 시드가 필요하다면 [`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) 브랜치에 그대로 보관되어 있습니다.
@@ -68,11 +68,11 @@ make selfhost
 make test
 ```
 
-## CLI 명령어 레퍼런스 (`judeccaFIR 1.1.0`)
+## CLI 명령어 레퍼런스 (`judeccaFIR 1.1.5`)
 
 | 명령어 | 설명 |
 |---|---|
-| `judeccaFIR --version` | 단독 컴파일러 버전 출력 (`judeccaFIR 1.1.0`) |
+| `judeccaFIR --version` | 단독 컴파일러 버전 출력 (`judeccaFIR 1.1.5`) |
 | `judeccaFIR init <dir>` | 새 `.jds` 스타터 프로젝트 스캐폴딩 생성 |
 | `judeccaFIR pkg <init\|add\|remove\|install\|list\|build\|run>` | `judecca.toml` / `judecca.lock` 기반 제로 의존성 패키지 매니저 (상세: [패키지 매니저](Package-Manager-ko)) |
 | `judeccaFIR check <file> [--json]` | 문법 검사 및 IDE용 구조화 JSON 진단 정보 출력 |

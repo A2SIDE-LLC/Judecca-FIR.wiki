@@ -1,6 +1,6 @@
 [日本語](Tools-and-IDE-ja) · [English](Tools-and-IDE) · **한국어**
 
-# 도구, IDE 및 셀프 호스팅 (`v1.0.0`)
+# 도구, IDE 및 셀프 호스팅 (`v1.1.5`)
 
 ## VS Code 확장 프로그램 (`editors/vscode-judecca/`)
 
@@ -26,12 +26,12 @@ python3 tools/fir-studio/studio.py
 
 ## 100% Rust-Free 셀프 호스팅 (`compiler-self/`)
 
-`v1.0.0` 기준으로 `main` 브랜치에는 **Rust 파일이 0개**입니다. 전체 컴파일러가 **16개의 순수 `.jud` 모듈(825개 컴파일 함수)**로 작성되어 있으며, 바이트 단위로 동일한 단독 바이너리(`1.9 MB`, `libc.so.6` 단일 의존성)로 스스로 재빌드할 수 있습니다.
+`v1.1.5` 기준으로 `main` 브랜치에는 **Rust 파일이 0개**입니다. 전체 컴파일러가 **19개의 순수 `.jud` 모듈(860개 컴파일 함수)**로 작성되어 있으며, 바이트 단위로 동일한 단독 바이너리(`2.0 MB`, `libc.so.6` 단일 의존성)로 스스로 재빌드할 수 있습니다.
 
-| 포렌식 검증 항목 | 검증 결과 (`v1.0.0`) |
+| 포렌식 검증 항목 | 검증 결과 (`v1.1.5`) |
 |---|---|
 | `ldd judeccaFIR` | `libc.so.6` 단일 의존성 |
-| `nm -C` Rust 심볼 | **0** (순수 `judecca_fn_*` 함수 `825`개) |
+| `nm -C` Rust 심볼 | **0** (순수 `judecca_fn_*` 함수 `860`개) |
 | `strings` Rust 흔적 | **0** |
 | 자가 재빌드 고정점 (`a -> b`) | `sha256(a) == sha256(b)` (비트 단위 완전 일치) |
 | `rustc`/`cargo` 트랩 테스트 (`exit 99`) | **호출 0회** |
@@ -39,7 +39,7 @@ python3 tools/fir-studio/studio.py
 ### 컴파일러 재빌드 및 전체 8개 테스트 스위트 실행 (Rust 0%)
 
 ```bash
-make download-seed   # fetches v1.0.0 judeccaFIR (1.9 MB)
+make download-seed   # fetches v1.1.5 judeccaFIR (2.0 MB)
 make selfhost        # rebuilds ./judeccaFIR from compiler-self/*.jud
 make test            # runs tests/run_tests.sh (all 8 E2E tests in ~12s)
 ```

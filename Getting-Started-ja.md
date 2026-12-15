@@ -1,6 +1,6 @@
 **日本語** · [English](Getting-Started) · [한국어](Getting-Started-ko)
 
-# はじめに（`v1.1.0` — Rust 不要）
+# はじめに（`v1.1.5` — Rust 不要）
 
 ## 前提条件
 
@@ -10,14 +10,14 @@
 - **任意**:
   - `libSDL2-2.0.so.0`（Linux）：60 FPS のリアルタイム GUI ウィンドウ表示用（`examples/galaga.jds`。未インストール時はヘッドレス PPM モードへ自動フォールバックします）。
 
-## 1. `v1.1.0` スタンドアロンコンパイラをダウンロード（2.0 MB）
+## 1. `v1.1.5` スタンドアロンコンパイラをダウンロード（2.0 MB）
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judeccaFIR --version
-# -> judeccaFIR 1.1.0
+# -> judeccaFIR 1.1.5
 ```
 
 > **補足:** 歴史的な Rust ステージ 0 ブートストラップシードが必要な場合は、[`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) ブランチにそのまま保存されています。
@@ -68,11 +68,11 @@ make selfhost
 make test
 ```
 
-## CLI コマンドリファレンス（`judeccaFIR 1.1.0`）
+## CLI コマンドリファレンス（`judeccaFIR 1.1.5`）
 
 | コマンド | 説明 |
 |---|---|
-| `judeccaFIR --version` | スタンドアロンコンパイラのバージョンを表示（`judeccaFIR 1.1.0`） |
+| `judeccaFIR --version` | スタンドアロンコンパイラのバージョンを表示（`judeccaFIR 1.1.5`） |
 | `judeccaFIR init <dir>` | 新しい `.jds` スタータープロジェクトの雛形を生成 |
 | `judeccaFIR pkg <init\|add\|remove\|install\|list\|build\|run>` | `judecca.toml` / `judecca.lock` 対応のゼロ依存パッケージマネージャ（詳細：[パッケージマネージャ](Package-Manager-ja)） |
 | `judeccaFIR check <file> [--json]` | 構文を検証し、IDE 向けの構造化 JSON 診断情報を出力 |

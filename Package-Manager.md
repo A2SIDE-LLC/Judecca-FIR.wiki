@@ -1,8 +1,8 @@
 [日本語](Package-Manager-ja) · **English** · [한국어](Package-Manager-ko)
 
-# Package Manager (`pkg` — `v1.1.0`)
+# Package Manager (`pkg` — `v1.1.5`)
 
-`judeccaFIR 1.1.0` ships with **`pkg`**, a zero-dependency package manager written in pure `.jud`. It handles local path and Git URL dependencies, `judecca.toml` manifests, tamper-evident `judecca.lock` lockfiles, and project-wide builds and execution from a single CLI.
+`judeccaFIR 1.1.5` ships with **`pkg`**, a zero-dependency package manager written in pure `.jud`. It handles local path and Git URL dependencies, `judecca.toml` manifests, tamper-evident `judecca.lock` lockfiles, and project-wide builds and execution from a single CLI.
 
 ## Subcommand Reference
 

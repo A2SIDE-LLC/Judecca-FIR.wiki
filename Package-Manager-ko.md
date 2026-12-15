@@ -1,8 +1,8 @@
 [日本語](Package-Manager-ja) · [English](Package-Manager) · **한국어**
 
-# 패키지 매니저 (`pkg` — `v1.1.0`)
+# 패키지 매니저 (`pkg` — `v1.1.5`)
 
-`judeccaFIR 1.1.0`에는 순수 `.jud`로 작성된 제로 의존성 패키지 매니저 **`pkg`**가 내장되어 있습니다. 로컬 경로 및 Git URL 의존성 해석, `judecca.toml` 매니페스트 관리, 위변조 탐지 기능이 포함된 `judecca.lock` 락파일 생성, 그리고 프로젝트 전체 빌드 및 실행을 단일 CLI로 처리할 수 있습니다.
+`judeccaFIR 1.1.5`에는 순수 `.jud`로 작성된 제로 의존성 패키지 매니저 **`pkg`**가 내장되어 있습니다. 로컬 경로 및 Git URL 의존성 해석, `judecca.toml` 매니페스트 관리, 위변조 탐지 기능이 포함된 `judecca.lock` 락파일 생성, 그리고 프로젝트 전체 빌드 및 실행을 단일 CLI로 처리할 수 있습니다.
 
 ## 서브커맨드 레퍼런스
 
