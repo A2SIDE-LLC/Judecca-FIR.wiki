@@ -1,6 +1,6 @@
 [日本語](FIR2-Shield-and-Server-Lease-ja) · **English** · [한국어](FIR2-Shield-and-Server-Lease-ko)
 
-# FIR2 Shield & Server Lease (`FIRL:`)
+# FIR2 Shield & Server Lease (`FIRL:` — `v1.2.6`)
 
 `--fir` compiles JUDECCA programs into standalone, protected native executables for **Linux x86-64 (ELF64)**, **Windows x86-64 (PE32+ `.exe`)**, **AArch64 Linux (static ELF64)**, and **Apple Silicon macOS (ARM64 Mach-O 64-bit)** — emitted directly by pure `.jud` modules with **0% Rust and no LLVM, MinGW, or Xcode required**.
 
@@ -11,7 +11,7 @@
 3. **46-Handler Stateful MBA VM**: 23 VM operations × 2 polymorphic homophones = 46 shuffled handlers with `xorshift64*` rolling keystream state and Mixed Boolean-Arithmetic (MBA) expressions.
 4. **Decoy Vaults**: Argument-dependent decoy functions are interwoven with real code.
 
-## Building Cross-Platform Executables (`judeccaFIR 1.1.0`)
+## Building Cross-Platform Executables (`judeccaFIR 1.2.6`)
 
 | Target | Alias | Output Format |
 |---|---|---|
@@ -76,3 +76,32 @@ KEY="$(printf '%02x' $(seq 1 32))"
 
 - **Protocol Format**: `FIRL:` + 44-byte binary payload (`version`, `expires_at_unix`, `session_nonce`, `key_share`, `Speck128-MAC64`) hex-encoded.
 - **Security Property**: Without a live, valid `FIRL:` response from the server holding the master key, the second key share does not exist anywhere in the binary.
+
+## `v1.2.6` On-the-Fly Wipe & Hardened Lease Options
+
+### Native Volatile Wipe (`--fir-on-the-fly`) & WASM Shield (`--fir-shield`)
+- **`--fir-on-the-fly`** (native `FIR2`): Enables strict on-the-fly decryption with volatile memory zero-wipe immediately after function execution.
+  ```bash
+  ./judeccaFIR build app.jds --fir --fir-on-the-fly -o app_otf
+  ```
+- **`--fir-shield`** (`--target wasm32`): Opt-in WebAssembly Speck128/128 on-the-fly decryption with immediate zero-wipe of both linear memory and key registers (see [WebAssembly 1.0 & `.jjs`](WebAssembly-and-JJS)).
+  ```bash
+  ./judeccaFIR build examples/web_demo.jjs --target wasm32 --fir-shield --web-out dist_web
+  ```
+
+### Nonce-Enforced TCP Leases (`firl-serve --require-nonce`)
+Require every TCP lease client to present a fresh session nonce to prevent replay:
+```bash
+./judeccaFIR firl-serve --bind 127.0.0.1:9443 --key-hex "$KEY" --require-nonce
+```
+
+### Browser-Facing Web Lease Server (`firl-web-serve`)
+Serve origin-pinned `FIRL:` leases to `--fir-shield` WebAssembly apps with SplitMix64 proof verification, IP-bound CSPRNG nonces, and a 3-second Slowloris timeout:
+```bash
+./judeccaFIR firl-web-serve \
+  --bind 127.0.0.1:9444 \
+  --key-hex "$KEY" \
+  --origin https://app.example.com \
+  --ttl 60 \
+  --rate-limit 30
+```

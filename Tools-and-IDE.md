@@ -1,6 +1,28 @@
 [日本語](Tools-and-IDE-ja) · **English** · [한국어](Tools-and-IDE-ko)
 
-# Tools, IDE & Self-Hosting (`v1.2.0`)
+# Tools, IDE & Self-Hosting (`v1.2.6`)
+
+## Built-in Zero-Rust LSP 3.17 Server (`judeccaFIR lsp`)
+
+Starting in `v1.2.6`, `judeccaFIR` includes a built-in, zero-Rust **Language Server Protocol (LSP) 3.17** server communicating over **JSON-RPC 2.0 stdio** — ready for **VS Code**, **IntelliJ**, **Neovim**, and **Zed** with no external language server binary required:
+
+```bash
+./judeccaFIR lsp
+```
+
+### Supported LSP Capabilities
+| Feature | Details |
+|---|---|
+| **Live Diagnostics** | Real-time syntax & semantic checks emitting `E1001`–`E1005` diagnostics on `didOpen` / `didChange` |
+| **Hover (`textDocument/hover`)** | Type, signature, and built-in intrinsic documentation on hover |
+| **Go to Definition (`textDocument/definition`)** | Jump directly to function, struct, and variable declarations |
+| **Completion (`textDocument/completion`)** | Context-aware completion for keywords, user symbols, and stdlib built-ins |
+| **Document Symbols (`textDocument/documentSymbol`)** | Outline tree of functions and declarations for editor breadcrumbs and symbol search |
+
+### Editor Setup (Neovim / Zed / IntelliJ / VS Code)
+- **VS Code**: Automatically wired by the bundled `editors/vscode-judecca/` extension (`judeccaFIR lsp`).
+- **Neovim (`nvim-lspconfig` / `vim.lsp.start`)**: Point `cmd = { "judeccaFIR", "lsp" }` for `.jds`, `.jjs`, `.jai`, `.jud`, and `.j9` buffers.
+- **Zed / IntelliJ**: Configure a custom LSP server command `judeccaFIR lsp` over stdio.
 
 ## VS Code Extension (`editors/vscode-judecca/`)
 
@@ -26,9 +48,9 @@ python3 tools/fir-studio/studio.py
 
 ## 100% Rust-Free Self-Hosting (`compiler-self/`)
 
-As of `v1.2.0`, the `main` branch contains **0 Rust files**. The entire compiler is written in **20 pure `.jud` modules (860 compiled functions, 5 targets: Linux x86_64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, Apple Silicon ARM64 Mach-O, and WebAssembly 1.0 `.wasm`)** that rebuild themselves into a byte-identical standalone binary (`2.0 MB`, `libc.so.6` only):
+As of `v1.2.6`, the `main` branch contains **0 Rust files**. The entire compiler is written in **20 pure `.jud` modules (860 compiled functions, 5 targets: Linux x86_64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, Apple Silicon ARM64 Mach-O, and WebAssembly 1.0 `.wasm`)** that rebuild themselves into a byte-identical standalone binary (`2.0 MB`, `libc.so.6` only):
 
-| Forensic Check | Verified Result (`v1.2.0`) |
+| Forensic Check | Verified Result (`v1.2.6`) |
 |---|---|
 | `ldd judeccaFIR` | `libc.so.6` only |
 | `nm -C` Rust symbols | **0** (`860` pure `judecca_fn_*` functions) |
@@ -39,7 +61,7 @@ As of `v1.2.0`, the `main` branch contains **0 Rust files**. The entire compiler
 ### Rebuilding the Compiler & Running the 8-Test Suite (Zero Rust)
 
 ```bash
-make download-seed   # fetches v1.2.0 judeccaFIR (2.0 MB)
+make download-seed   # fetches v1.2.6 judeccaFIR (2.0 MB)
 make selfhost        # rebuilds ./judeccaFIR from compiler-self/*.jud
 make test            # runs tests/run_tests.sh (all 8 E2E tests in ~12s)
 ```

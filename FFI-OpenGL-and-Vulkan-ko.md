@@ -1,8 +1,8 @@
 [日本語](FFI-OpenGL-and-Vulkan-ja) · [English](FFI-OpenGL-and-Vulkan) · **한국어**
 
-# 동적 FFI, OpenGL GPU 3D 및 네이티브 Vulkan 1.x (`v1.1.5`)
+# 동적 FFI, OpenGL GPU 3D 및 네이티브 Vulkan 1.x (`v1.2.6`)
 
-`judeccaFIR 1.1.5`는 순수 `.jds` 프로그램에서 **Rust 스타일 동적 FFI(`ffi_*`)**, **하드웨어 가속 OpenGL 3D(`gl3d_*`)**, 그리고 **네이티브 동적 Vulkan 1.x(`vk_*` & `vk3d_*`)**를 지원합니다. **Rust 0%**, **사용자 C 코드 0줄**, 그리고 그래픽스/윈도잉 라이브러리에 대한 **정적 링크 제로**로 동작합니다.
+`judeccaFIR 1.2.6`는 순수 `.jds` 프로그램에서 **Rust 스타일 동적 FFI(`ffi_*`)**, **하드웨어 가속 OpenGL 3D(`gl3d_*`)**, 그리고 **네이티브 동적 Vulkan 1.x(`vk_*` & `vk3d_*`)**를 지원합니다. **Rust 0%**, **사용자 C 코드 0줄**, 그리고 그래픽스/윈도잉 라이브러리에 대한 **정적 링크 제로**로 동작합니다.
 
 ---
 
@@ -86,6 +86,7 @@ fn main() -> word {
 | `gl3d_box` | `gl3d_box(x, y, z, w, h, d, top_rgb, side_rgb)` | 임의 크기의 3D 박스를 그립니다 (캐릭터 팔다리, 몹, 나무, 소품 등에 적합) |
 | `gl3d_hud_rect` | `gl3d_hud_rect(x, y, w, h, rgb)` | 3D 장면 위에 2D HUD 사각형을 그립니다 (조준선, 체력, 핫바 등) |
 | `gl3d_hud_num` | `gl3d_hud_num(x, y, value, rgb)` | HUD 위에 선명한 2D 비트맵 정수를 렌더링합니다 (FPS, 카운터, 점수 등) |
+| `gl3d_fps` | `gl3d_fps() -> fps` | 활성 OpenGL 3D 창의 평활화된 초당 프레임 수(FPS)를 반환합니다 (`v1.2.6`) |
 | `gl3d_present` | `gl3d_present() -> quit_req` | 버퍼를 스왑하고 입력 이벤트를 폴링합니다 (종료 요청 시 `1` 반환) |
 | `gl3d_key` | `gl3d_key(scancode) -> 0\|1` | 해당 SDL 스캔코드가 눌려 있으면 `1` 반환 (`26`=W, `4`=A, `22`=S, `7`=D, `44`=Space, `41`=ESC, `255`=창 닫기, `254`=헤드리스) |
 | `gl3d_close` | `gl3d_close()` | OpenGL 컨텍스트를 해제하고 창을 닫습니다 |
@@ -160,6 +161,9 @@ fn main() -> word {
 | `vk3d_camera` | `vk3d_camera(x, y, z, yaw10, pitch10)` | 3D 원근 카메라 위치와 시선 각도(`yaw10`/`pitch10`)를 갱신합니다 |
 | `vk3d_cube` | `vk3d_cube(x, y, z, size, top_rgb, side_rgb, bottom_rgb)` | 현재 Vulkan 프레임 배치에 음영 3D 큐브를 추가합니다 |
 | `vk3d_box` | `vk3d_box(x, y, z, w, h, d, top_rgb, side_rgb)` | 현재 Vulkan 프레임 배치에 임의 크기의 3D 박스를 추가합니다 |
+| `vk3d_hud_rect` | `vk3d_hud_rect(x, y, w, h, rgb)` | Vulkan 3D 장면 위에 2D HUD 사각형을 그립니다 (`v1.2.6`) |
+| `vk3d_hud_num` | `vk3d_hud_num(x, y, value, rgb)` | Vulkan HUD 위에 선명한 2D 비트맵 정수를 렌더링합니다 (`v1.2.6`) |
+| `vk3d_fps` | `vk3d_fps() -> fps` | 활성 Vulkan 3D 창의 평활화된 초당 프레임 수(FPS)를 반환합니다 (`v1.2.6`) |
 | `vk3d_present` | `vk3d_present() -> quit_req` | 커맨드 버퍼를 제출하고 스왑체인 이미지를 표시하며 입력을 폴링합니다 (종료 시 `1`) |
 | `vk3d_key` | `vk3d_key(scancode) -> 0\|1` | 지정한 SDL 스캔코드가 눌려 있으면 `1`을 반환합니다 |
 | `vk3d_close` | `vk3d_close()` | 디바이스 유휴 대기 후 스왑체인/파이프라인/깊이 리소스를 해제하고 창을 닫습니다 |
@@ -213,4 +217,4 @@ fn main() -> word {
 
 - [표준 라이브러리: f64, FS, 소켓, GUI](Stdlib-f64-and-GUI-ko) — 2D 60 FPS GUI(`gui_*`), `f64` 수학 연산, 파일시스템, TCP 소켓
 - [동시성, JSON 및 HTTP/HTTPS (TLS)](Concurrency-JSON-and-HTTP-ko) — 멀티스레딩, 원자적 연산, 채널, JSON, `dlopen(libssl)` HTTPS
-- [시작하기 (Getting Started)](Getting-Started-ko) — `judeccaFIR 1.1.5` 다운로드 및 첫 프로그램 실행
+- [시작하기 (Getting Started)](Getting-Started-ko) — `judeccaFIR 1.2.6` 다운로드 및 첫 프로그램 실행

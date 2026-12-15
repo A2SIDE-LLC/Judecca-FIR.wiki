@@ -1,6 +1,6 @@
 [日本語](Getting-Started-ja) · **English** · [한국어](Getting-Started-ko)
 
-# Getting Started (`v1.2.0` — No Rust Required)
+# Getting Started (`v1.2.6` — No Rust Required)
 
 ## Prerequisites
 
@@ -10,14 +10,14 @@
 - **Optional**:
   - `libSDL2-2.0.so.0` (Linux) for live 60 FPS GUI windows (`examples/galaga.jds`, falls back automatically to headless PPM mode if absent).
 
-## 1. Download the `v1.2.0` Standalone Compiler (2.0 MB)
+## 1. Download the `v1.2.6` Standalone Compiler (2.0 MB)
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judeccaFIR --version
-# -> judeccaFIR 1.2.0
+# -> judeccaFIR 1.2.6
 ```
 
 > **Note:** Need the historical Rust stage-0 bootstrap seed? It is archived intact on the [`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) branch.
@@ -77,21 +77,23 @@ make selfhost
 make test
 ```
 
-## CLI Command Reference (`judeccaFIR 1.2.0`)
+## CLI Command Reference (`judeccaFIR 1.2.6`)
 
 | Command | Description |
 |---|---|
-| `judeccaFIR --version` | Print standalone compiler version (`judeccaFIR 1.2.0`) |
+| `judeccaFIR --version` | Print standalone compiler version (`judeccaFIR 1.2.6`) |
 | `judeccaFIR init <dir>` | Scaffold a new `.jds` starter project |
-| `judeccaFIR pkg <init\|add\|remove\|install\|list\|build\|run>` | Zero-dependency package manager with `judecca.toml` / `judecca.lock` (see [Package Manager](Package-Manager)) |
+| `judeccaFIR styx <init\|add\|remove\|install\|list\|build\|run>` | Zero-dependency package manager with `judecca.toml` / `judecca.lock` (alias `pkg`; see [Package Manager](Package-Manager)) |
+| `judeccaFIR lsp` | Built-in zero-Rust LSP 3.17 server over JSON-RPC 2.0 stdio (diagnostics `E1001`–`E1005`, hover, definition, completion, `documentSymbol`; see [Tools & IDE](Tools-and-IDE)) |
 | `judeccaFIR check <file> [--json]` | Validate syntax & emit structured JSON diagnostics for IDEs |
 | `judeccaFIR fmt <file> [-w\|--write]` | Canonical `.jds` formatter |
 | `judeccaFIR run <file> [--with-stdlib] [--function <name>] [--print-result]` | Compile & execute `.jds`/`.jai`/`.jud`/`.j9` |
 | `judeccaFIR build <file> [--with-stdlib] [--function <name>] -o <out>` | Build native ELF64 executable (with optional stdlib runtime) |
-| `judeccaFIR build <file> --fir [--target linux-x86_64\|windows-x86_64\|aarch64-linux\|aarch64-macos] [--fir-lease <host:port> --fir-key-hex <64-hex>] -o <out>` | Build FIR2 Speck128-protected Linux/Windows x86-64, AArch64 Linux ELF64, or Apple Silicon ARM64 Mach-O binary |
-| `judeccaFIR build <file.jds\|file.jjs> --target wasm32 [-o <out.wasm> \| --web-out <dir>]` | Emit a Zero-LLVM WebAssembly 1.0 `.wasm` binary (~455 B–955 B) or full `app.wasm` + `loader.js` + `index.html` bundle (see [WebAssembly 1.0 & `.jjs`](WebAssembly-and-JJS)) |
+| `judeccaFIR build <file> --fir [--fir-on-the-fly] [--target linux-x86_64\|windows-x86_64\|aarch64-linux\|aarch64-macos] [--fir-lease <host:port> --fir-key-hex <64-hex>] -o <out>` | Build FIR2 Speck128-protected Linux/Windows x86-64, AArch64 Linux ELF64, or Apple Silicon ARM64 Mach-O binary (`--fir-on-the-fly` enables native volatile wipe) |
+| `judeccaFIR build <file.jds\|file.jjs> --target wasm32 [--fir-shield] [-o <out.wasm> \| --web-out <dir>]` | Emit a Zero-LLVM WebAssembly 1.0 `.wasm` binary (~455 B–955 B) or full `app.wasm` + `loader.js` + `index.html` bundle (`--fir-shield` adds opt-in Speck128/128 on-the-fly decrypt + zero-wipe; see [WebAssembly 1.0 & `.jjs`](WebAssembly-and-JJS)) |
 | `judeccaFIR transpile <in> <jud\|j9\|ghost> <out>` | Losslessly convert between syntax tiers |
 | `judeccaFIR forge-seal <real> <decoy> <seed64hex> <out.j9>` | Seal real source invisibly inside a runnable decoy `.j9` |
 | `judeccaFIR forge-unseal <sealed.j9> <seed64hex> <out>` | Unseal `.j9` (real source on owner seed, decoy on any other seed) |
-| `judeccaFIR firl-serve --bind <addr:port> --key-hex <64-hex> [--max-requests N]` | Start the `FIRL:` 2-of-2 TCP lease server |
+| `judeccaFIR firl-serve --bind <addr:port> --key-hex <64-hex> [--require-nonce] [--max-requests N]` | Start the `FIRL:` 2-of-2 TCP lease server (`--require-nonce` enforces per-session nonces) |
+| `judeccaFIR firl-web-serve --bind <addr:port> --key-hex <64-hex> --origin <origin> [--ttl <sec>] [--rate-limit <n>]` | Start the browser-facing `FIRL:` Web lease server (SplitMix64 proof, IP-bound CSPRNG nonces, Slowloris 3s timeout) |
 | `judeccaFIR selfc build-standalone <out> [--self-dir <dir>] [--driver-c <file>]` | Rebuild `judeccaFIR` itself from `compiler-self/*.jud` with 0% Rust |

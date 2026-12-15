@@ -1,8 +1,8 @@
 [日本語](FFI-OpenGL-and-Vulkan-ja) · **English** · [한국어](FFI-OpenGL-and-Vulkan-ko)
 
-# Dynamic FFI, OpenGL GPU 3D & Native Vulkan 1.x (`v1.1.5`)
+# Dynamic FFI, OpenGL GPU 3D & Native Vulkan 1.x (`v1.2.6`)
 
-`judeccaFIR 1.1.5` brings **Rust-style dynamic FFI (`ffi_*`)**, **hardware-accelerated OpenGL 3D (`gl3d_*`)**, and **native dynamic Vulkan 1.x (`vk_*` & `vk3d_*`)** to pure `.jds` programs — with **0% Rust**, **0 lines of user C**, and **zero static linkage** to graphics or windowing libraries.
+`judeccaFIR 1.2.6` brings **Rust-style dynamic FFI (`ffi_*`)**, **hardware-accelerated OpenGL 3D (`gl3d_*`)**, and **native dynamic Vulkan 1.x (`vk_*` & `vk3d_*`)** to pure `.jds` programs — with **0% Rust**, **0 lines of user C**, and **zero static linkage** to graphics or windowing libraries.
 
 ---
 
@@ -86,6 +86,7 @@ The `gl3d_*` stdlib module dynamically loads `libSDL2-2.0.so.0` and `libGL.so.1`
 | `gl3d_box` | `gl3d_box(x, y, z, w, h, d, top_rgb, side_rgb)` | Draws an arbitrary 3D box (ideal for character limbs, mobs, trees, and props) |
 | `gl3d_hud_rect` | `gl3d_hud_rect(x, y, w, h, rgb)` | Draws a 2D HUD rectangle over the 3D scene (crosshair, hearts, hotbar) |
 | `gl3d_hud_num` | `gl3d_hud_num(x, y, value, rgb)` | Renders a crisp 2D bitmap integer on the HUD (FPS, counters, score) |
+| `gl3d_fps` | `gl3d_fps() -> fps` | Returns the smoothed frames-per-second counter for the active OpenGL 3D window (`v1.2.6`) |
 | `gl3d_present` | `gl3d_present() -> quit_req` | Swaps buffers and polls input events; returns `1` if quit was requested |
 | `gl3d_key` | `gl3d_key(scancode) -> 0\|1` | Returns `1` if SDL scancode is pressed (`26`=W, `4`=A, `22`=S, `7`=D, `44`=Space, `41`=ESC, `255`=Close, `254`=Headless) |
 | `gl3d_close` | `gl3d_close()` | Destroys the OpenGL context and closes the window |
@@ -160,6 +161,9 @@ The `vk3d_*` runtime builds a complete Vulkan 1.x graphics pipeline on top of `d
 | `vk3d_camera` | `vk3d_camera(x, y, z, yaw10, pitch10)` | Updates the 3D perspective camera transform (position + `yaw10`/`pitch10`) |
 | `vk3d_cube` | `vk3d_cube(x, y, z, size, top_rgb, side_rgb, bottom_rgb)` | Appends a shaded 3D cube to the current Vulkan frame batch |
 | `vk3d_box` | `vk3d_box(x, y, z, w, h, d, top_rgb, side_rgb)` | Appends an arbitrary 3D box to the current Vulkan frame batch |
+| `vk3d_hud_rect` | `vk3d_hud_rect(x, y, w, h, rgb)` | Draws a 2D HUD rectangle over the Vulkan 3D scene (`v1.2.6`) |
+| `vk3d_hud_num` | `vk3d_hud_num(x, y, value, rgb)` | Renders a crisp 2D bitmap integer on the Vulkan HUD (`v1.2.6`) |
+| `vk3d_fps` | `vk3d_fps() -> fps` | Returns the smoothed frames-per-second counter for the active Vulkan 3D window (`v1.2.6`) |
 | `vk3d_present` | `vk3d_present() -> quit_req` | Submits the command buffer, presents the swapchain image, and polls input (`1` on quit) |
 | `vk3d_key` | `vk3d_key(scancode) -> 0\|1` | Returns `1` if the given SDL scancode is currently pressed |
 | `vk3d_close` | `vk3d_close()` | Waits for device idle, destroys swapchain/pipeline/depth resources, and closes the window |
@@ -213,4 +217,4 @@ fn main() -> word {
 
 - [Stdlib: f64, FS, Sockets & GUI](Stdlib-f64-and-GUI) — 2D 60 FPS GUI (`gui_*`), `f64` math, filesystem, and TCP sockets
 - [Concurrency, JSON & HTTP/HTTPS (TLS)](Concurrency-JSON-and-HTTP) — Multithreading, atomics, channels, JSON, and `dlopen(libssl)` HTTPS
-- [Getting Started](Getting-Started) — Download `judeccaFIR 1.1.5` and run your first program
+- [Getting Started](Getting-Started) — Download `judeccaFIR 1.2.6` and run your first program

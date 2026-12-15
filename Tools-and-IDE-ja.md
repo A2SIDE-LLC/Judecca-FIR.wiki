@@ -1,6 +1,28 @@
 **日本語** · [English](Tools-and-IDE) · [한국어](Tools-and-IDE-ko)
 
-# ツール・IDE・セルフホスティング (`v1.2.0`)
+# ツール・IDE・セルフホスティング (`v1.2.6`)
+
+## 組み込み Rust 0% LSP 3.17 サーバー (`judeccaFIR lsp`)
+
+`v1.2.6` より、`judeccaFIR` は **JSON-RPC 2.0 stdio** 上で動作する Rust 0% の **Language Server Protocol (LSP) 3.17** サーバーを本体に内蔵しています。外部ランゲージサーバーを追加インストールすることなく、**VS Code**・**IntelliJ**・**Neovim**・**Zed** でそのまま利用できます。
+
+```bash
+./judeccaFIR lsp
+```
+
+### 対応 LSP 機能
+| 機能 | 内容 |
+|---|---|
+| **ライブ診断 (Diagnostics)** | `didOpen` / `didChange` 時に構文・意味解析を実行し、`E1001`–`E1005` 診断をリアルタイム通知 |
+| **ホバー (`textDocument/hover`)** | 関数シグネチャ・型・組み込み関数のドキュメントをホバー表示 |
+| **定義ジャンプ (`textDocument/definition`)** | 関数・構造体・変数の宣言箇所へ直接ジャンプ |
+| **補完 (`textDocument/completion`)** | キーワード・ユーザー定義シンボル・標準ライブラリ組み込み関数の補完候補を提示 |
+| **ドキュメントシンボル (`textDocument/documentSymbol`)** | エディタのアウトラインやシンボル検索向けの関数・宣言ツリーを提供 |
+
+### エディタ連携（VS Code / IntelliJ / Neovim / Zed）
+- **VS Code**: 同梱の `editors/vscode-judecca/` 拡張機能から `judeccaFIR lsp` が自動連携されます。
+- **Neovim (`nvim-lspconfig` / `vim.lsp.start`)**: `.jds`・`.jjs`・`.jai`・`.jud`・`.j9` 向けに `cmd = { "judeccaFIR", "lsp" }` を指定します。
+- **Zed / IntelliJ**: カスタム LSP サーバーとして stdio コマンド `judeccaFIR lsp` を登録します。
 
 ## VS Code 拡張機能 (`editors/vscode-judecca/`)
 
@@ -26,9 +48,9 @@ python3 tools/fir-studio/studio.py
 
 ## 100% Rust フリーのセルフホスティング (`compiler-self/`)
 
-`v1.2.0` 時点で、`main` ブランチには **Rust ファイルが 0 個** となっています。コンパイラ全体が **20 個の純粋な `.jud` モジュール（860 個のコンパイル済み関数、5 ターゲット：Linux x86_64 ELF64・Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O・WebAssembly 1.0 `.wasm`）** で記述されており、ビット単位で同一のスタンドアロンバイナリ（`2.0 MB`、`libc.so.6` のみ依存）へと自己再ビルドできます。
+`v1.2.6` 時点で、`main` ブランチには **Rust ファイルが 0 個** となっています。コンパイラ全体が **20 個の純粋な `.jud` モジュール（860 個のコンパイル済み関数、5 ターゲット：Linux x86_64 ELF64・Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O・WebAssembly 1.0 `.wasm`）** で記述されており、ビット単位で同一のスタンドアロンバイナリ（`2.0 MB`、`libc.so.6` のみ依存）へと自己再ビルドできます。
 
-| フォレンジック検証項目 | 検証結果（`v1.2.0`） |
+| フォレンジック検証項目 | 検証結果（`v1.2.6`） |
 |---|---|
 | `ldd judeccaFIR` | `libc.so.6` のみ |
 | `nm -C` の Rust シンボル数 | **0**（純粋な `judecca_fn_*` 関数が `860` 個） |
@@ -39,7 +61,7 @@ python3 tools/fir-studio/studio.py
 ### コンパイラの再ビルド & 全 8 件のテストスイート実行（Rust ゼロ）
 
 ```bash
-make download-seed   # fetches v1.2.0 judeccaFIR (2.0 MB)
+make download-seed   # fetches v1.2.6 judeccaFIR (2.0 MB)
 make selfhost        # rebuilds ./judeccaFIR from compiler-self/*.jud
 make test            # runs tests/run_tests.sh (all 8 E2E tests in ~12s)
 ```

@@ -1,8 +1,8 @@
 **日本語** · [English](FFI-OpenGL-and-Vulkan) · [한국어](FFI-OpenGL-and-Vulkan-ko)
 
-# 動的 FFI・OpenGL GPU 3D・ネイティブ Vulkan 1.x（`v1.1.5`）
+# 動的 FFI・OpenGL GPU 3D・ネイティブ Vulkan 1.x（`v1.2.6`）
 
-`judeccaFIR 1.1.5` では、純粋な `.jds` プログラムから **Rust 風の動的 FFI（`ffi_*`）**、**ハードウェアアクセラレーション対応 OpenGL 3D（`gl3d_*`）**、および **ネイティブ動的 Vulkan 1.x（`vk_*` & `vk3d_*`）** を利用できるようになりました。**Rust 0%**、**ユーザー側 C コード 0 行**、そしてグラフィックス／ウィンドウライブラリへの **静的リンクゼロ** で動作します。
+`judeccaFIR 1.2.6` では、純粋な `.jds` プログラムから **Rust 風の動的 FFI（`ffi_*`）**、**ハードウェアアクセラレーション対応 OpenGL 3D（`gl3d_*`）**、および **ネイティブ動的 Vulkan 1.x（`vk_*` & `vk3d_*`）** を利用できます。**Rust 0%**、**ユーザー側 C コード 0 行**、そしてグラフィックス／ウィンドウライブラリへの **静的リンクゼロ** で動作します。
 
 ---
 
@@ -86,6 +86,7 @@ fn main() -> word {
 | `gl3d_box` | `gl3d_box(x, y, z, w, h, d, top_rgb, side_rgb)` | 任意サイズの 3D ボックスを描画（キャラクターの四肢、モブ、樹木などに最適） |
 | `gl3d_hud_rect` | `gl3d_hud_rect(x, y, w, h, rgb)` | 3D シーン上に 2D HUD 矩形を描画（クロスヘア、ライフ、ホットバーなど） |
 | `gl3d_hud_num` | `gl3d_hud_num(x, y, value, rgb)` | HUD 上にくっきりした 2D ビットマップ整数を描画（FPS、スコアなど） |
+| `gl3d_fps` | `gl3d_fps() -> fps` | アクティブな OpenGL 3D ウィンドウの平滑化 FPS カウンタを返す（`v1.2.6`） |
 | `gl3d_present` | `gl3d_present() -> quit_req` | フレームを表示し入力イベントをポーリング（終了要求時は `1`） |
 | `gl3d_key` | `gl3d_key(scancode) -> 0\|1` | 指定の SDL スキャンコードが押されていれば `1`（`26`=W, `4`=A, `22`=S, `7`=D, `44`=Space, `41`=ESC, `255`=終了, `254`=ヘッドレス） |
 | `gl3d_close` | `gl3d_close()` | OpenGL コンテキストを破棄してウィンドウを閉じる |
@@ -160,6 +161,9 @@ fn main() -> word {
 | `vk3d_camera` | `vk3d_camera(x, y, z, yaw10, pitch10)` | 3D 透視投影カメラの位置と向き（`yaw10` / `pitch10`）を更新 |
 | `vk3d_cube` | `vk3d_cube(x, y, z, size, top_rgb, side_rgb, bottom_rgb)` | 現在の Vulkan フレームバッチに陰影付き 3D キューブを追加 |
 | `vk3d_box` | `vk3d_box(x, y, z, w, h, d, top_rgb, side_rgb)` | 現在の Vulkan フレームバッチに任意サイズの 3D ボックスを追加 |
+| `vk3d_hud_rect` | `vk3d_hud_rect(x, y, w, h, rgb)` | Vulkan 3D シーン上に 2D HUD 矩形を描画（`v1.2.6`） |
+| `vk3d_hud_num` | `vk3d_hud_num(x, y, value, rgb)` | Vulkan HUD 上に 2D ビットマップ整数を描画（`v1.2.6`） |
+| `vk3d_fps` | `vk3d_fps() -> fps` | アクティブな Vulkan 3D ウィンドウの平滑化 FPS カウンタを返す（`v1.2.6`） |
 | `vk3d_present` | `vk3d_present() -> quit_req` | コマンドバッファを送信しスワップチェーンを表示、入力をポーリング（終了要求時は `1`） |
 | `vk3d_key` | `vk3d_key(scancode) -> 0\|1` | 指定の SDL スキャンコードが押されていれば `1` を返す |
 | `vk3d_close` | `vk3d_close()` | デバイス待機後にスワップチェーン・パイプライン・深度リソースを破棄して終了 |
@@ -213,4 +217,4 @@ fn main() -> word {
 
 - [標準ライブラリ：f64・FS・ソケット・GUI](Stdlib-f64-and-GUI-ja) — 2D 60 FPS GUI（`gui_*`）、`f64` 数値計算、ファイル操作、TCP ソケット
 - [並行処理・JSON・HTTP/HTTPS (TLS)](Concurrency-JSON-and-HTTP-ja) — マルチスレッド、アトミック、チャネル、JSON、`dlopen(libssl)` HTTPS
-- [はじめに (Getting Started)](Getting-Started-ja) — `judeccaFIR 1.1.5` のダウンロードと最初のプログラム実行
+- [はじめに (Getting Started)](Getting-Started-ja) — `judeccaFIR 1.2.6` のダウンロードと最初のプログラム実行

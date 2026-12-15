@@ -1,8 +1,8 @@
 **日本語** · [English](WebAssembly-and-JJS) · [한국어](WebAssembly-and-JJS-ko)
 
-# WebAssembly 1.0（`--target wasm32`）＆ `.jjs` Web フロントエンド（`v1.2.0`）
+# WebAssembly 1.0（`--target wasm32`）＆ `.jjs` Web フロントエンド（`v1.2.6`）
 
-`judeccaFIR 1.2.0` では、Linux x86-64 ELF64・Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O に続く **第 5 のネイティブターゲット** として **WebAssembly 1.0（`.wasm`）** を追加しました。さらに、JavaScript ライクな **`.jjs`** Web フロントエンドと、ワンコマンドでブラウザ用バンドルを生成する **`--web-out <dir>`** を備えています。
+`judeccaFIR 1.2.6` では、Linux x86-64 ELF64・Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O に続く **第 5 のネイティブターゲット** として **WebAssembly 1.0（`.wasm`）** をサポートし、JavaScript ライクな **`.jjs`** Web フロントエンド、ワンコマンドの **`--web-out <dir>`** バンドラ、さらにオプトインの **`--fir-shield` ＋ `firl-web-serve`** 保護を備えています。
 
 ---
 
@@ -29,7 +29,7 @@ Judecca FIR は純粋な `.jud` コンパイラバックエンドから標準の
 
 ## 2. `.jjs` JS フレンドリー Web 構文
 
-`.jds` に加え、`judeccaFIR 1.2.0` は馴染みのある JavaScript 風の **`.jjs`** 構文をサポートし、そのまま WebAssembly 1.0 へコンパイルします。
+`.jds` に加え、`judeccaFIR 1.2.6` は馴染みのある JavaScript 風の **`.jjs`** 構文をサポートし、そのまま WebAssembly 1.0 へコンパイルします。
 
 - **宣言・関数**：`function name(a, b) { ... }`、`let x = ...;`、`const C = ...;`
 - **制御構文**：`if (...) { ... } else { ... }`、`while (...) { ... }`、`for (let i = 0; i < n; i = i + 1) { ... }`
@@ -96,7 +96,39 @@ JUDECCA_FIR_FORGE_KEY="0123456789abcdef0123456789abcdef0123456789abcdef012345678
 
 ---
 
-## 5. 純粋サンプルコード
+## 5. オプトイン WASM FIR Shield（`--fir-shield`）＆ Web リースサーバー（`firl-web-serve`）（`v1.2.6`）
+
+### `--fir-shield`（WASM Speck128/128 オンザフライ復号＋ゼロワイプ）
+
+`--target wasm32` に `--fir-shield` を付与すると、WebAssembly ペイロードを **Speck128/128 でオンザフライ復号** して実行し、完了後に **復号済み線形メモリおよび鍵レジスタを即座にゼロワイプ** します（ネイティブ `FIR2` バイナリ向けの `--fir-on-the-fly` 揮発ワイプと対になる機能です）。
+
+```bash
+./judeccaFIR build examples/web_demo.jjs --target wasm32 --fir-shield --web-out dist_web
+```
+
+### `firl-web-serve`（ブラウザ向け `FIRL:` Web リースサーバー）
+
+`--fir-shield` と `firl-web-serve` を組み合わせることで、認可オリジンに限定した短命の Web リースをブラウザクライアントへ発行できます。
+
+```bash
+KEY="$(printf '%02x' $(seq 1 32))"
+./judeccaFIR firl-web-serve \
+  --bind 127.0.0.1:9444 \
+  --key-hex "$KEY" \
+  --origin https://app.example.com \
+  --ttl 60 \
+  --rate-limit 30
+```
+
+- **`--origin <origin>`**：厳格な CORS / `Origin` ヘッダ検証により未認可オリジンからのリース取得を拒否します。
+- **`--ttl <seconds>`**：短命のリース有効期限を設定します。
+- **`--rate-limit <req/min>`**：クライアントごとのレート制限で自動取得を抑制します。
+- **防御機能**：**SplitMix64 証明**、**IP 紐付け CSPRNG ナンス**、および全接続に対する **Slowloris 3 秒タイムアウト** を備えています。
+- ネイティブ TCP リースでは `judeccaFIR firl-serve --require-nonce` によりセッションナンス検証を必須化できます（詳細：[FIR2 Shield & サーバーリース](FIR2-Shield-and-Server-Lease-ja)）。
+
+---
+
+## 6. 純粋サンプルコード
 
 ### 例 A：純粋 `.jds` 数値演算モジュール（`examples/wasm_math.jds`）
 
@@ -223,7 +255,7 @@ python3 -m http.server -d dist_web 8080
 
 ## 関連ページ
 
-- [はじめに (Getting Started)](Getting-Started-ja) — `judeccaFIR 1.2.0` のダウンロードと最初のプログラム実行
+- [はじめに (Getting Started)](Getting-Started-ja) — `judeccaFIR 1.2.6` のダウンロードと最初のプログラム実行
 - [Personal Forge (FIRF1)](Personal-Forge-ja) — ビルダー固有 256 ビット識別子とサイレントデコイ保護
 - [FIR2 Shield & サーバーリース](FIR2-Shield-and-Server-Lease-ja) — Linux・Windows・ARM64 向けネイティブ実行ファイル保護
 - [ツール・IDE・セルフホスティング](Tools-and-IDE-ja) — VS Code 拡張機能、`check --json`、`fmt`、Rust 0% セルフ再ビルド

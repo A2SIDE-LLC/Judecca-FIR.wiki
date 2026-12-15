@@ -1,4 +1,4 @@
-### Judecca FIR Wiki
+### Judecca FIR Wiki (`v1.2.6`)
 
 <details open>
 <summary><strong>日本語</strong></summary>
@@ -14,7 +14,7 @@
 - [並行処理・JSON・HTTP/HTTPS](Concurrency-JSON-and-HTTP-ja)
 - [動的 FFI・OpenGL 3D・Vulkan 1.x](FFI-OpenGL-and-Vulkan-ja)
 - [WebAssembly 1.0 & `.jjs`](WebAssembly-and-JJS-ja)
-- [パッケージマネージャ (`pkg`)](Package-Manager-ja)
+- [パッケージマネージャ (`styx`)](Package-Manager-ja)
 - [ツール・IDE・セルフホスティング](Tools-and-IDE-ja)
 - [トラブルシューティング & FAQ](Troubleshooting-and-FAQ-ja)
 
@@ -34,7 +34,7 @@
 - [Concurrency, JSON & HTTP](Concurrency-JSON-and-HTTP)
 - [Dynamic FFI, OpenGL 3D & Vulkan](FFI-OpenGL-and-Vulkan)
 - [WebAssembly 1.0 & `.jjs`](WebAssembly-and-JJS)
-- [Package Manager](Package-Manager)
+- [Package Manager (`styx`)](Package-Manager)
 - [Tools, IDE & Self-Hosting](Tools-and-IDE)
 - [Troubleshooting & FAQ](Troubleshooting-and-FAQ)
 
@@ -54,7 +54,7 @@
 - [동시성, JSON 및 HTTP](Concurrency-JSON-and-HTTP-ko)
 - [동적 FFI, OpenGL 3D 및 Vulkan](FFI-OpenGL-and-Vulkan-ko)
 - [WebAssembly 1.0 및 `.jjs`](WebAssembly-and-JJS-ko)
-- [패키지 매니저 (`pkg`)](Package-Manager-ko)
+- [패키지 매니저 (`styx`)](Package-Manager-ko)
 - [도구, IDE 및 셀프 호스팅](Tools-and-IDE-ko)
 - [문제 해결 및 FAQ](Troubleshooting-and-FAQ-ko)
 
