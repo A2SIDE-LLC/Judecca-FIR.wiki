@@ -84,6 +84,135 @@ make selfhost
 make test
 ```
 
+## 3. 실전 엔드투엔드 레시피 (`v1.3.0`)
+
+### 레시피 1: 제로 정적 링크 Vulkan 3D 앱 (`vk3d_light` + `vk3d_open` + `vk3d_key_down`)
+
+`libc.so.6`와 `libm.so.6`에만 링크하면서 방향성 조명과 ASCII 키보드 입력을 사용하는 하드웨어 가속 Vulkan 1.x 3D 앱을 빌드합니다.
+
+```bash
+cat > vk_scene.jds <<'JDS'
+word u64;
+
+fn main() -> word {
+    vk3d_open(800, 600);
+    vk3d_light(60, 100, 40);
+    let angle: word = 0;
+    let frame: word = 0;
+
+    while frame < 240 {
+        // ASCII 'q' (113), ESC (41), 또는 창 닫기 (255) 시 종료
+        if vk3d_key_down(113) == 1 || vk3d_key(41) == 1 || vk3d_key(255) == 1 {
+            break;
+        }
+        vk3d_begin(0x0F172A);
+        vk3d_camera(0, 180, 420, angle, 0);
+        vk3d_cube(0, 0, 0, 120, 0x38BDF8, 0x0284C7, 0x0369A1);
+        if vk3d_present() == 1 {
+            break;
+        }
+        angle = (angle + 15) % 3600;
+        frame = frame + 1;
+    }
+
+    vk3d_close();
+    return 0;
+}
+JDS
+
+./judeccaFIR build vk_scene.jds --with-stdlib --function main -o vk_scene
+ldd ./vk_scene                                    # -> libc.so.6, libm.so.6 단일 의존
+JUDECCA_VK_DUMP_PPM=/tmp/vk_frame.ppm ./vk_scene  # 헤드리스 PPM 캡처 또는 실시간 창 실행
+```
+
+### 레시피 2: `bindgen` + FFI `f64`/버퍼로 C / Rust / Go `.so` 라이브러리 호출
+
+임의의 C 헤더에서 동적 `.jds` 래퍼를 자동 생성하고(Rust `cdylib`, Go `-buildmode=c-shared` C-ABI `.so` 포함), 런타임에 IEEE-754 `f64` 값과 경계 검사 버퍼를 전달합니다.
+
+```bash
+# 1) C 헤더에서 .jds 동적 FFI 바인딩 자동 생성
+./judeccaFIR bindgen /usr/include/math.h libm.so.6 -o math_ffi.jds
+
+# 2) f64 C-ABI 함수 호출 및 불투명 경계 검사 C 버퍼 전달
+cat > ffi_ext.jds <<'JDS'
+word u64;
+
+fn main() -> word {
+    let libm: word = ffi_open("libm.so.6");
+    let fn_cos: word = ffi_sym(libm, "cos");
+    let zero_f64: word = ffi_f64_from_milli(0);
+    let res_milli: word = ffi_f64_to_milli(ffi_call_f64_1(fn_cos, zero_f64)); // 1000
+    ffi_close(libm);
+
+    let buf: word = ffi_buf_alloc(64);
+    ffi_buf_write_i64(buf, 0, res_milli);
+    let ptr: word = ffi_buf_ptr(buf); // C / Rust / Go ffi_call* 심볼에 전달할 원시 포인터
+    let out: word = ffi_buf_read_i64(buf, 0);
+    ffi_buf_free(buf);
+    if ptr == 0 { return 1; }
+    return out;
+}
+JDS
+
+./judeccaFIR run ffi_ext.jds --with-stdlib --function main --print-result
+# Output: 1000
+```
+
+### 레시피 3: 하드닝된 상용 바이너리 (`forge-bind` + `forge-2fa-init` + `--shield=max` + `--sym-dict` + `--embed-note-file`)
+
+소스 바인딩, 오프라인 2FA 빌드 게이트, 런타임 디버거 탐지(`0xCC`/`TracerPid`) + XOR 문자열 암호화, 1:1 내부 심볼 사전 리매핑, 중립 `JNOTE1` 라이선스 트레일러를 결합합니다.
+
+```bash
+# 운영 환경에서는 CSPRNG로 256비트 키 생성 (예: openssl rand -hex 32)
+KEY="$(openssl rand -hex 32)"
+
+# 1) 함수·리터럴 단위 비선형 SplitMix64 소스 바인딩
+./judeccaFIR forge-bind hello.jds --key-hex "$KEY" -o hello.bound.jds
+
+# 2) 오프라인 로컬 2FA 볼트 초기화 (RFC 6238 TOTP + 10,000라운드 PIN HMAC-SHA256)
+./judeccaFIR forge-2fa-init
+
+# 3) 심볼 사전 및 라이선스 노티스 파일 준비
+printf 'alpha\nbravo\ncharlie\ndelta\n' > words.txt
+printf 'License: Commercial; Build: v1.3.0\n' > NOTICE.txt
+
+# 4) 보호된 네이티브 바이너리 빌드 (Windows PE32+ .exe는 --target windows-x86_64 추가)
+./judeccaFIR build hello.jds --fir \
+  --shield=max \
+  --2fa-local \
+  --sym-dict words.txt \
+  --embed-note-file NOTICE.txt \
+  -o app_release
+```
+
+### 레시피 4: 하드닝된 WebAssembly 사이트 (`--target wasm32 --fir-shield --web-out` + `firl-web-serve` + 엄격한 CSP)
+
+오리진 고정 `FIRL:` 웹 리스 서버와 `'unsafe-eval'` 없는 엄격한 CSP를 적용해 보호된 `.wasm` 번들을 배포합니다.
+
+```bash
+KEY="$(openssl rand -hex 32)"
+
+# 1) 실드 적용 WASM 번들 생성 (Speck128/128 온더플라이 복호화 + 제로 와이프, 무음 fail-closed)
+./judeccaFIR build examples/web_demo.jjs \
+  --target wasm32 \
+  --fir-shield \
+  --web-out dist_web
+
+# 2) 오리진 고정 FIRL: 웹 리스 서버 시작 (속도 제한, IP 바인딩 난스)
+./judeccaFIR firl-web-serve \
+  --bind 127.0.0.1:9444 \
+  --key-hex "$KEY" \
+  --origin https://app.example.com \
+  --ttl 60 \
+  --rate-limit 30
+```
+
+`dist_web/`를 서빙하는 리버스 프록시에 `'unsafe-eval'`이 없는 엄격한 CSP 헤더를 설정합니다(`'wasm-unsafe-eval'`은 WebAssembly 컴파일만 허용합니다):
+
+```http
+Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://app.example.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'
+```
+
 ## CLI 명령어 레퍼런스 (`judeccaFIR 1.3.0`)
 
 | 명령어 | 설명 |

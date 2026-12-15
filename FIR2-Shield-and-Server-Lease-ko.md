@@ -179,6 +179,18 @@ KEY="$(printf '%02x' $(seq 1 32))"
 ./judeccaFIR build app.jds --fir --sym-dict words.txt -o app_remapped
 ```
 
+## 정직한 위협 모델 및 보안 경계 매트릭스
+
+Judecca FIR는 오프라인 정적 추출, 무단 재배포, 빌드 자산 유출을 실질적으로 차단하도록 설계되었으나, 클라이언트 하드웨어와 커널을 완전히 통제하는 공격자에 대해 불가능한 보장을 주장하지는 않습니다. 배포 환경에 맞춰 아래 경계를 기준으로 보호 계층을 조합하십시오.
+
+| 위협 시나리오 | 방어 결과 | 적용 제어 기능 | 운영 지침 |
+|---|---|---|---|
+| **오프라인 정적 분석** (IDA, Ghidra, `strings`, 범용 언패커) | **차단 (Blocked)** | `--fir` + `--shield=max` + `FIRL:` 2-of-2 | 함수 단위 Speck128/128-CTR 암호화, 4-셰어 키 분할, 46-핸들러 MBA VM, XOR 문자열 암호화(`--enc-strings`), 서버 측 두 번째 키 셰어가 오프라인 정적 복원을 차단합니다. |
+| **개인 컴파일러 시드 없는 소스 코드 유출** | **무음 디코이 (Silent decoy)** | `forge-bind` + Personal Forge `.j9` | 소유자의 256비트 포지 키·시드가 없으면 비선형 `SplitMix64` 바인딩과 봉인된 `.j9` 아티팩트는 경고 메시지 없이 그럴듯한 디코이 로직으로 실행·복원됩니다. |
+| **소스 코드 + 컴파일러 바이너리 동시 유출** | **2FA 없이 차단 (Blocked without 2FA)** | `--2fa-local` (TOTP + PIN) / `--2fa-discord` (1회성 2-of-2 승인 + 알림) | 오프라인 RFC 6238 TOTP + 10,000라운드 PIN HMAC-SHA256(`--2fa-local`) 또는 대역 외 1회성 Discord 승인(`--2fa-discord`, 소유자 알림 포함)을 통과하지 못하면 보호 빌드가 fail-closed로 중단됩니다. |
+| **무단 웹 복제** (`wget`, 미러링, 크로스 오리진 임베딩) | **무음 디코이 (`4040`)** | `--fir-shield` + `firl-web-serve` + `ui.enc` + 엄격한 CSP | 오리진 고정 `firl-web-serve`가 비인가 `Origin`을 거부하며, `--fir-shield` / `fir_decoy_guard`는 `ui.enc`(AES-256-GCM)를 복호화하지 않고 조용히 디코이 코드 `4040`으로 분기합니다. 엄격한 CSP가 스크립트 주입을 제한합니다. |
+| **커널 / 하이퍼바이저 / 하드웨어 디버거를 보유한 인가 사용자** | **분석 비용 증폭만 가능 (Cost-amplified only)** | `--fir-on-the-fly` + `--shield=max` (`0xCC`/`TracerPid`) + `poly-vm` | **클라이언트 CPU에서 100% 수학적 분석 불가능성은 주장하지 않습니다.** 이 계층들은 리버싱 비용을 높이고 평문 상주 시간을 줄여 주지만, 대체 불가능한 비밀 키와 결제·권위 상태는 반드시 서버 측 API에 유지해야 합니다. |
+
 ## `v1.2.7–v1.2.8` 보안 강화 내역
 
 | 영역 | 강화 조치 |

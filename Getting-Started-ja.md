@@ -84,6 +84,135 @@ make selfhost
 make test
 ```
 
+## 3. 実践エンドツーエンドレシピ（`v1.3.0`）
+
+### レシピ 1：ゼロ静的リンク Vulkan 3D アプリ（`vk3d_light` + `vk3d_open` + `vk3d_key_down`）
+
+`libc.so.6` と `libm.so.6` のみにリンクしながら、指向性ライトと ASCII キー入力を備えた Vulkan 1.x 3D アプリをビルドします。
+
+```bash
+cat > vk_scene.jds <<'JDS'
+word u64;
+
+fn main() -> word {
+    vk3d_open(800, 600);
+    vk3d_light(60, 100, 40);
+    let angle: word = 0;
+    let frame: word = 0;
+
+    while frame < 240 {
+        // ASCII 'q' (113)、ESC (41)、またはウィンドウ終了 (255) で終了
+        if vk3d_key_down(113) == 1 || vk3d_key(41) == 1 || vk3d_key(255) == 1 {
+            break;
+        }
+        vk3d_begin(0x0F172A);
+        vk3d_camera(0, 180, 420, angle, 0);
+        vk3d_cube(0, 0, 0, 120, 0x38BDF8, 0x0284C7, 0x0369A1);
+        if vk3d_present() == 1 {
+            break;
+        }
+        angle = (angle + 15) % 3600;
+        frame = frame + 1;
+    }
+
+    vk3d_close();
+    return 0;
+}
+JDS
+
+./judeccaFIR build vk_scene.jds --with-stdlib --function main -o vk_scene
+ldd ./vk_scene                                    # -> libc.so.6, libm.so.6 のみ
+JUDECCA_VK_DUMP_PPM=/tmp/vk_frame.ppm ./vk_scene  # ヘッドレス PPM 出力または実ウィンドウ実行
+```
+
+### レシピ 2：`bindgen` + FFI `f64` / バッファで C / Rust / Go の `.so` を呼び出す
+
+C ヘッダから動的 `.jds` バインディングを自動生成し（Rust `cdylib` や Go `-buildmode=c-shared` の C-ABI `.so` にも対応）、IEEE-754 `f64` 値や境界検査付きバッファを実行時に渡します。
+
+```bash
+# 1) C ヘッダから .jds 動的 FFI バインディングを自動生成
+./judeccaFIR bindgen /usr/include/math.h libm.so.6 -o math_ffi.jds
+
+# 2) f64 C-ABI 関数呼び出しと不透明な境界検査付き C バッファの受け渡し
+cat > ffi_ext.jds <<'JDS'
+word u64;
+
+fn main() -> word {
+    let libm: word = ffi_open("libm.so.6");
+    let fn_cos: word = ffi_sym(libm, "cos");
+    let zero_f64: word = ffi_f64_from_milli(0);
+    let res_milli: word = ffi_f64_to_milli(ffi_call_f64_1(fn_cos, zero_f64)); // 1000
+    ffi_close(libm);
+
+    let buf: word = ffi_buf_alloc(64);
+    ffi_buf_write_i64(buf, 0, res_milli);
+    let ptr: word = ffi_buf_ptr(buf); // 任意の C / Rust / Go ffi_call* 関数へ渡せる生ポインタ
+    let out: word = ffi_buf_read_i64(buf, 0);
+    ffi_buf_free(buf);
+    if ptr == 0 { return 1; }
+    return out;
+}
+JDS
+
+./judeccaFIR run ffi_ext.jds --with-stdlib --function main --print-result
+# Output: 1000
+```
+
+### レシピ 3：商用ハードニングバイナリ（`forge-bind` + `forge-2fa-init` + `--shield=max` + `--sym-dict` + `--embed-note-file`）
+
+ソースバインド、オフライン 2FA ビルドゲート、実行時デバッガ検知（`0xCC` / `TracerPid`）＋ XOR 文字列暗号化、1:1 内部シンボル辞書リマップ、および中立 `JNOTE1` ライセンス注記を組み合わせます。
+
+```bash
+# 本番環境では CSPRNG で 256 ビット鍵を生成（例: openssl rand -hex 32）
+KEY="$(openssl rand -hex 32)"
+
+# 1) 関数・リテラル単位で非線形 SplitMix64 ソースバインドを適用
+./judeccaFIR forge-bind hello.jds --key-hex "$KEY" -o hello.bound.jds
+
+# 2) オフラインローカル 2FA ボルトを初期化（RFC 6238 TOTP + 10,000 ラウンド PIN HMAC-SHA256）
+./judeccaFIR forge-2fa-init
+
+# 3) シンボル辞書とライセンス注記を用意
+printf 'alpha\nbravo\ncharlie\ndelta\n' > words.txt
+printf 'License: Commercial; Build: v1.3.0\n' > NOTICE.txt
+
+# 4) 保護済みネイティブバイナリをビルド（Windows PE32+ .exe 向けには --target windows-x86_64 を追加）
+./judeccaFIR build hello.jds --fir \
+  --shield=max \
+  --2fa-local \
+  --sym-dict words.txt \
+  --embed-note-file NOTICE.txt \
+  -o app_release
+```
+
+### レシピ 4：ハードニング済み WebAssembly サイト（`--target wasm32 --fir-shield --web-out` + `firl-web-serve` + 厳格 CSP）
+
+オリジン固定の `FIRL:` Web リースサーバーと `'unsafe-eval'` を含まない厳格な CSP を組み合わせた保護 `.wasm` バンドルを配備します。
+
+```bash
+KEY="$(openssl rand -hex 32)"
+
+# 1) シールド済み WASM バンドルを生成（Speck128/128 オンザフライ復号＋ゼロワイプ、サイレント fail-closed）
+./judeccaFIR build examples/web_demo.jjs \
+  --target wasm32 \
+  --fir-shield \
+  --web-out dist_web
+
+# 2) オリジン固定 FIRL: Web リースサーバーを起動（レート制限・IP 紐付けナンス）
+./judeccaFIR firl-web-serve \
+  --bind 127.0.0.1:9444 \
+  --key-hex "$KEY" \
+  --origin https://app.example.com \
+  --ttl 60 \
+  --rate-limit 30
+```
+
+`dist_web/` を配信するリバースプロキシには、`'unsafe-eval'` を使わない厳格な CSP ヘッダを設定します（`'wasm-unsafe-eval'` は WebAssembly コンパイルのみを許可します）：
+
+```http
+Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://app.example.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'
+```
+
 ## CLI コマンドリファレンス（`judeccaFIR 1.3.0`）
 
 | コマンド | 説明 |

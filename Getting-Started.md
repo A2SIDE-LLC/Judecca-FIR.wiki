@@ -84,6 +84,135 @@ make selfhost
 make test
 ```
 
+## 3. Practical End-to-End Recipes (`v1.3.0`)
+
+### Recipe 1: Zero-Linkage Vulkan 3D App (`vk3d_light` + `vk3d_open` + `vk3d_key_down`)
+
+Build a hardware-accelerated Vulkan 1.x 3D app with directional lighting and ASCII keyboard input while linking only `libc.so.6` and `libm.so.6`:
+
+```bash
+cat > vk_scene.jds <<'JDS'
+word u64;
+
+fn main() -> word {
+    vk3d_open(800, 600);
+    vk3d_light(60, 100, 40);
+    let angle: word = 0;
+    let frame: word = 0;
+
+    while frame < 240 {
+        // Exit on ASCII 'q' (113), ESC (41), or window close (255)
+        if vk3d_key_down(113) == 1 || vk3d_key(41) == 1 || vk3d_key(255) == 1 {
+            break;
+        }
+        vk3d_begin(0x0F172A);
+        vk3d_camera(0, 180, 420, angle, 0);
+        vk3d_cube(0, 0, 0, 120, 0x38BDF8, 0x0284C7, 0x0369A1);
+        if vk3d_present() == 1 {
+            break;
+        }
+        angle = (angle + 15) % 3600;
+        frame = frame + 1;
+    }
+
+    vk3d_close();
+    return 0;
+}
+JDS
+
+./judeccaFIR build vk_scene.jds --with-stdlib --function main -o vk_scene
+ldd ./vk_scene                                    # -> libc.so.6, libm.so.6 only
+JUDECCA_VK_DUMP_PPM=/tmp/vk_frame.ppm ./vk_scene  # Headless frame capture or live window
+```
+
+### Recipe 2: Calling C / Rust / Go `.so` Libraries via `bindgen` + FFI `f64` / Buffers
+
+Generate dynamic `.jds` wrappers from any C header (including C-ABI `.so` libraries exported from Rust `cdylib` or Go `-buildmode=c-shared`), and pass IEEE-754 `f64` values or bounds-checked buffers at runtime:
+
+```bash
+# 1) Auto-generate .jds dynamic FFI bindings from a C header
+./judeccaFIR bindgen /usr/include/math.h libm.so.6 -o math_ffi.jds
+
+# 2) Call an f64 C-ABI function and pass an opaque bounds-checked C buffer
+cat > ffi_ext.jds <<'JDS'
+word u64;
+
+fn main() -> word {
+    let libm: word = ffi_open("libm.so.6");
+    let fn_cos: word = ffi_sym(libm, "cos");
+    let zero_f64: word = ffi_f64_from_milli(0);
+    let res_milli: word = ffi_f64_to_milli(ffi_call_f64_1(fn_cos, zero_f64)); // 1000
+    ffi_close(libm);
+
+    let buf: word = ffi_buf_alloc(64);
+    ffi_buf_write_i64(buf, 0, res_milli);
+    let ptr: word = ffi_buf_ptr(buf); // Pass ptr to any C / Rust / Go ffi_call* symbol
+    let out: word = ffi_buf_read_i64(buf, 0);
+    ffi_buf_free(buf);
+    if ptr == 0 { return 1; }
+    return out;
+}
+JDS
+
+./judeccaFIR run ffi_ext.jds --with-stdlib --function main --print-result
+# Output: 1000
+```
+
+### Recipe 3: Hardened Commercial Binary (`forge-bind` + `forge-2fa-init` + `--shield=max` + `--sym-dict` + `--embed-note-file`)
+
+Combine source binding, offline 2FA build gating, runtime anti-debug (`0xCC`/`TracerPid`) + XOR string encryption, 1:1 internal symbol remapping, and a neutral `JNOTE1` license trailer:
+
+```bash
+# Use a CSPRNG 256-bit key in production (e.g. openssl rand -hex 32)
+KEY="$(openssl rand -hex 32)"
+
+# 1) Bind source literals per function with nonlinear SplitMix64
+./judeccaFIR forge-bind hello.jds --key-hex "$KEY" -o hello.bound.jds
+
+# 2) Initialize the offline local 2FA vault (RFC 6238 TOTP + 10,000-round PIN HMAC-SHA256)
+./judeccaFIR forge-2fa-init
+
+# 3) Prepare a symbol dictionary and neutral license notice
+printf 'alpha\nbravo\ncharlie\ndelta\n' > words.txt
+printf 'License: Commercial; Build: v1.3.0\n' > NOTICE.txt
+
+# 4) Build the hardened native binary (add --target windows-x86_64 for PE32+ .exe)
+./judeccaFIR build hello.jds --fir \
+  --shield=max \
+  --2fa-local \
+  --sym-dict words.txt \
+  --embed-note-file NOTICE.txt \
+  -o app_release
+```
+
+### Recipe 4: Hardened WebAssembly Site (`--target wasm32 --fir-shield --web-out` + `firl-web-serve` + Strict CSP)
+
+Ship a shielded `.wasm` web bundle backed by an origin-pinned `FIRL:` web lease server and a strict Content Security Policy without `'unsafe-eval'`:
+
+```bash
+KEY="$(openssl rand -hex 32)"
+
+# 1) Emit shielded WASM bundle (Speck128/128 on-the-fly decrypt + zero-wipe, silent fail-closed)
+./judeccaFIR build examples/web_demo.jjs \
+  --target wasm32 \
+  --fir-shield \
+  --web-out dist_web
+
+# 2) Start the origin-pinned FIRL: web lease server (rate-limited, IP-bound nonces)
+./judeccaFIR firl-web-serve \
+  --bind 127.0.0.1:9444 \
+  --key-hex "$KEY" \
+  --origin https://app.example.com \
+  --ttl 60 \
+  --rate-limit 30
+```
+
+Configure your reverse proxy serving `dist_web/` with a strict CSP header (no `'unsafe-eval'`; `'wasm-unsafe-eval'` permits WebAssembly compilation only):
+
+```http
+Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://app.example.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'
+```
+
 ## CLI Command Reference (`judeccaFIR 1.3.0`)
 
 | Command | Description |

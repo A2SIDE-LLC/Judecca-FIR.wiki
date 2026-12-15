@@ -179,6 +179,18 @@ Rewrite declared internal `fn` / `function` identifiers 1:1 to `<dict_word>_<hex
 ./judeccaFIR build app.jds --fir --sym-dict words.txt -o app_remapped
 ```
 
+## Honest Threat Model & Security Boundaries Matrix
+
+Judecca FIR is designed to eliminate low-effort static extraction, unauthorized redistribution, and accidental leaks — not to claim impossible guarantees against an attacker who owns the client hardware and kernel. Use the matrix below to choose the right controls for your deployment:
+
+| Threat Scenario | Outcome | Active Controls | Operational Guidance |
+|---|---|---|---|
+| **Offline static analysis** (IDA, Ghidra, `strings`, generic unpackers) | **Blocked** | `--fir` + `--shield=max` + `FIRL:` 2-of-2 | Per-function Speck128/128-CTR encryption, 4-share key splitting, 46-handler MBA VM, XOR-encrypted strings (`--enc-strings`), and a server-held second key share prevent offline static recovery. |
+| **Source code theft without personal compiler seed** | **Silent decoy** | `forge-bind` + Personal Forge `.j9` | Without the owner's 256-bit forge key/seed, nonlinear `SplitMix64` bindings and sealed `.j9` artifacts execute or unseal into plausible decoy logic with no diagnostic warning. |
+| **Source + compiler binary theft** | **Blocked without 2FA** | `--2fa-local` (TOTP + PIN) / `--2fa-discord` (1-time 2-of-2 approval + alert) | Protected builds fail closed unless verified via offline RFC 6238 TOTP + 10,000-round PIN HMAC-SHA256 (`--2fa-local`) or interactive out-of-band Discord approval (`--2fa-discord`, which alerts the owner). |
+| **Unauthorized web cloning** (`wget`, mirror, cross-origin embed) | **Silent decoy (`4040`)** | `--fir-shield` + `firl-web-serve` + `ui.enc` + strict CSP | Origin-pinned `firl-web-serve` rejects foreign `Origin` headers; `--fir-shield` / `fir_decoy_guard` silently diverts clones to decoy code `4040` without decrypting `ui.enc` (AES-256-GCM); strict CSP blocks script injection. |
+| **Authorized user with kernel / hypervisor / hardware debugger** | **Cost-amplified only** | `--fir-on-the-fly` + `--shield=max` (`0xCC`/`TracerPid`) + `poly-vm` | **Never assume 100% mathematical impossibility on a client CPU.** These layers raise reverse-engineering effort and shorten plaintext residency, but irreplaceable secrets, billing logic, and authoritative state must remain on a server-side API. |
+
 ## `v1.2.7–v1.2.8` Security Hardening
 
 | Area | Hardening Measure |
