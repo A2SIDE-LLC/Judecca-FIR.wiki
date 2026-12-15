@@ -11,6 +11,8 @@
 - [Personal Forge (FIRF1)](Personal-Forge-ja)
 - [FIR2 Shield & サーバーリース](FIR2-Shield-and-Server-Lease-ja)
 - [標準ライブラリ：f64・FS・ソケット・GUI](Stdlib-f64-and-GUI-ja)
+- [並行処理・JSON・HTTP/HTTPS](Concurrency-JSON-and-HTTP-ja)
+- [パッケージマネージャ (`pkg`)](Package-Manager-ja)
 - [ツール・IDE・セルフホスティング](Tools-and-IDE-ja)
 - [トラブルシューティング & FAQ](Troubleshooting-and-FAQ-ja)
 
@@ -27,6 +29,8 @@
 - [Personal Forge (FIRF1)](Personal-Forge)
 - [FIR2 Shield & Server Lease](FIR2-Shield-and-Server-Lease)
 - [Stdlib: f64, FS, Sockets & GUI](Stdlib-f64-and-GUI)
+- [Concurrency, JSON & HTTP](Concurrency-JSON-and-HTTP)
+- [Package Manager](Package-Manager)
 - [Tools, IDE & Self-Hosting](Tools-and-IDE)
 - [Troubleshooting & FAQ](Troubleshooting-and-FAQ)
 
@@ -43,6 +47,8 @@
 - [Personal Forge (FIRF1)](Personal-Forge-ko)
 - [FIR2 Shield 및 서버 리스](FIR2-Shield-and-Server-Lease-ko)
 - [표준 라이브러리: f64, FS, 소켓, GUI](Stdlib-f64-and-GUI-ko)
+- [동시성, JSON 및 HTTP](Concurrency-JSON-and-HTTP-ko)
+- [패키지 매니저 (`pkg`)](Package-Manager-ko)
 - [도구, IDE 및 셀프 호스팅](Tools-and-IDE-ko)
 - [문제 해결 및 FAQ](Troubleshooting-and-FAQ-ko)
 

@@ -1,6 +1,6 @@
 [日本語](Getting-Started-ja) · [English](Getting-Started) · **한국어**
 
-# 시작하기 (`v1.0.0` — Rust 불필요)
+# 시작하기 (`v1.1.0` — Rust 불필요)
 
 ## 사전 요구 사항
 
@@ -10,14 +10,14 @@
 - **선택**:
   - `libSDL2-2.0.so.0` (Linux): 실시간 60 FPS GUI 창 출력용(`examples/galaga.jds`, 미설치 시 헤드리스 PPM 모드로 자동 전환).
 
-## 1. `v1.0.0` 단독 컴파일러 다운로드 (1.9 MB)
+## 1. `v1.1.0` 단독 컴파일러 다운로드 (2.0 MB)
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judecca-selfhost --version
-# -> judecca-selfhost 1.0.0
+# -> judecca-selfhost 1.1.0
 ```
 
 > **참고:** 초기 Rust 스테이지 0 부트스트랩 시드가 필요하다면 [`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) 브랜치에 그대로 보관되어 있습니다.
@@ -68,17 +68,18 @@ make selfhost
 make test
 ```
 
-## CLI 명령어 레퍼런스 (`judecca-selfhost 1.0.0`)
+## CLI 명령어 레퍼런스 (`judecca-selfhost 1.1.0`)
 
 | 명령어 | 설명 |
 |---|---|
-| `judecca-selfhost --version` | 단독 컴파일러 버전 출력 (`judecca-selfhost 1.0.0`) |
+| `judecca-selfhost --version` | 단독 컴파일러 버전 출력 (`judecca-selfhost 1.1.0`) |
 | `judecca-selfhost init <dir>` | 새 `.jds` 스타터 프로젝트 스캐폴딩 생성 |
+| `judecca-selfhost pkg <init\|add\|remove\|install\|list\|build\|run>` | `judecca.toml` / `judecca.lock` 기반 제로 의존성 패키지 매니저 (상세: [패키지 매니저](Package-Manager-ko)) |
 | `judecca-selfhost check <file> [--json]` | 문법 검사 및 IDE용 구조화 JSON 진단 정보 출력 |
 | `judecca-selfhost fmt <file> [-w\|--write]` | 표준 `.jds` 포매터 |
 | `judecca-selfhost run <file> [--with-stdlib] [--function <name>] [--print-result]` | `.jds` / `.jai` / `.jud` / `.j9` 컴파일 및 실행 |
-| `judecca-selfhost build <file> [--with-stdlib] [--function <name>] -o <out>` | 네이티브 ELF64 실행 파일 빌드 (선택적으로 24개 호스트콜 표준 라이브러리 포함) |
-| `judecca-selfhost build <file> --fir [--target linux-x86_64\|windows-x86_64] [--fir-lease <host:port> --fir-key-hex <64-hex>] -o <out>` | FIR2 Speck128으로 보호된 Linux ELF64 또는 Windows PE32+ `.exe` 빌드 |
+| `judecca-selfhost build <file> [--with-stdlib] [--function <name>] -o <out>` | 네이티브 ELF64 실행 파일 빌드 (선택적으로 표준 라이브러리 런타임 포함) |
+| `judecca-selfhost build <file> --fir [--target linux-x86_64\|windows-x86_64\|aarch64-linux\|aarch64-macos] [--fir-lease <host:port> --fir-key-hex <64-hex>] -o <out>` | FIR2 Speck128으로 보호된 Linux/Windows x86-64, AArch64 Linux ELF64 또는 Apple Silicon ARM64 Mach-O 바이너리 빌드 |
 | `judecca-selfhost transpile <in> <jud\|j9\|ghost> <out>` | 문법 계층 간 무손실 변환 |
 | `judecca-selfhost forge-seal <real> <decoy> <seed64hex> <out.j9>` | 실행 가능한 디코이 `.j9` 내부에 실제 소스를 비가시적으로 봉인 |
 | `judecca-selfhost forge-unseal <sealed.j9> <seed64hex> <out>` | `.j9` 봉인 해제 (소유자 시드일 경우 실제 소스, 그 외에는 디코이 복원) |

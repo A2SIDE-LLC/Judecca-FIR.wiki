@@ -2,7 +2,7 @@
 
 # FIR2 Shield 및 서버 리스 (`FIRL:`)
 
-`--fir`는 JUDECCA 프로그램을 **Linux x86-64 (ELF64)** 및 **Windows x86-64 (PE32+ `.exe`)**용 보호된 단독 네이티브 실행 파일(약 15~18 KB)로 컴파일합니다. 순수 `.jud` 모듈(`compiler-self/fir_shield_self.jud` 및 `compiler-self/fir_pe_self.jud`)에서 직접 생성되며 **Rust 0%, LLVM 및 MinGW가 전혀 필요하지 않습니다**.
+`--fir`는 JUDECCA 프로그램을 **Linux x86-64 (ELF64)**, **Windows x86-64 (PE32+ `.exe`)**, **AArch64 Linux (정적 ELF64)**, 그리고 **Apple Silicon macOS (ARM64 Mach-O 64-bit)**용 보호된 단독 네이티브 실행 파일로 컴파일합니다. 순수 `.jud` 모듈에서 직접 생성되며 **Rust 0%, LLVM·MinGW·Xcode가 전혀 필요하지 않습니다**.
 
 ## FIR2 보호 아키텍처
 
@@ -11,9 +11,16 @@
 3. **46-핸들러 상태 기반 MBA VM**: 23개 VM 연산 × 2개 다형성 호모폰 = 46개의 셔플된 핸들러와 `xorshift64*` 롤링 키스트림 상태 및 혼합 부울-산술(MBA) 수식을 갖추고 있습니다.
 4. **디코이 볼트**: 인자 의존형 디코이 함수가 실제 코드와 교차 배치됩니다.
 
-## Linux 및 Windows 실행 파일 빌드 (`judecca-selfhost 1.0.0`)
+## 크로스 플랫폼 실행 파일 빌드 (`judecca-selfhost 1.1.0`)
 
-### Linux ELF64
+| 타깃 | 별칭 | 출력 형식 |
+|---|---|---|
+| `linux-x86_64` (기본값) | — | Linux x86-64 ELF64 |
+| `windows-x86_64` | — | Windows x86-64 PE32+ (`.exe`) |
+| `aarch64-linux` | `linux-arm64` | AArch64 정적 Linux ELF64 (순수 JUDECCA ARM64 백엔드) |
+| `aarch64-macos` | `macos-arm64` | Apple Silicon ARM64 Mach-O 64-bit (순수 JUDECCA ARM64 백엔드) |
+
+### Linux x86-64 ELF64
 ```bash
 ./judecca-selfhost build app.jds --fir -o app_linux
 ./app_linux
@@ -24,6 +31,22 @@
 ./judecca-selfhost build app.jds --fir --target windows-x86_64 -o app.exe
 file app.exe
 # app.exe: PE32+ executable for MS Windows 6.00 (console), x86-64, 2 sections
+```
+
+### AArch64 정적 Linux ELF64 (`--target aarch64-linux` / `linux-arm64`)
+```bash
+./judecca-selfhost build app.jds --fir --target aarch64-linux -o app_arm64_linux
+# 별칭: --target linux-arm64
+file app_arm64_linux
+# app_arm64_linux: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked
+```
+
+### Apple Silicon ARM64 Mach-O 64-bit (`--target aarch64-macos` / `macos-arm64`)
+```bash
+./judecca-selfhost build app.jds --fir --target aarch64-macos -o app_arm64_macos
+# 별칭: --target macos-arm64
+file app_arm64_macos
+# app_arm64_macos: Mach-O 64-bit arm64 executable
 ```
 
 ## 2-of-2 실시간 서버 리스 바인딩 (`firl-serve` + `--fir-lease`)

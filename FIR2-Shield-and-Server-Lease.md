@@ -2,7 +2,7 @@
 
 # FIR2 Shield & Server Lease (`FIRL:`)
 
-`--fir` compiles JUDECCA programs into standalone, protected native executables (~15–18 KB) for **Linux x86-64 (ELF64)** and **Windows x86-64 (PE32+ `.exe`)** — emitted directly by pure `.jud` modules (`compiler-self/fir_shield_self.jud` and `compiler-self/fir_pe_self.jud`) with **0% Rust and no LLVM or MinGW required**.
+`--fir` compiles JUDECCA programs into standalone, protected native executables for **Linux x86-64 (ELF64)**, **Windows x86-64 (PE32+ `.exe`)**, **AArch64 Linux (static ELF64)**, and **Apple Silicon macOS (ARM64 Mach-O 64-bit)** — emitted directly by pure `.jud` modules with **0% Rust and no LLVM, MinGW, or Xcode required**.
 
 ## FIR2 Protection Architecture
 
@@ -11,9 +11,16 @@
 3. **46-Handler Stateful MBA VM**: 23 VM operations × 2 polymorphic homophones = 46 shuffled handlers with `xorshift64*` rolling keystream state and Mixed Boolean-Arithmetic (MBA) expressions.
 4. **Decoy Vaults**: Argument-dependent decoy functions are interwoven with real code.
 
-## Building Linux & Windows Executables (`judecca-selfhost 1.0.0`)
+## Building Cross-Platform Executables (`judecca-selfhost 1.1.0`)
 
-### Linux ELF64
+| Target | Alias | Output Format |
+|---|---|---|
+| `linux-x86_64` (default) | — | Linux x86-64 ELF64 |
+| `windows-x86_64` | — | Windows x86-64 PE32+ (`.exe`) |
+| `aarch64-linux` | `linux-arm64` | AArch64 static Linux ELF64 (pure-JUDECCA ARM64 backend) |
+| `aarch64-macos` | `macos-arm64` | Apple Silicon ARM64 Mach-O 64-bit (pure-JUDECCA ARM64 backend) |
+
+### Linux x86-64 ELF64
 ```bash
 ./judecca-selfhost build app.jds --fir -o app_linux
 ./app_linux
@@ -24,6 +31,22 @@
 ./judecca-selfhost build app.jds --fir --target windows-x86_64 -o app.exe
 file app.exe
 # app.exe: PE32+ executable for MS Windows 6.00 (console), x86-64, 2 sections
+```
+
+### AArch64 Static Linux ELF64 (`--target aarch64-linux` / `linux-arm64`)
+```bash
+./judecca-selfhost build app.jds --fir --target aarch64-linux -o app_arm64_linux
+# Alias: --target linux-arm64
+file app_arm64_linux
+# app_arm64_linux: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked
+```
+
+### Apple Silicon ARM64 Mach-O 64-bit (`--target aarch64-macos` / `macos-arm64`)
+```bash
+./judecca-selfhost build app.jds --fir --target aarch64-macos -o app_arm64_macos
+# Alias: --target macos-arm64
+file app_arm64_macos
+# app_arm64_macos: Mach-O 64-bit arm64 executable
 ```
 
 ## 2-of-2 Live Server Lease Binding (`firl-serve` + `--fir-lease`)

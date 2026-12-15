@@ -2,7 +2,7 @@
 
 # FIR2 Shield & サーバーリース (`FIRL:`)
 
-`--fir` は JUDECCA プログラムを **Linux x86-64（ELF64）** および **Windows x86-64（PE32+ `.exe`）** 向けの保護されたスタンドアロンネイティブ実行ファイル（約 15〜18 KB）へとコンパイルします。これらは純粋な `.jud` モジュール（`compiler-self/fir_shield_self.jud` および `compiler-self/fir_pe_self.jud`）から直接出力され、**Rust 0%、LLVM・MinGW 一切不要**です。
+`--fir` は JUDECCA プログラムを **Linux x86-64（ELF64）**、**Windows x86-64（PE32+ `.exe`）**、**AArch64 Linux（ELF64）**、および **Apple Silicon macOS（ARM64 Mach-O 64-bit）** 向けの保護されたスタンドアロンネイティブ実行ファイルへとコンパイルします。これらは純粋な `.jud` モジュールから直接出力され、**Rust 0%、LLVM・MinGW・Xcode 一切不要**です。
 
 ## FIR2 保護アーキテクチャ
 
@@ -11,9 +11,16 @@
 3. **46 ハンドラ状態付き MBA VM**: 23 種類の VM 命令 × 2 種類の多態ホモフォン = 46 個のシャッフルされたハンドラと、`xorshift64*` ローリング鍵ストリーム状態および混合ブール算術（MBA）式を備えます。
 4. **デコイボルト**: 引数依存のデコイ関数が本物のコードと織り交ぜて配置されます。
 
-## Linux & Windows 実行ファイルのビルド（`judecca-selfhost 1.0.0`）
+## クロスプラットフォーム実行ファイルのビルド（`judecca-selfhost 1.1.0`）
 
-### Linux ELF64
+| ターゲット | エイリアス | 出力形式 |
+|---|---|---|
+| `linux-x86_64`（既定） | — | Linux x86-64 ELF64 |
+| `windows-x86_64` | — | Windows x86-64 PE32+ (`.exe`) |
+| `aarch64-linux` | `linux-arm64` | AArch64 静的 Linux ELF64（純粋 JUDECCA ARM64 バックエンド） |
+| `aarch64-macos` | `macos-arm64` | Apple Silicon ARM64 Mach-O 64-bit（純粋 JUDECCA ARM64 バックエンド） |
+
+### Linux x86-64 ELF64
 ```bash
 ./judecca-selfhost build app.jds --fir -o app_linux
 ./app_linux
@@ -24,6 +31,22 @@
 ./judecca-selfhost build app.jds --fir --target windows-x86_64 -o app.exe
 file app.exe
 # app.exe: PE32+ executable for MS Windows 6.00 (console), x86-64, 2 sections
+```
+
+### AArch64 Linux 静的 ELF64（`--target aarch64-linux` / `linux-arm64`）
+```bash
+./judecca-selfhost build app.jds --fir --target aarch64-linux -o app_arm64_linux
+# エイリアス: --target linux-arm64
+file app_arm64_linux
+# app_arm64_linux: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked
+```
+
+### Apple Silicon macOS ARM64 Mach-O 64-bit（`--target aarch64-macos` / `macos-arm64`）
+```bash
+./judecca-selfhost build app.jds --fir --target aarch64-macos -o app_arm64_macos
+# エイリアス: --target macos-arm64
+file app_arm64_macos
+# app_arm64_macos: Mach-O 64-bit arm64 executable
 ```
 
 ## 2-of-2 ライブサーバーリース結合（`firl-serve` + `--fir-lease`）

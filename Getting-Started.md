@@ -1,6 +1,6 @@
 [日本語](Getting-Started-ja) · **English** · [한국어](Getting-Started-ko)
 
-# Getting Started (`v1.0.0` — No Rust Required)
+# Getting Started (`v1.1.0` — No Rust Required)
 
 ## Prerequisites
 
@@ -10,14 +10,14 @@
 - **Optional**:
   - `libSDL2-2.0.so.0` (Linux) for live 60 FPS GUI windows (`examples/galaga.jds`, falls back automatically to headless PPM mode if absent).
 
-## 1. Download the `v1.0.0` Standalone Compiler (1.9 MB)
+## 1. Download the `v1.1.0` Standalone Compiler (2.0 MB)
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judecca-selfhost --version
-# -> judecca-selfhost 1.0.0
+# -> judecca-selfhost 1.1.0
 ```
 
 > **Note:** Need the historical Rust stage-0 bootstrap seed? It is archived intact on the [`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) branch.
@@ -68,17 +68,18 @@ make selfhost
 make test
 ```
 
-## CLI Command Reference (`judecca-selfhost 1.0.0`)
+## CLI Command Reference (`judecca-selfhost 1.1.0`)
 
 | Command | Description |
 |---|---|
-| `judecca-selfhost --version` | Print standalone compiler version (`judecca-selfhost 1.0.0`) |
+| `judecca-selfhost --version` | Print standalone compiler version (`judecca-selfhost 1.1.0`) |
 | `judecca-selfhost init <dir>` | Scaffold a new `.jds` starter project |
+| `judecca-selfhost pkg <init\|add\|remove\|install\|list\|build\|run>` | Zero-dependency package manager with `judecca.toml` / `judecca.lock` (see [Package Manager](Package-Manager)) |
 | `judecca-selfhost check <file> [--json]` | Validate syntax & emit structured JSON diagnostics for IDEs |
 | `judecca-selfhost fmt <file> [-w\|--write]` | Canonical `.jds` formatter |
 | `judecca-selfhost run <file> [--with-stdlib] [--function <name>] [--print-result]` | Compile & execute `.jds`/`.jai`/`.jud`/`.j9` |
-| `judecca-selfhost build <file> [--with-stdlib] [--function <name>] -o <out>` | Build native ELF64 executable (with optional 24-hostcall stdlib) |
-| `judecca-selfhost build <file> --fir [--target linux-x86_64\|windows-x86_64] [--fir-lease <host:port> --fir-key-hex <64-hex>] -o <out>` | Build FIR2 Speck128-protected Linux ELF64 or Windows PE32+ `.exe` |
+| `judecca-selfhost build <file> [--with-stdlib] [--function <name>] -o <out>` | Build native ELF64 executable (with optional stdlib runtime) |
+| `judecca-selfhost build <file> --fir [--target linux-x86_64\|windows-x86_64\|aarch64-linux\|aarch64-macos] [--fir-lease <host:port> --fir-key-hex <64-hex>] -o <out>` | Build FIR2 Speck128-protected Linux/Windows x86-64, AArch64 Linux ELF64, or Apple Silicon ARM64 Mach-O binary |
 | `judecca-selfhost transpile <in> <jud\|j9\|ghost> <out>` | Losslessly convert between syntax tiers |
 | `judecca-selfhost forge-seal <real> <decoy> <seed64hex> <out.j9>` | Seal real source invisibly inside a runnable decoy `.j9` |
 | `judecca-selfhost forge-unseal <sealed.j9> <seed64hex> <out>` | Unseal `.j9` (real source on owner seed, decoy on any other seed) |

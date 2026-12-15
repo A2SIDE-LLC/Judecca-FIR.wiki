@@ -1,6 +1,6 @@
 **日本語** · [English](Getting-Started) · [한국어](Getting-Started-ko)
 
-# はじめに（`v1.0.0` — Rust 不要）
+# はじめに（`v1.1.0` — Rust 不要）
 
 ## 前提条件
 
@@ -10,14 +10,14 @@
 - **任意**:
   - `libSDL2-2.0.so.0`（Linux）：60 FPS のリアルタイム GUI ウィンドウ表示用（`examples/galaga.jds`。未インストール時はヘッドレス PPM モードへ自動フォールバックします）。
 
-## 1. `v1.0.0` スタンドアロンコンパイラをダウンロード（1.9 MB）
+## 1. `v1.1.0` スタンドアロンコンパイラをダウンロード（2.0 MB）
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judecca-selfhost --version
-# -> judecca-selfhost 1.0.0
+# -> judecca-selfhost 1.1.0
 ```
 
 > **補足:** 歴史的な Rust ステージ 0 ブートストラップシードが必要な場合は、[`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) ブランチにそのまま保存されています。
@@ -68,17 +68,18 @@ make selfhost
 make test
 ```
 
-## CLI コマンドリファレンス（`judecca-selfhost 1.0.0`）
+## CLI コマンドリファレンス（`judecca-selfhost 1.1.0`）
 
 | コマンド | 説明 |
 |---|---|
-| `judecca-selfhost --version` | スタンドアロンコンパイラのバージョンを表示（`judecca-selfhost 1.0.0`） |
+| `judecca-selfhost --version` | スタンドアロンコンパイラのバージョンを表示（`judecca-selfhost 1.1.0`） |
 | `judecca-selfhost init <dir>` | 新しい `.jds` スタータープロジェクトの雛形を生成 |
+| `judecca-selfhost pkg <init\|add\|remove\|install\|list\|build\|run>` | `judecca.toml` / `judecca.lock` 対応のゼロ依存パッケージマネージャ（詳細：[パッケージマネージャ](Package-Manager-ja)） |
 | `judecca-selfhost check <file> [--json]` | 構文を検証し、IDE 向けの構造化 JSON 診断情報を出力 |
 | `judecca-selfhost fmt <file> [-w\|--write]` | 正規 `.jds` フォーマッタ |
 | `judecca-selfhost run <file> [--with-stdlib] [--function <name>] [--print-result]` | `.jds` / `.jai` / `.jud` / `.j9` をコンパイルして実行 |
-| `judecca-selfhost build <file> [--with-stdlib] [--function <name>] -o <out>` | ネイティブ ELF64 実行ファイルをビルド（任意で 24 ホストコール標準ライブラリを同梱） |
-| `judecca-selfhost build <file> --fir [--target linux-x86_64\|windows-x86_64] [--fir-lease <host:port> --fir-key-hex <64-hex>] -o <out>` | FIR2 Speck128 で保護された Linux ELF64 または Windows PE32+ `.exe` をビルド |
+| `judecca-selfhost build <file> [--with-stdlib] [--function <name>] -o <out>` | ネイティブ ELF64 実行ファイルをビルド（任意で標準ライブラリを同梱） |
+| `judecca-selfhost build <file> --fir [--target linux-x86_64\|windows-x86_64\|aarch64-linux\|aarch64-macos] [--fir-lease <host:port> --fir-key-hex <64-hex>] -o <out>` | FIR2 Speck128 で保護された Linux/Windows x86-64・AArch64 Linux ELF64・Apple Silicon ARM64 Mach-O をビルド |
 | `judecca-selfhost transpile <in> <jud\|j9\|ghost> <out>` | 構文ティア間を可逆変換 |
 | `judecca-selfhost forge-seal <real> <decoy> <seed64hex> <out.j9>` | 実行可能なデコイ `.j9` の内部に本物のソースを不可視封印 |
 | `judecca-selfhost forge-unseal <sealed.j9> <seed64hex> <out>` | `.j9` の封印を解除（所有者のシードなら本物のソース、それ以外はデコイを復元） |
