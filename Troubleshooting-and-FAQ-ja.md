@@ -39,10 +39,10 @@
 **いいえ。** `judecca build --fir` でビルドされた実行ファイルは、Rust ランタイム依存が一切ないスタンドアロンのネイティブ Linux ELF64 または Windows PE64 `.exe` バイナリ（約 18〜43 KB）です。
 
 ### チームメイトが同じ `.j9` ファイルを実行したのに結果が異なるのはなぜですか？
-**Personal Forge (`FIRF1`)** が `.j9` ペイロードを固有の 256-bit シードに紐づけるためです。チームや CI で同じ復号・ビルド環境を共有するには、64文字の16進シードを `.fir_forge.key` に保存し、`./judecca-selfhost forge-seal` / `forge-unseal`（または `--seed`）へ渡してください。
+**Personal Forge (`FIRF1`)** が `.j9` ペイロードを固有の 256-bit シードに紐づけるためです。チームや CI で同じ復号・ビルド環境を共有するには、64文字の16進シードを `.fir_forge.key` に保存し、`./judeccaFIR forge-seal` / `forge-unseal`（または `--seed`）へ渡してください。
 
 ### Judecca FIR に外部 Rust クレートへの依存はありますか？
-**ゼロです。** `v1.0.0` の `main` ブランチには **Rust ファイルも外部クレートも 0 個**です。1.9 MB の `judecca-selfhost` 単体バイナリ（`make download-seed`）とシステム `cc` だけで完全にオフライン開発・自己再ビルド（`make selfhost`）できます。
+**ゼロです。** `v1.0.0` の `main` ブランチには **Rust ファイルも外部クレートも 0 個**です。1.9 MB の `judeccaFIR` 単体バイナリ（`make download-seed`）とシステム `cc` だけで完全にオフライン開発・自己再ビルド（`make selfhost`）できます。
 
 ### Judecca FIR は本当に商用利用も含めて無料ですか？
 **はい。** Judecca FIR は **MIT ライセンス** の下で公開されています。

@@ -16,8 +16,8 @@
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
-./judecca-selfhost --version
-# -> judecca-selfhost 1.1.0
+./judeccaFIR --version
+# -> judeccaFIR 1.1.0
 ```
 
 > **참고:** 초기 Rust 스테이지 0 부트스트랩 시드가 필요하다면 [`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) 브랜치에 그대로 보관되어 있습니다.
@@ -38,20 +38,20 @@ fn main() -> word {
 }
 JDS
 
-./judecca-selfhost check hello.jds --json
-./judecca-selfhost run hello.jds --function main --print-result
+./judeccaFIR check hello.jds --json
+./judeccaFIR run hello.jds --function main --print-result
 # Output: 42
 ```
 
 ### 보호된 약 15 KB Linux ELF64 또는 Windows PE32+ `.exe` 컴파일 (`--fir`)
 ```bash
 # Linux ELF64
-./judecca-selfhost build hello.jds --fir -o hello_fir
+./judeccaFIR build hello.jds --fir -o hello_fir
 ./hello_fir; echo "exit=$?"
 # exit=42
 
 # Cross-compile Windows PE32+ (.exe) directly on Linux — no MinGW needed!
-./judecca-selfhost build hello.jds --fir --target windows-x86_64 -o hello.exe
+./judeccaFIR build hello.jds --fir --target windows-x86_64 -o hello.exe
 file hello.exe
 # hello.exe: PE32+ executable for MS Windows 6.00 (console), x86-64, 2 sections
 ```
@@ -68,20 +68,20 @@ make selfhost
 make test
 ```
 
-## CLI 명령어 레퍼런스 (`judecca-selfhost 1.1.0`)
+## CLI 명령어 레퍼런스 (`judeccaFIR 1.1.0`)
 
 | 명령어 | 설명 |
 |---|---|
-| `judecca-selfhost --version` | 단독 컴파일러 버전 출력 (`judecca-selfhost 1.1.0`) |
-| `judecca-selfhost init <dir>` | 새 `.jds` 스타터 프로젝트 스캐폴딩 생성 |
-| `judecca-selfhost pkg <init\|add\|remove\|install\|list\|build\|run>` | `judecca.toml` / `judecca.lock` 기반 제로 의존성 패키지 매니저 (상세: [패키지 매니저](Package-Manager-ko)) |
-| `judecca-selfhost check <file> [--json]` | 문법 검사 및 IDE용 구조화 JSON 진단 정보 출력 |
-| `judecca-selfhost fmt <file> [-w\|--write]` | 표준 `.jds` 포매터 |
-| `judecca-selfhost run <file> [--with-stdlib] [--function <name>] [--print-result]` | `.jds` / `.jai` / `.jud` / `.j9` 컴파일 및 실행 |
-| `judecca-selfhost build <file> [--with-stdlib] [--function <name>] -o <out>` | 네이티브 ELF64 실행 파일 빌드 (선택적으로 표준 라이브러리 런타임 포함) |
-| `judecca-selfhost build <file> --fir [--target linux-x86_64\|windows-x86_64\|aarch64-linux\|aarch64-macos] [--fir-lease <host:port> --fir-key-hex <64-hex>] -o <out>` | FIR2 Speck128으로 보호된 Linux/Windows x86-64, AArch64 Linux ELF64 또는 Apple Silicon ARM64 Mach-O 바이너리 빌드 |
-| `judecca-selfhost transpile <in> <jud\|j9\|ghost> <out>` | 문법 계층 간 무손실 변환 |
-| `judecca-selfhost forge-seal <real> <decoy> <seed64hex> <out.j9>` | 실행 가능한 디코이 `.j9` 내부에 실제 소스를 비가시적으로 봉인 |
-| `judecca-selfhost forge-unseal <sealed.j9> <seed64hex> <out>` | `.j9` 봉인 해제 (소유자 시드일 경우 실제 소스, 그 외에는 디코이 복원) |
-| `judecca-selfhost firl-serve --bind <addr:port> --key-hex <64-hex> [--max-requests N]` | `FIRL:` 2-of-2 TCP 리스 서버 시작 |
-| `judecca-selfhost selfc build-standalone <out> [--self-dir <dir>] [--driver-c <file>]` | `compiler-self/*.jud`로부터 `judecca-selfhost` 자체를 Rust 0%로 재빌드 |
+| `judeccaFIR --version` | 단독 컴파일러 버전 출력 (`judeccaFIR 1.1.0`) |
+| `judeccaFIR init <dir>` | 새 `.jds` 스타터 프로젝트 스캐폴딩 생성 |
+| `judeccaFIR pkg <init\|add\|remove\|install\|list\|build\|run>` | `judecca.toml` / `judecca.lock` 기반 제로 의존성 패키지 매니저 (상세: [패키지 매니저](Package-Manager-ko)) |
+| `judeccaFIR check <file> [--json]` | 문법 검사 및 IDE용 구조화 JSON 진단 정보 출력 |
+| `judeccaFIR fmt <file> [-w\|--write]` | 표준 `.jds` 포매터 |
+| `judeccaFIR run <file> [--with-stdlib] [--function <name>] [--print-result]` | `.jds` / `.jai` / `.jud` / `.j9` 컴파일 및 실행 |
+| `judeccaFIR build <file> [--with-stdlib] [--function <name>] -o <out>` | 네이티브 ELF64 실행 파일 빌드 (선택적으로 표준 라이브러리 런타임 포함) |
+| `judeccaFIR build <file> --fir [--target linux-x86_64\|windows-x86_64\|aarch64-linux\|aarch64-macos] [--fir-lease <host:port> --fir-key-hex <64-hex>] -o <out>` | FIR2 Speck128으로 보호된 Linux/Windows x86-64, AArch64 Linux ELF64 또는 Apple Silicon ARM64 Mach-O 바이너리 빌드 |
+| `judeccaFIR transpile <in> <jud\|j9\|ghost> <out>` | 문법 계층 간 무손실 변환 |
+| `judeccaFIR forge-seal <real> <decoy> <seed64hex> <out.j9>` | 실행 가능한 디코이 `.j9` 내부에 실제 소스를 비가시적으로 봉인 |
+| `judeccaFIR forge-unseal <sealed.j9> <seed64hex> <out>` | `.j9` 봉인 해제 (소유자 시드일 경우 실제 소스, 그 외에는 디코이 복원) |
+| `judeccaFIR firl-serve --bind <addr:port> --key-hex <64-hex> [--max-requests N]` | `FIRL:` 2-of-2 TCP 리스 서버 시작 |
+| `judeccaFIR selfc build-standalone <out> [--self-dir <dir>] [--driver-c <file>]` | `compiler-self/*.jud`로부터 `judeccaFIR` 자체를 Rust 0%로 재빌드 |

@@ -2,7 +2,7 @@
 
 # 동시성, JSON 및 HTTP/HTTPS (TLS) (`v1.1.0`)
 
-`judecca-selfhost 1.1.0`에서는 `--with-stdlib` 런타임이 확장되어 순수 `.jds` 코드만으로 **멀티스레딩**, **원자적 연산(Atomics)**, **뮤텍스(Mutex)**, **유계 MPMC 채널**, **문자열 리터럴 및 JSON**, 그리고 **HTTP/1.1 & HTTPS (TLS)**를 별도의 C 글루 코드 없이 직접 사용할 수 있습니다.
+`judeccaFIR 1.1.0`에서는 `--with-stdlib` 런타임이 확장되어 순수 `.jds` 코드만으로 **멀티스레딩**, **원자적 연산(Atomics)**, **뮤텍스(Mutex)**, **유계 MPMC 채널**, **문자열 리터럴 및 JSON**, 그리고 **HTTP/1.1 & HTTPS (TLS)**를 별도의 C 글루 코드 없이 직접 사용할 수 있습니다.
 
 ---
 
@@ -100,7 +100,7 @@ fn main() -> word {
 ```
 
 ```bash
-./judecca-selfhost run concurrency_demo.jds --with-stdlib --function main --print-result
+./judeccaFIR run concurrency_demo.jds --with-stdlib --function main --print-result
 # Output: 820
 ```
 
@@ -190,7 +190,7 @@ fn main() -> word {
 ```
 
 ```bash
-./judecca-selfhost run http_json_demo.jds --with-stdlib --function main --print-result
+./judeccaFIR run http_json_demo.jds --with-stdlib --function main --print-result
 # Output: 42
 ```
 

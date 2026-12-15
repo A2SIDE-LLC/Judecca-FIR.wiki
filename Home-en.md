@@ -18,7 +18,7 @@
 
 ## Start Here (Beginner Path — No Rust Required)
 
-1. **[Getting Started](Getting-Started)** — Download the `v1.1.0` `judecca-selfhost` binary (`2.0 MB`) and run your first program in 30 seconds.
+1. **[Getting Started](Getting-Started)** — Download the `v1.1.0` `judeccaFIR` binary (`2.0 MB`) and run your first program in 30 seconds.
 2. **[Tutorials: Zero to Game](Tutorials-Zero-to-Game)** — 4 copy-paste tutorials from a 5-line calculator to a 25-line moving GUI app.
 3. **[JDS Language Reference](JDS-Language-Reference)** — Complete cheat sheet for `.jds` syntax, types, loops, structs, and reserved keywords.
 4. **[Troubleshooting & FAQ](Troubleshooting-and-FAQ)** — Instant fixes for common compiler errors (`E1001`, `E2001`, `exit 5`).

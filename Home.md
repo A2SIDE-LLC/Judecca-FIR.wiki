@@ -18,7 +18,7 @@
 
 ## はじめに（初心者向けパス — Rust 不要）
 
-1. **[はじめに (Getting Started)](Getting-Started-ja)** — `v1.1.0` の `judecca-selfhost` バイナリ（`2.0 MB`）をダウンロードし、30 秒で最初のプログラムを実行します。
+1. **[はじめに (Getting Started)](Getting-Started-ja)** — `v1.1.0` の `judeccaFIR` バイナリ（`2.0 MB`）をダウンロードし、30 秒で最初のプログラムを実行します。
 2. **[チュートリアル：ゼロからゲーム開発まで](Tutorials-Zero-to-Game-ja)** — 5 行の計算機から 25 行の動く GUI アプリまで、コピペで試せる 4 つのチュートリアル。
 3. **[JDS 言語リファレンス](JDS-Language-Reference-ja)** — `.jds` の構文、型、ループ、構造体、予約語の完全チートシート。
 4. **[トラブルシューティング & FAQ](Troubleshooting-and-FAQ-ja)** — よくあるコンパイラエラー（`E1001`、`E2001`、`exit 5`）の即座の解決法。

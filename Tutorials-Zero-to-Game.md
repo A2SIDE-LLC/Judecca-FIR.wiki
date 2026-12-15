@@ -23,7 +23,7 @@ print(double_plus(21, 7));
 Run it:
 
 ```bash
-./judecca-selfhost run calc.jds
+./judeccaFIR run calc.jds
 # Output: 49
 ```
 
@@ -35,12 +35,12 @@ Compile `calc.jds` into a standalone Speck128-protected binary using `--fir`:
 
 ```bash
 # Linux x86-64 executable
-./judecca-selfhost build calc.jds --fir --function double_plus --args 21,7 -o calc_fir
+./judeccaFIR build calc.jds --fir --function double_plus --args 21,7 -o calc_fir
 ./calc_fir
 # Output: 49
 
 # Windows x86-64 .exe (requires x86_64-w64-mingw32-gcc)
-./judecca-selfhost build calc.jds --fir --target windows-x86_64 --function double_plus --args 21,7 -o calc_fir.exe
+./judeccaFIR build calc.jds --fir --target windows-x86_64 --function double_plus --args 21,7 -o calc_fir.exe
 ```
 
 Notice the binary is only **~18 KB**, runs in **< 1 ms**, and has zero plaintext bytecode inside.
@@ -68,17 +68,17 @@ JDS
 Seal `real.jds` invisibly inside `decoy.jds`:
 
 ```bash
-./judecca-selfhost forge-seal real.jds decoy.jds $(openssl rand -hex 32) dual.j9
+./judeccaFIR forge-seal real.jds decoy.jds $(openssl rand -hex 32) dual.j9
 ```
 
 Now test what happens:
 ```bash
 # 1. Your own builder unlocks the real hidden layer:
-./judecca-selfhost run dual.j9
+./judeccaFIR run dual.j9
 # Output: 777
 
 # 2. Portable mode (or any other user's builder!) silently runs the decoy:
-JUDECCA_PORTABLE=1 ./judecca-selfhost run dual.j9
+JUDECCA_PORTABLE=1 ./judeccaFIR run dual.j9
 # Output: 100
 ```
 
@@ -123,7 +123,7 @@ fn main() -> word {
 Compile & run:
 
 ```bash
-./judecca-selfhost build box.jds --fir --with-stdlib --function main -o box
+./judeccaFIR build box.jds --fir --with-stdlib --function main -o box
 ./box
 ```
 

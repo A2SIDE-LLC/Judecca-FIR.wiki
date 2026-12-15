@@ -4,7 +4,7 @@
 
 **Personal Forge** は、封入された `.j9` ソースや `--with-stdlib` ホストコール配置を **256-bit 暗号シード（64桁の16進数）** に紐づける仕組みです（**Rust 0%** で完結）。
 
-## `judecca-selfhost 1.0.0` における `FIRF1` の仕組み
+## `judeccaFIR 1.0.0` における `FIRF1` の仕組み
 
 純粋 JUDECCA（`compiler-self/fir_forge_self.jud`）で実装された **Speck128/128-CTR** + **SplitMix64** を使用します：
 1. **二重レイヤー `.j9` 封入（`forge-seal` / `forge-unseal`）**: 本物のソースを不可視の Unicode Variation Selectors（`U+FE00..U+FE0F`）内に 64-bit MAC 付きで暗号化封入し、表面には正常動作するデコイを残します。
@@ -33,13 +33,13 @@ SEED_A="$(printf '%064d' 0 | tr '0' '1')"
 SEED_B="$(printf '%064d' 0 | tr '0' '2')"
 
 # SEED_A 用に real.jud を decoy.jud の裏へ不可視封入
-./judecca-selfhost forge-seal real.jud decoy.jud "$SEED_A" secret.j9
+./judeccaFIR forge-seal real.jud decoy.jud "$SEED_A" secret.j9
 
 # 本人のシード (SEED_A) -> 本物のソース (77) を復号
-./judecca-selfhost forge-unseal secret.j9 "$SEED_A" out_a.jud
+./judeccaFIR forge-unseal secret.j9 "$SEED_A" out_a.jud
 
 # 他人のシード (SEED_B) -> エラーを出さずデコイ (13) を返却
-./judecca-selfhost forge-unseal secret.j9 "$SEED_B" out_b.jud
+./judeccaFIR forge-unseal secret.j9 "$SEED_B" out_b.jud
 ```
 
 ## スタンドアロンコンパイラの自己再ビルド（Rust 0%）

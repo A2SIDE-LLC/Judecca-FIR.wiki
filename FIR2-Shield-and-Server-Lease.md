@@ -11,7 +11,7 @@
 3. **46-Handler Stateful MBA VM**: 23 VM operations × 2 polymorphic homophones = 46 shuffled handlers with `xorshift64*` rolling keystream state and Mixed Boolean-Arithmetic (MBA) expressions.
 4. **Decoy Vaults**: Argument-dependent decoy functions are interwoven with real code.
 
-## Building Cross-Platform Executables (`judecca-selfhost 1.1.0`)
+## Building Cross-Platform Executables (`judeccaFIR 1.1.0`)
 
 | Target | Alias | Output Format |
 |---|---|---|
@@ -22,20 +22,20 @@
 
 ### Linux x86-64 ELF64
 ```bash
-./judecca-selfhost build app.jds --fir -o app_linux
+./judeccaFIR build app.jds --fir -o app_linux
 ./app_linux
 ```
 
 ### Windows PE32+ `.exe` (Direct Cross-Compile on Linux — No MinGW Required)
 ```bash
-./judecca-selfhost build app.jds --fir --target windows-x86_64 -o app.exe
+./judeccaFIR build app.jds --fir --target windows-x86_64 -o app.exe
 file app.exe
 # app.exe: PE32+ executable for MS Windows 6.00 (console), x86-64, 2 sections
 ```
 
 ### AArch64 Static Linux ELF64 (`--target aarch64-linux` / `linux-arm64`)
 ```bash
-./judecca-selfhost build app.jds --fir --target aarch64-linux -o app_arm64_linux
+./judeccaFIR build app.jds --fir --target aarch64-linux -o app_arm64_linux
 # Alias: --target linux-arm64
 file app_arm64_linux
 # app_arm64_linux: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked
@@ -43,7 +43,7 @@ file app_arm64_linux
 
 ### Apple Silicon ARM64 Mach-O 64-bit (`--target aarch64-macos` / `macos-arm64`)
 ```bash
-./judecca-selfhost build app.jds --fir --target aarch64-macos -o app_arm64_macos
+./judeccaFIR build app.jds --fir --target aarch64-macos -o app_arm64_macos
 # Alias: --target macos-arm64
 file app_arm64_macos
 # app_arm64_macos: Mach-O 64-bit arm64 executable
@@ -56,12 +56,12 @@ For online or licensed software where offline execution must be cryptographicall
 ### Step 1: Start the `FIRL:` Lease Server
 ```bash
 KEY="$(printf '%02x' $(seq 1 32))"
-./judecca-selfhost firl-serve --bind 127.0.0.1:9443 --key-hex "$KEY" &
+./judeccaFIR firl-serve --bind 127.0.0.1:9443 --key-hex "$KEY" &
 ```
 
 ### Step 2: Build a Lease-Bound Executable
 ```bash
-./judecca-selfhost build app.jds --fir \
+./judeccaFIR build app.jds --fir \
   --fir-lease 127.0.0.1:9443 \
   --fir-key-hex "$KEY" \
   -o app_leased

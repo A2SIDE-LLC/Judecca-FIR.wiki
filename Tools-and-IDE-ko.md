@@ -6,13 +6,13 @@
 
 저장소에는 JUDECCA의 5계층 문법을 모두 지원하는 바로 사용 가능한 VS Code 확장 프로그램이 포함되어 있습니다.
 - `.jds`, `.jai`, `.jud`, `.j9`용 TextMate 문법 강조
-- `./judecca-selfhost check <file> --json` 기반 실시간 진단
-- `./judecca-selfhost fmt <file> --write` 기반 표준 포매팅
+- `./judeccaFIR check <file> --json` 기반 실시간 진단
+- `./judeccaFIR fmt <file> --write` 기반 표준 포매팅
 - 계층 간 트랜스파일 및 Ghost 스텔스 파일 검사 명령
 
 ### 구조화 JSON 진단
 ```bash
-./judecca-selfhost check app.jds --json
+./judeccaFIR check app.jds --json
 # {"ok":true,"path":"app.jds","functions":["mix","main"],"digest":"c5f3cb6341fb5abc"}
 ```
 
@@ -30,7 +30,7 @@ python3 tools/fir-studio/studio.py
 
 | 포렌식 검증 항목 | 검증 결과 (`v1.0.0`) |
 |---|---|
-| `ldd judecca-selfhost` | `libc.so.6` 단일 의존성 |
+| `ldd judeccaFIR` | `libc.so.6` 단일 의존성 |
 | `nm -C` Rust 심볼 | **0** (순수 `judecca_fn_*` 함수 `825`개) |
 | `strings` Rust 흔적 | **0** |
 | 자가 재빌드 고정점 (`a -> b`) | `sha256(a) == sha256(b)` (비트 단위 완전 일치) |
@@ -39,8 +39,8 @@ python3 tools/fir-studio/studio.py
 ### 컴파일러 재빌드 및 전체 8개 테스트 스위트 실행 (Rust 0%)
 
 ```bash
-make download-seed   # fetches v1.0.0 judecca-selfhost (1.9 MB)
-make selfhost        # rebuilds ./judecca-selfhost from compiler-self/*.jud
+make download-seed   # fetches v1.0.0 judeccaFIR (1.9 MB)
+make selfhost        # rebuilds ./judeccaFIR from compiler-self/*.jud
 make test            # runs tests/run_tests.sh (all 8 E2E tests in ~12s)
 ```
 

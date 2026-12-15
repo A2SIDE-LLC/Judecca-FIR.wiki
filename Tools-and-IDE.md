@@ -6,13 +6,13 @@
 
 The repository includes a ready-to-use VS Code extension supporting all 5 JUDECCA syntax tiers:
 - TextMate syntax highlighting for `.jds`, `.jai`, `.jud`, and `.j9`
-- Live diagnostics powered by `./judecca-selfhost check <file> --json`
-- Canonical formatting via `./judecca-selfhost fmt <file> --write`
+- Live diagnostics powered by `./judeccaFIR check <file> --json`
+- Canonical formatting via `./judeccaFIR fmt <file> --write`
 - Commands for transpiling between tiers and inspecting Ghost stealth files
 
 ### Structured JSON Diagnostics
 ```bash
-./judecca-selfhost check app.jds --json
+./judeccaFIR check app.jds --json
 # {"ok":true,"path":"app.jds","functions":["mix","main"],"digest":"c5f3cb6341fb5abc"}
 ```
 
@@ -30,7 +30,7 @@ As of `v1.0.0`, the `main` branch contains **0 Rust files**. The entire compiler
 
 | Forensic Check | Verified Result (`v1.0.0`) |
 |---|---|
-| `ldd judecca-selfhost` | `libc.so.6` only |
+| `ldd judeccaFIR` | `libc.so.6` only |
 | `nm -C` Rust symbols | **0** (`825` pure `judecca_fn_*` functions) |
 | `strings` Rust artifacts | **0** |
 | Self-rebuild fixed point (`a -> b`) | `sha256(a) == sha256(b)` (bit-identical) |
@@ -39,8 +39,8 @@ As of `v1.0.0`, the `main` branch contains **0 Rust files**. The entire compiler
 ### Rebuilding the Compiler & Running the 8-Test Suite (Zero Rust)
 
 ```bash
-make download-seed   # fetches v1.0.0 judecca-selfhost (1.9 MB)
-make selfhost        # rebuilds ./judecca-selfhost from compiler-self/*.jud
+make download-seed   # fetches v1.0.0 judeccaFIR (1.9 MB)
+make selfhost        # rebuilds ./judeccaFIR from compiler-self/*.jud
 make test            # runs tests/run_tests.sh (all 8 E2E tests in ~12s)
 ```
 

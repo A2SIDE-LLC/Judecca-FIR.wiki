@@ -6,13 +6,13 @@
 
 リポジトリには、JUDECCA の全 5 層構文に対応するすぐ使える VS Code 拡張機能が同梱されています。
 - `.jds`・`.jai`・`.jud`・`.j9` 向けの TextMate シンタックスハイライト
-- `./judecca-selfhost check <file> --json` によるライブ診断
-- `./judecca-selfhost fmt <file> --write` による正規フォーマット
+- `./judeccaFIR check <file> --json` によるライブ診断
+- `./judeccaFIR fmt <file> --write` による正規フォーマット
 - ティア間のトランスパイルおよび Ghost ステルスファイルの検査コマンド
 
 ### 構造化 JSON 診断
 ```bash
-./judecca-selfhost check app.jds --json
+./judeccaFIR check app.jds --json
 # {"ok":true,"path":"app.jds","functions":["mix","main"],"digest":"c5f3cb6341fb5abc"}
 ```
 
@@ -30,7 +30,7 @@ python3 tools/fir-studio/studio.py
 
 | フォレンジック検証項目 | 検証結果（`v1.0.0`） |
 |---|---|
-| `ldd judecca-selfhost` | `libc.so.6` のみ |
+| `ldd judeccaFIR` | `libc.so.6` のみ |
 | `nm -C` の Rust シンボル数 | **0**（純粋な `judecca_fn_*` 関数が `825` 個） |
 | `strings` の Rust 痕跡 | **0** |
 | セルフ再ビルド不動点（`a -> b`） | `sha256(a) == sha256(b)`（ビット完全一致） |
@@ -39,8 +39,8 @@ python3 tools/fir-studio/studio.py
 ### コンパイラの再ビルド & 全 8 件のテストスイート実行（Rust ゼロ）
 
 ```bash
-make download-seed   # fetches v1.0.0 judecca-selfhost (1.9 MB)
-make selfhost        # rebuilds ./judecca-selfhost from compiler-self/*.jud
+make download-seed   # fetches v1.0.0 judeccaFIR (1.9 MB)
+make selfhost        # rebuilds ./judeccaFIR from compiler-self/*.jud
 make test            # runs tests/run_tests.sh (all 8 E2E tests in ~12s)
 ```
 

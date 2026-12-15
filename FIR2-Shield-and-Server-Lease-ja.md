@@ -11,7 +11,7 @@
 3. **46 ハンドラ状態付き MBA VM**: 23 種類の VM 命令 × 2 種類の多態ホモフォン = 46 個のシャッフルされたハンドラと、`xorshift64*` ローリング鍵ストリーム状態および混合ブール算術（MBA）式を備えます。
 4. **デコイボルト**: 引数依存のデコイ関数が本物のコードと織り交ぜて配置されます。
 
-## クロスプラットフォーム実行ファイルのビルド（`judecca-selfhost 1.1.0`）
+## クロスプラットフォーム実行ファイルのビルド（`judeccaFIR 1.1.0`）
 
 | ターゲット | エイリアス | 出力形式 |
 |---|---|---|
@@ -22,20 +22,20 @@
 
 ### Linux x86-64 ELF64
 ```bash
-./judecca-selfhost build app.jds --fir -o app_linux
+./judeccaFIR build app.jds --fir -o app_linux
 ./app_linux
 ```
 
 ### Windows PE32+ `.exe`（Linux 上で直接クロスコンパイル — MinGW 不要）
 ```bash
-./judecca-selfhost build app.jds --fir --target windows-x86_64 -o app.exe
+./judeccaFIR build app.jds --fir --target windows-x86_64 -o app.exe
 file app.exe
 # app.exe: PE32+ executable for MS Windows 6.00 (console), x86-64, 2 sections
 ```
 
 ### AArch64 Linux 静的 ELF64（`--target aarch64-linux` / `linux-arm64`）
 ```bash
-./judecca-selfhost build app.jds --fir --target aarch64-linux -o app_arm64_linux
+./judeccaFIR build app.jds --fir --target aarch64-linux -o app_arm64_linux
 # エイリアス: --target linux-arm64
 file app_arm64_linux
 # app_arm64_linux: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked
@@ -43,7 +43,7 @@ file app_arm64_linux
 
 ### Apple Silicon macOS ARM64 Mach-O 64-bit（`--target aarch64-macos` / `macos-arm64`）
 ```bash
-./judecca-selfhost build app.jds --fir --target aarch64-macos -o app_arm64_macos
+./judeccaFIR build app.jds --fir --target aarch64-macos -o app_arm64_macos
 # エイリアス: --target macos-arm64
 file app_arm64_macos
 # app_arm64_macos: Mach-O 64-bit arm64 executable
@@ -56,12 +56,12 @@ file app_arm64_macos
 ### ステップ 1：`FIRL:` リースサーバーを起動する
 ```bash
 KEY="$(printf '%02x' $(seq 1 32))"
-./judecca-selfhost firl-serve --bind 127.0.0.1:9443 --key-hex "$KEY" &
+./judeccaFIR firl-serve --bind 127.0.0.1:9443 --key-hex "$KEY" &
 ```
 
 ### ステップ 2：リース結合された実行ファイルをビルドする
 ```bash
-./judecca-selfhost build app.jds --fir \
+./judeccaFIR build app.jds --fir \
   --fir-lease 127.0.0.1:9443 \
   --fir-key-hex "$KEY" \
   -o app_leased

@@ -18,7 +18,7 @@
 
 ## 시작하기 (입문 경로 — Rust 불필요)
 
-1. **[시작하기 (Getting Started)](Getting-Started-ko)** — `v1.1.0` `judecca-selfhost` 바이너리(`2.0 MB`)를 내려받고 30초 만에 첫 프로그램을 실행합니다.
+1. **[시작하기 (Getting Started)](Getting-Started-ko)** — `v1.1.0` `judeccaFIR` 바이너리(`2.0 MB`)를 내려받고 30초 만에 첫 프로그램을 실행합니다.
 2. **[튜토리얼: 기초부터 게임 개발까지](Tutorials-Zero-to-Game-ko)** — 5줄짜리 계산기부터 25줄짜리 움직이는 GUI 앱까지 복사·붙여넣기로 따라 하는 4가지 튜토리얼.
 3. **[JDS 언어 레퍼런스](JDS-Language-Reference-ko)** — `.jds` 문법, 타입, 반복문, 구조체, 예약어 핵심 치트시트.
 4. **[문제 해결 및 FAQ](Troubleshooting-and-FAQ-ko)** — 자주 발생하는 컴파일러 오류(`E1001`, `E2001`, `exit 5`)의 즉각적인 해결 방법.

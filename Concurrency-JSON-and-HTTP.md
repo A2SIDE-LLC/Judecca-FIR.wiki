@@ -2,7 +2,7 @@
 
 # Concurrency, JSON & HTTP/HTTPS (TLS) (`v1.1.0`)
 
-`judecca-selfhost 1.1.0` expands the `--with-stdlib` runtime so pure `.jds` programs can use **multithreading**, **lock-free atomics**, **mutexes**, **bounded MPMC channels**, **string literals & JSON**, and **HTTP/1.1 & HTTPS (TLS)** directly with zero external C boilerplate.
+`judeccaFIR 1.1.0` expands the `--with-stdlib` runtime so pure `.jds` programs can use **multithreading**, **lock-free atomics**, **mutexes**, **bounded MPMC channels**, **string literals & JSON**, and **HTTP/1.1 & HTTPS (TLS)** directly with zero external C boilerplate.
 
 ---
 
@@ -100,7 +100,7 @@ fn main() -> word {
 ```
 
 ```bash
-./judecca-selfhost run concurrency_demo.jds --with-stdlib --function main --print-result
+./judeccaFIR run concurrency_demo.jds --with-stdlib --function main --print-result
 # Output: 820
 ```
 
@@ -190,7 +190,7 @@ fn main() -> word {
 ```
 
 ```bash
-./judecca-selfhost run http_json_demo.jds --with-stdlib --function main --print-result
+./judeccaFIR run http_json_demo.jds --with-stdlib --function main --print-result
 # Output: 42
 ```
 

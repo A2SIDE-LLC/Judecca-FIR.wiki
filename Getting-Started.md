@@ -16,8 +16,8 @@
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
-./judecca-selfhost --version
-# -> judecca-selfhost 1.1.0
+./judeccaFIR --version
+# -> judeccaFIR 1.1.0
 ```
 
 > **Note:** Need the historical Rust stage-0 bootstrap seed? It is archived intact on the [`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) branch.
@@ -38,20 +38,20 @@ fn main() -> word {
 }
 JDS
 
-./judecca-selfhost check hello.jds --json
-./judecca-selfhost run hello.jds --function main --print-result
+./judeccaFIR check hello.jds --json
+./judeccaFIR run hello.jds --function main --print-result
 # Output: 42
 ```
 
 ### Compile a Protected ~15 KB Linux ELF64 or Windows PE32+ `.exe` (`--fir`)
 ```bash
 # Linux ELF64
-./judecca-selfhost build hello.jds --fir -o hello_fir
+./judeccaFIR build hello.jds --fir -o hello_fir
 ./hello_fir; echo "exit=$?"
 # exit=42
 
 # Cross-compile Windows PE32+ (.exe) directly on Linux — no MinGW needed!
-./judecca-selfhost build hello.jds --fir --target windows-x86_64 -o hello.exe
+./judeccaFIR build hello.jds --fir --target windows-x86_64 -o hello.exe
 file hello.exe
 # hello.exe: PE32+ executable for MS Windows 6.00 (console), x86-64, 2 sections
 ```
@@ -68,20 +68,20 @@ make selfhost
 make test
 ```
 
-## CLI Command Reference (`judecca-selfhost 1.1.0`)
+## CLI Command Reference (`judeccaFIR 1.1.0`)
 
 | Command | Description |
 |---|---|
-| `judecca-selfhost --version` | Print standalone compiler version (`judecca-selfhost 1.1.0`) |
-| `judecca-selfhost init <dir>` | Scaffold a new `.jds` starter project |
-| `judecca-selfhost pkg <init\|add\|remove\|install\|list\|build\|run>` | Zero-dependency package manager with `judecca.toml` / `judecca.lock` (see [Package Manager](Package-Manager)) |
-| `judecca-selfhost check <file> [--json]` | Validate syntax & emit structured JSON diagnostics for IDEs |
-| `judecca-selfhost fmt <file> [-w\|--write]` | Canonical `.jds` formatter |
-| `judecca-selfhost run <file> [--with-stdlib] [--function <name>] [--print-result]` | Compile & execute `.jds`/`.jai`/`.jud`/`.j9` |
-| `judecca-selfhost build <file> [--with-stdlib] [--function <name>] -o <out>` | Build native ELF64 executable (with optional stdlib runtime) |
-| `judecca-selfhost build <file> --fir [--target linux-x86_64\|windows-x86_64\|aarch64-linux\|aarch64-macos] [--fir-lease <host:port> --fir-key-hex <64-hex>] -o <out>` | Build FIR2 Speck128-protected Linux/Windows x86-64, AArch64 Linux ELF64, or Apple Silicon ARM64 Mach-O binary |
-| `judecca-selfhost transpile <in> <jud\|j9\|ghost> <out>` | Losslessly convert between syntax tiers |
-| `judecca-selfhost forge-seal <real> <decoy> <seed64hex> <out.j9>` | Seal real source invisibly inside a runnable decoy `.j9` |
-| `judecca-selfhost forge-unseal <sealed.j9> <seed64hex> <out>` | Unseal `.j9` (real source on owner seed, decoy on any other seed) |
-| `judecca-selfhost firl-serve --bind <addr:port> --key-hex <64-hex> [--max-requests N]` | Start the `FIRL:` 2-of-2 TCP lease server |
-| `judecca-selfhost selfc build-standalone <out> [--self-dir <dir>] [--driver-c <file>]` | Rebuild `judecca-selfhost` itself from `compiler-self/*.jud` with 0% Rust |
+| `judeccaFIR --version` | Print standalone compiler version (`judeccaFIR 1.1.0`) |
+| `judeccaFIR init <dir>` | Scaffold a new `.jds` starter project |
+| `judeccaFIR pkg <init\|add\|remove\|install\|list\|build\|run>` | Zero-dependency package manager with `judecca.toml` / `judecca.lock` (see [Package Manager](Package-Manager)) |
+| `judeccaFIR check <file> [--json]` | Validate syntax & emit structured JSON diagnostics for IDEs |
+| `judeccaFIR fmt <file> [-w\|--write]` | Canonical `.jds` formatter |
+| `judeccaFIR run <file> [--with-stdlib] [--function <name>] [--print-result]` | Compile & execute `.jds`/`.jai`/`.jud`/`.j9` |
+| `judeccaFIR build <file> [--with-stdlib] [--function <name>] -o <out>` | Build native ELF64 executable (with optional stdlib runtime) |
+| `judeccaFIR build <file> --fir [--target linux-x86_64\|windows-x86_64\|aarch64-linux\|aarch64-macos] [--fir-lease <host:port> --fir-key-hex <64-hex>] -o <out>` | Build FIR2 Speck128-protected Linux/Windows x86-64, AArch64 Linux ELF64, or Apple Silicon ARM64 Mach-O binary |
+| `judeccaFIR transpile <in> <jud\|j9\|ghost> <out>` | Losslessly convert between syntax tiers |
+| `judeccaFIR forge-seal <real> <decoy> <seed64hex> <out.j9>` | Seal real source invisibly inside a runnable decoy `.j9` |
+| `judeccaFIR forge-unseal <sealed.j9> <seed64hex> <out>` | Unseal `.j9` (real source on owner seed, decoy on any other seed) |
+| `judeccaFIR firl-serve --bind <addr:port> --key-hex <64-hex> [--max-requests N]` | Start the `FIRL:` 2-of-2 TCP lease server |
+| `judeccaFIR selfc build-standalone <out> [--self-dir <dir>] [--driver-c <file>]` | Rebuild `judeccaFIR` itself from `compiler-self/*.jud` with 0% Rust |

@@ -2,7 +2,7 @@
 
 # 並行処理・JSON・HTTP/HTTPS (TLS)（`v1.1.0`）
 
-`judecca-selfhost 1.1.0` では、`--with-stdlib` ランタイムが拡張され、純粋な `.jds` コードから **マルチスレッド**、**アトミック操作**、**ミューテックス**、**有界 MPMC チャネル**、**文字列リテラル & JSON パーサ／シリアライザ**、そして **HTTP/1.1 & HTTPS (TLS)** を直接利用できるようになりました。
+`judeccaFIR 1.1.0` では、`--with-stdlib` ランタイムが拡張され、純粋な `.jds` コードから **マルチスレッド**、**アトミック操作**、**ミューテックス**、**有界 MPMC チャネル**、**文字列リテラル & JSON パーサ／シリアライザ**、そして **HTTP/1.1 & HTTPS (TLS)** を直接利用できるようになりました。
 
 ---
 
@@ -102,7 +102,7 @@ fn main() -> word {
 ```
 
 ```bash
-./judecca-selfhost run concurrency_demo.jds --with-stdlib --function main --print-result
+./judeccaFIR run concurrency_demo.jds --with-stdlib --function main --print-result
 # Output: 820
 ```
 
@@ -192,7 +192,7 @@ fn main() -> word {
 ```
 
 ```bash
-./judecca-selfhost run http_json_demo.jds --with-stdlib --function main --print-result
+./judeccaFIR run http_json_demo.jds --with-stdlib --function main --print-result
 # Output: 42
 ```
 

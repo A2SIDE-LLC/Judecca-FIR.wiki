@@ -11,7 +11,7 @@
 3. **46-핸들러 상태 기반 MBA VM**: 23개 VM 연산 × 2개 다형성 호모폰 = 46개의 셔플된 핸들러와 `xorshift64*` 롤링 키스트림 상태 및 혼합 부울-산술(MBA) 수식을 갖추고 있습니다.
 4. **디코이 볼트**: 인자 의존형 디코이 함수가 실제 코드와 교차 배치됩니다.
 
-## 크로스 플랫폼 실행 파일 빌드 (`judecca-selfhost 1.1.0`)
+## 크로스 플랫폼 실행 파일 빌드 (`judeccaFIR 1.1.0`)
 
 | 타깃 | 별칭 | 출력 형식 |
 |---|---|---|
@@ -22,20 +22,20 @@
 
 ### Linux x86-64 ELF64
 ```bash
-./judecca-selfhost build app.jds --fir -o app_linux
+./judeccaFIR build app.jds --fir -o app_linux
 ./app_linux
 ```
 
 ### Windows PE32+ `.exe` (Linux에서 직접 크로스 컴파일 — MinGW 불필요)
 ```bash
-./judecca-selfhost build app.jds --fir --target windows-x86_64 -o app.exe
+./judeccaFIR build app.jds --fir --target windows-x86_64 -o app.exe
 file app.exe
 # app.exe: PE32+ executable for MS Windows 6.00 (console), x86-64, 2 sections
 ```
 
 ### AArch64 정적 Linux ELF64 (`--target aarch64-linux` / `linux-arm64`)
 ```bash
-./judecca-selfhost build app.jds --fir --target aarch64-linux -o app_arm64_linux
+./judeccaFIR build app.jds --fir --target aarch64-linux -o app_arm64_linux
 # 별칭: --target linux-arm64
 file app_arm64_linux
 # app_arm64_linux: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked
@@ -43,7 +43,7 @@ file app_arm64_linux
 
 ### Apple Silicon ARM64 Mach-O 64-bit (`--target aarch64-macos` / `macos-arm64`)
 ```bash
-./judecca-selfhost build app.jds --fir --target aarch64-macos -o app_arm64_macos
+./judeccaFIR build app.jds --fir --target aarch64-macos -o app_arm64_macos
 # 별칭: --target macos-arm64
 file app_arm64_macos
 # app_arm64_macos: Mach-O 64-bit arm64 executable
@@ -56,12 +56,12 @@ file app_arm64_macos
 ### 1단계: `FIRL:` 리스 서버 시작
 ```bash
 KEY="$(printf '%02x' $(seq 1 32))"
-./judecca-selfhost firl-serve --bind 127.0.0.1:9443 --key-hex "$KEY" &
+./judeccaFIR firl-serve --bind 127.0.0.1:9443 --key-hex "$KEY" &
 ```
 
 ### 2단계: 리스 바인딩 실행 파일 빌드
 ```bash
-./judecca-selfhost build app.jds --fir \
+./judeccaFIR build app.jds --fir \
   --fir-lease 127.0.0.1:9443 \
   --fir-key-hex "$KEY" \
   -o app_leased
