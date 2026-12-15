@@ -1,6 +1,6 @@
 [日本語](FIR2-Shield-and-Server-Lease-ja) · **English** · [한국어](FIR2-Shield-and-Server-Lease-ko)
 
-# FIR2 Shield & Server Lease (`FIRL:` — `v1.2.6`)
+# FIR2 Shield & Server Lease (`FIRL:` — `v1.2.8`)
 
 `--fir` compiles JUDECCA programs into standalone, protected native executables for **Linux x86-64 (ELF64)**, **Windows x86-64 (PE32+ `.exe`)**, **AArch64 Linux (static ELF64)**, and **Apple Silicon macOS (ARM64 Mach-O 64-bit)** — emitted directly by pure `.jud` modules with **0% Rust and no LLVM, MinGW, or Xcode required**.
 
@@ -11,7 +11,7 @@
 3. **46-Handler Stateful MBA VM**: 23 VM operations × 2 polymorphic homophones = 46 shuffled handlers with `xorshift64*` rolling keystream state and Mixed Boolean-Arithmetic (MBA) expressions.
 4. **Decoy Vaults**: Argument-dependent decoy functions are interwoven with real code.
 
-## Building Cross-Platform Executables (`judeccaFIR 1.2.6`)
+## Building Cross-Platform Executables (`judeccaFIR 1.2.8`)
 
 | Target | Alias | Output Format |
 |---|---|---|
@@ -77,10 +77,10 @@ KEY="$(printf '%02x' $(seq 1 32))"
 - **Protocol Format**: `FIRL:` + 44-byte binary payload (`version`, `expires_at_unix`, `session_nonce`, `key_share`, `Speck128-MAC64`) hex-encoded.
 - **Security Property**: Without a live, valid `FIRL:` response from the server holding the master key, the second key share does not exist anywhere in the binary.
 
-## `v1.2.6` On-the-Fly Wipe & Hardened Lease Options
+## On-the-Fly Wipe & Hardened Lease Options
 
 ### Native Volatile Wipe (`--fir-on-the-fly`) & WASM Shield (`--fir-shield`)
-- **`--fir-on-the-fly`** (native `FIR2`): Enables strict on-the-fly decryption with volatile memory zero-wipe immediately after function execution.
+- **`--fir-on-the-fly`** (native `FIR2`): Enables strict on-the-fly decryption with volatile memory zero-wipe (`fir_secure_zero`) immediately after function execution.
   ```bash
   ./judeccaFIR build app.jds --fir --fir-on-the-fly -o app_otf
   ```
@@ -96,7 +96,7 @@ Require every TCP lease client to present a fresh session nonce to prevent repla
 ```
 
 ### Browser-Facing Web Lease Server (`firl-web-serve`)
-Serve origin-pinned `FIRL:` leases to `--fir-shield` WebAssembly apps with SplitMix64 proof verification, IP-bound CSPRNG nonces, and a 3-second Slowloris timeout:
+Serve origin-pinned `FIRL:` leases to `--fir-shield` WebAssembly apps with SplitMix64 proof verification, OS CSPRNG IP-bound nonces, HTTP/FIRL smuggling rejection, constant-time `fir_ct_eq`, per-IP rate limiting (HTTP `429`), and a 5-second Slowloris deadline:
 ```bash
 ./judeccaFIR firl-web-serve \
   --bind 127.0.0.1:9444 \
@@ -105,3 +105,15 @@ Serve origin-pinned `FIRL:` leases to `--fir-shield` WebAssembly apps with Split
   --ttl 60 \
   --rate-limit 30
 ```
+
+## `v1.2.7–v1.2.8` Security Hardening
+
+| Area | Hardening Measure |
+|---|---|
+| **HTTPS / TLS Client** | Enforces strict certificate and hostname verification via `SSL_VERIFY_PEER` and `SSL_set1_host` when loading `libssl` dynamically. |
+| **`styx` Package Manager** | Adds Zip Slip protection (`E5001` via `tar -tvzf` archive entry pre-validation before extraction), lockfile digest verification (`E5002`), and safe argument termination (`git clone --`) to prevent option injection. |
+| **WASM `--fir-shield` & `--web-out`** | Uses a non-exported Private Global 0, omits `main` and `fir_entry` exports, emits a brand-neutral `<title>Service</title>` and silent fail-closed `loader.js` under `--web-out --fir-shield`, applies responsive canvas defaults, and supports the encrypted `ui.enc` (AES-256-GCM) + user-configurable clipboard permission pattern. |
+| **Dynamic FFI (`ffi_*`)** | Uses opaque 1-based handle tables for dynamically loaded libraries, preventing use-after-free, double-`dlclose`, and unintended `RTLD_DEFAULT` lookups. |
+| **Built-in LSP 3.17 (`judeccaFIR lsp`)** | Enforces a JSON recursion depth cap (`64`) and a `32 MiB` maximum message size limit on incoming JSON-RPC frames. |
+| **HTTP / `FIRL:` Lease Servers** | Rejects request smuggling (`Transfer-Encoding` and duplicate `Content-Length` headers), enforces a 5-second Slowloris deadline, binds OS CSPRNG nonces to client IP addresses, compares secrets in constant time (`fir_ct_eq`), and enforces per-IP rate limiting (HTTP `429`). |
+| **Native Runtime & Temp Hygiene** | Uses volatile zero-wipe (`fir_secure_zero`) for `--fir-on-the-fly` buffers, C11 `_Atomic` synchronization for `pthread` shared state, and private `/tmp` directories created with `mkdtemp` (`0700`). |

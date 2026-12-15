@@ -1,6 +1,6 @@
 **日本語** · [English](FIR2-Shield-and-Server-Lease) · [한국어](FIR2-Shield-and-Server-Lease-ko)
 
-# FIR2 Shield & サーバーリース (`FIRL:` — `v1.2.6`)
+# FIR2 Shield & サーバーリース (`FIRL:` — `v1.2.8`)
 
 `--fir` は JUDECCA プログラムを **Linux x86-64（ELF64）**、**Windows x86-64（PE32+ `.exe`）**、**AArch64 Linux（ELF64）**、および **Apple Silicon macOS（ARM64 Mach-O 64-bit）** 向けの保護されたスタンドアロンネイティブ実行ファイルへとコンパイルします。これらは純粋な `.jud` モジュールから直接出力され、**Rust 0%、LLVM・MinGW・Xcode 一切不要**です。
 
@@ -11,7 +11,7 @@
 3. **46 ハンドラ状態付き MBA VM**: 23 種類の VM 命令 × 2 種類の多態ホモフォン = 46 個のシャッフルされたハンドラと、`xorshift64*` ローリング鍵ストリーム状態および混合ブール算術（MBA）式を備えます。
 4. **デコイボルト**: 引数依存のデコイ関数が本物のコードと織り交ぜて配置されます。
 
-## クロスプラットフォーム実行ファイルのビルド（`judeccaFIR 1.2.6`）
+## クロスプラットフォーム実行ファイルのビルド（`judeccaFIR 1.2.8`）
 
 | ターゲット | エイリアス | 出力形式 |
 |---|---|---|
@@ -77,10 +77,10 @@ KEY="$(printf '%02x' $(seq 1 32))"
 - **プロトコル形式**: `FIRL:` + 44 バイトのバイナリペイロード（`version`, `expires_at_unix`, `session_nonce`, `key_share`, `Speck128-MAC64`）の 16 進エンコード。
 - **セキュリティ特性**: マスター鍵を保持するサーバーからの有効なライブ `FIRL:` 応答がなければ、第 2 鍵シェアはバイナリ内のどこにも存在しません。
 
-## `v1.2.6` オンザフライ消去 & 強化リース機能
+## オンザフライ消去 & 強化リース機能
 
 ### ネイティブ揮発ワイプ（`--fir-on-the-fly`）＆ WASM Shield（`--fir-shield`）
-- **`--fir-on-the-fly`**（ネイティブ `FIR2`）：関数実行直後に揮発メモリを確実にゼロ消去する厳格なオンザフライ復号モードを有効化します。
+- **`--fir-on-the-fly`**（ネイティブ `FIR2`）：関数実行直後に揮発メモリを `fir_secure_zero` で確実にゼロ消去する厳格なオンザフライ復号モードを有効化します。
   ```bash
   ./judeccaFIR build app.jds --fir --fir-on-the-fly -o app_otf
   ```
@@ -96,7 +96,7 @@ KEY="$(printf '%02x' $(seq 1 32))"
 ```
 
 ### ブラウザ向け Web リースサーバー（`firl-web-serve`）
-`--fir-shield` 付き WebAssembly アプリ向けに、SplitMix64 証明検証・IP 紐付け CSPRNG ナンス・Slowloris 3 秒タイムアウトを備えたオリジン限定 `FIRL:` リースを配信します。
+`--fir-shield` 付き WebAssembly アプリ向けに、SplitMix64 証明検証・OS CSPRNG IP 紐付けナンス・HTTP/FIRL スマグリング拒否・定数時間 `fir_ct_eq`・IP 単位レート制限（HTTP `429`）・Slowloris 5 秒デッドラインを備えたオリジン限定 `FIRL:` リースを配信します。
 ```bash
 ./judeccaFIR firl-web-serve \
   --bind 127.0.0.1:9444 \
@@ -105,3 +105,15 @@ KEY="$(printf '%02x' $(seq 1 32))"
   --ttl 60 \
   --rate-limit 30
 ```
+
+## `v1.2.7–v1.2.8` セキュリティ強化項目
+
+| 領域 | 強化内容 |
+|---|---|
+| **HTTPS / TLS クライアント** | `libssl` 動的ロード時に `SSL_VERIFY_PEER` および `SSL_set1_host` による厳格な証明書・ホスト名検証を強制。 |
+| **`styx` パッケージマネージャ** | Zip Slip 対策（展開前の `tar -tvzf` エントリ事前検証による `E5001`）、ロックファイルダイジェスト検証（`E5002`）、およびオプションインジェクションを防ぐ安全な `git clone --` を実装。 |
+| **WASM `--fir-shield` & `--web-out`** | 非エクスポートの Private Global 0、`main` / `fir_entry` エクスポートの省略、`--web-out --fir-shield` でのブランド中立な `<title>Service</title>` およびサイレント fail-closed `loader.js`、レスポンシブなキャンバス既定値、さらに暗号化 `ui.enc`（AES-256-GCM）＋ユーザー設定可能なクリップボード権限パターンに対応。 |
+| **動的 FFI（`ffi_*`）** | 動的ロードしたライブラリに不透明な 1 始まりのハンドルテーブルを採用し、UAF・二重 `dlclose`・意図しない `RTLD_DEFAULT` 参照を防止。 |
+| **組み込み LSP 3.17（`judeccaFIR lsp`）** | 受信 JSON-RPC フレームに対し、JSON 再帰深度上限（`64`）およびメッセージサイズ上限（`32 MiB`）を強制。 |
+| **HTTP / `FIRL:` リースサーバー** | リクエストスマグリング（`Transfer-Encoding` および重複 `Content-Length`）を拒否し、5 秒の Slowloris デッドライン、OS CSPRNG による IP 紐付けナンス、定数時間比較 `fir_ct_eq`、IP 単位のレート制限（HTTP `429`）を適用。 |
+| **ネイティブランタイム & 一時ファイル保護** | `--fir-on-the-fly` バッファへの揮発ゼロ消去（`fir_secure_zero`）、`pthread` 共有状態の C11 `_Atomic` 同期、および `mkdtemp`（`0700`）によるプライベート `/tmp` ディレクトリ作成を実施。 |

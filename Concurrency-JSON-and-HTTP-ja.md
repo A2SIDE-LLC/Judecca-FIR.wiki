@@ -196,4 +196,4 @@ fn main() -> word {
 # Output: 42
 ```
 
-> **HTTPS (TLS) の利用について:** `http_get("https://example.com/")` や `http_post("https://...", body)` を呼ぶと、ランタイムが実行時にシステムの `libssl.so` を `dlopen` で動的ロードして TLS ハンドシェイクを行います。OpenSSL 開発パッケージや静的リンクは不要です。
+> **HTTPS (TLS) ＆ ランタイム強化（`v1.2.7–v1.2.8`）:** `http_get("https://example.com/")` や `http_post("https://...", body)` を呼ぶと、ランタイムが実行時にシステムの `libssl.so` を `dlopen` で動的ロードして TLS ハンドシェイクを行い、`SSL_VERIFY_PEER` および `SSL_set1_host` による厳格な証明書・ホスト名検証を強制します（OpenSSL 開発パッケージや静的リンクは不要です）。また、`pthread` の共有状態は C11 `_Atomic` により同期されます。

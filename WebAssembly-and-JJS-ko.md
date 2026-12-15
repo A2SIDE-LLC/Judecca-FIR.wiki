@@ -1,8 +1,8 @@
 [日本語](WebAssembly-and-JJS-ja) · [English](WebAssembly-and-JJS) · **한국어**
 
-# WebAssembly 1.0 (`--target wasm32`) 및 `.jjs` 웹 프론트엔드 (`v1.2.6`)
+# WebAssembly 1.0 (`--target wasm32`) 및 `.jjs` 웹 프론트엔드 (`v1.2.8`)
 
-`judeccaFIR 1.2.6`은 Linux x86-64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, Apple Silicon ARM64 Mach-O에 이은 **다섯 번째 네이티브 타깃**으로 **WebAssembly 1.0(`.wasm`)**을 지원하며, JavaScript 친화적인 **`.jjs`** 웹 프론트엔드, 단일 명령 브라우저 번들러 **`--web-out <dir>`**, 그리고 옵트인 **`--fir-shield` + `firl-web-serve`** 보호 기능을 제공합니다.
+`judeccaFIR 1.2.8`은 Linux x86-64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, Apple Silicon ARM64 Mach-O에 이은 **다섯 번째 네이티브 타깃**으로 **WebAssembly 1.0(`.wasm`)**을 지원하며, JavaScript 친화적인 **`.jjs`** 웹 프론트엔드, 단일 명령 브라우저 번들러 **`--web-out <dir>`**, 그리고 강화된 **`--fir-shield` + `firl-web-serve`** 보호 기능을 제공합니다.
 
 ---
 
@@ -29,7 +29,7 @@ Judecca FIR는 순수 `.jud` 컴파일러 백엔드에서 표준 **WebAssembly 1
 
 ## 2. `.jjs` JS 친화적 웹 문법
 
-`.jds`와 함께 `judeccaFIR 1.2.6`은 익숙한 JavaScript 스타일 문법의 **`.jjs`** 파일을 지원하며, 이를 WebAssembly 1.0으로 직접 컴파일합니다.
+`.jds`와 함께 `judeccaFIR 1.2.8`은 익숙한 JavaScript 스타일 문법의 **`.jjs`** 파일을 지원하며, 이를 WebAssembly 1.0으로 직접 컴파일합니다.
 
 - **선언 및 함수**: `function name(a, b) { ... }`, `let x = ...;`, `const C = ...;`
 - **제어문**: `if (...) { ... } else { ... }`, `while (...) { ... }`, `for (let i = 0; i < n; i = i + 1) { ... }`
@@ -96,7 +96,7 @@ JUDECCA_FIR_FORGE_KEY="0123456789abcdef0123456789abcdef0123456789abcdef012345678
 
 ---
 
-## 5. 옵트인 WASM FIR Shield (`--fir-shield`) 및 웹 리스 서버 (`firl-web-serve`) (`v1.2.6`)
+## 5. 옵트인 WASM FIR Shield (`--fir-shield`) 및 웹 리스 서버 (`firl-web-serve`) (`v1.2.7–v1.2.8`)
 
 ### `--fir-shield` (WASM Speck128/128 온더플라이 복호화 + 제로 와이프)
 
@@ -105,6 +105,13 @@ JUDECCA_FIR_FORGE_KEY="0123456789abcdef0123456789abcdef0123456789abcdef012345678
 ```bash
 ./judeccaFIR build examples/web_demo.jjs --target wasm32 --fir-shield --web-out dist_web
 ```
+
+#### `v1.2.7–v1.2.8` WASM `--fir-shield` & `--web-out` 보안 강화
+- **비-익스포트 Private Global 0**: 쉴드 내부 상태를 외부로 내보내지 않고 비공개 WASM 전역(`global 0`)에 보관합니다.
+- **`main` / `fir_entry` 익스포트 생략**: `--fir-shield` 활성화 시 원시 `main` 및 `fir_entry` 익스포트를 생략하여 보호 진입 경로 우회를 차단합니다.
+- **브랜드 중립 및 무음 fail-closed 번들**: `--web-out --fir-shield`는 브랜드 중립적인 `<title>Service</title>`과 거절 시 진단 정보를 노출하지 않고 조용히 종료하는 fail-closed `loader.js`를 생성합니다.
+- **반응형 캔버스 기본값**: 생성되는 HTML에 반응형 `<canvas>` 레이아웃 기본값을 적용합니다.
+- **암호화 `ui.enc` (AES-256-GCM) 및 클립보드 권한 패턴**: 유효한 리스 획득 후에만 복호화되는 암호화 UI 페이로드(`ui.enc`, AES-256-GCM)와 사용자 설정 가능 클립보드 권한 제어 패턴을 지원합니다.
 
 ### `firl-web-serve` (브라우저용 `FIRL:` 웹 리스 서버)
 
@@ -122,8 +129,8 @@ KEY="$(printf '%02x' $(seq 1 32))"
 
 - **`--origin <origin>`**: 엄격한 CORS / `Origin` 헤더 검증으로 비인가 오리진의 리스 요청을 차단합니다.
 - **`--ttl <seconds>`**: 짧은 리스 유효 기간을 지정합니다.
-- **`--rate-limit <req/min>`**: 클라이언트별 요청 빈도를 제한해 자동 수집을 억제합니다.
-- **보안 강화**: **SplitMix64 증명(proof)**, **IP 바인딩 CSPRNG 난스**, 그리고 모든 연결에 대한 **Slowloris 3초 타임아웃**을 강제합니다.
+- **`--rate-limit <req/min>`**: IP별 속도 제한(HTTP `429` 응답)으로 자동 수집을 억제합니다.
+- **보안 강화 (`v1.2.7–v1.2.8`)**: HTTP/FIRL 요청 스머글링(`Transfer-Encoding` 및 중복 `Content-Length`)을 거부하고, **5초 Slowloris 데드라인**, **SplitMix64 증명(proof)**, **OS CSPRNG IP 바인딩 난스**, 상수 시간 비교 **`fir_ct_eq`**를 강제합니다.
 - 네이티브 TCP 리스에서는 `judeccaFIR firl-serve --require-nonce`로 세션 난스 검증을 필수화할 수 있습니다 (상세: [FIR2 Shield 및 서버 리스](FIR2-Shield-and-Server-Lease-ko)).
 
 ---
@@ -255,7 +262,7 @@ python3 -m http.server -d dist_web 8080
 
 ## 관련 페이지
 
-- [시작하기 (Getting Started)](Getting-Started-ko) — `judeccaFIR 1.2.6` 다운로드 및 첫 프로그램 실행
+- [시작하기 (Getting Started)](Getting-Started-ko) — `judeccaFIR 1.2.8` 다운로드 및 첫 프로그램 실행
 - [Personal Forge (FIRF1)](Personal-Forge-ko) — 빌더별 256비트 식별자 및 무음 디코이 보호
 - [FIR2 Shield 및 서버 리스](FIR2-Shield-and-Server-Lease-ko) — Linux, Windows, ARM64 네이티브 실행 파일 보호
 - [도구, IDE 및 셀프 호스팅](Tools-and-IDE-ko) — VS Code 확장 프로그램, `check --json`, `fmt`, Rust 0% 자가 재빌드

@@ -1,8 +1,8 @@
 [日本語](Package-Manager-ja) · **English** · [한국어](Package-Manager-ko)
 
-# Package Manager (`styx` — `v1.2.6`)
+# Package Manager (`styx` — `v1.2.8`)
 
-`judeccaFIR 1.2.6` ships with **`styx`** (with `pkg` kept as a backwards-compatible alias), a zero-dependency package manager written in pure `.jud`. It handles local path and Git URL dependencies, `judecca.toml` manifests, tamper-evident `judecca.lock` lockfiles, and project-wide builds and execution from a single CLI.
+`judeccaFIR 1.2.8` ships with **`styx`** (with `pkg` kept as a backwards-compatible alias), a zero-dependency package manager written in pure `.jud`. It handles local path, Git URL, and official registry (`https://jud.a2side.com`) dependencies, `judecca.toml` manifests, tamper-evident `judecca.lock` lockfiles, and project-wide builds and execution from a single CLI.
 
 ## Subcommand Reference
 
@@ -15,6 +15,8 @@
 | `judeccaFIR styx list` | Display resolved packages and the dependency list |
 | `judeccaFIR styx build [--fir] [--with-stdlib] [--target ...]` | Compile the package and all resolved dependencies (supports `--fir`, `--with-stdlib`, and all 5 `--target` platforms including ARM64 and `wasm32`) |
 | `judeccaFIR styx run` | Build and immediately execute the package entry point |
+| `judeccaFIR styx publish [--token <token>]` | Publish the current package to the registry (defaults to `https://jud.a2side.com`) |
+| `judeccaFIR styx search <query>` | Search packages on the registry |
 
 ## Manifest & Lockfile Format
 
@@ -44,14 +46,15 @@ source = "path:../mymath"
 digest = "a1b2c3d4e5f6..."
 ```
 
-## Security Checks (`E5001` & `E5002`)
+## Security Checks (`E5001` & `E5002`, Hardened in `v1.2.7–v1.2.8`)
 
-To protect against supply-chain tampering and unsafe path resolution, `styx` enforces strict validation:
+To protect against supply-chain tampering, archive extraction escapes, and unsafe path or argument resolution, `styx` enforces strict validation:
 
-| Error Code | Trigger | Behavior |
+| Error Code / Check | Trigger | Behavior |
 |---|---|---|
-| **`E5001`** | Path-traversal rejection | Rejects package names or entry paths containing `..` traversal segments or unsafe absolute escapes. |
+| **`E5001`** | Path-traversal & Zip Slip rejection | Rejects package names or entry paths containing `..` traversal segments or unsafe absolute escapes, and pre-validates tarball entries with `tar -tvzf` before extraction to block Zip Slip archives. |
 | **`E5002`** | Lockfile digest tamper rejection | Fails immediately if a dependency's on-disk contents do not match the digest pinned in `judecca.lock`. Run `styx install --update-lock` explicitly to accept intentional changes. |
+| **Safe `git clone --`** | Git URL option injection | Passes `--` before repository URLs when invoking `git clone` so malicious URLs starting with `-` cannot inject Git CLI flags. |
 
 ## Copy-Paste Walkthrough: `mymath` + `myapp`
 

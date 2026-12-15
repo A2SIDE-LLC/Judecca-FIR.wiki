@@ -194,4 +194,4 @@ fn main() -> word {
 # Output: 42
 ```
 
-> **HTTPS (TLS) Note:** Calling `http_get("https://example.com/")` or `http_post("https://...", body)` dynamically loads the system's `libssl.so` via `dlopen(libssl)` on demand — no `-lssl` build flag or OpenSSL headers are needed.
+> **HTTPS (TLS) & Runtime Hardening (`v1.2.7–v1.2.8`):** Calling `http_get("https://example.com/")` or `http_post("https://...", body)` dynamically loads the system's `libssl.so` via `dlopen(libssl)` on demand — no `-lssl` build flag or OpenSSL headers are needed — and enforces strict certificate and hostname verification (`SSL_VERIFY_PEER` + `SSL_set1_host`). Shared `pthread` state uses C11 `_Atomic` synchronization.

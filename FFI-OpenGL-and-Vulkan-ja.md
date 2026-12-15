@@ -1,8 +1,8 @@
 **日本語** · [English](FFI-OpenGL-and-Vulkan) · [한국어](FFI-OpenGL-and-Vulkan-ko)
 
-# 動的 FFI・OpenGL GPU 3D・ネイティブ Vulkan 1.x（`v1.2.6`）
+# 動的 FFI・OpenGL GPU 3D・ネイティブ Vulkan 1.x（`v1.2.8`）
 
-`judeccaFIR 1.2.6` では、純粋な `.jds` プログラムから **Rust 風の動的 FFI（`ffi_*`）**、**ハードウェアアクセラレーション対応 OpenGL 3D（`gl3d_*`）**、および **ネイティブ動的 Vulkan 1.x（`vk_*` & `vk3d_*`）** を利用できます。**Rust 0%**、**ユーザー側 C コード 0 行**、そしてグラフィックス／ウィンドウライブラリへの **静的リンクゼロ** で動作します。
+`judeccaFIR 1.2.8` では、純粋な `.jds` プログラムから **Rust 風の動的 FFI（`ffi_*`）**、**ハードウェアアクセラレーション対応 OpenGL 3D（`gl3d_*`）**、および **ネイティブ動的 Vulkan 1.x（`vk_*` & `vk3d_*`）** を利用できます。**Rust 0%**、**ユーザー側 C コード 0 行**、そしてグラフィックス／ウィンドウライブラリへの **静的リンクゼロ** で動作します。
 
 ---
 
@@ -36,6 +36,8 @@ ldd ./vulkan_info
 | `ffi_call3` | `ffi_call3(fn_ptr, a0, a1, a2) -> word` | 引数 3 個の C 関数を呼び出す |
 | `ffi_call4` | `ffi_call4(fn_ptr, a0, a1, a2, a3) -> word` | 引数 4 個の C 関数を呼び出す |
 | `ffi_close` | `ffi_close(handle)` | `dlclose` で共有ライブラリハンドルを閉じる |
+
+> **ハンドルテーブルによる安全性（`v1.2.7–v1.2.8`）:** `ffi_open` は生の `dlopen` ポインタではなく、不透明な 1 始まりのハンドルテーブルインデックスを返します。無効・クローズ済み・`0` のハンドルは `dlsym` / `dlclose` 前に拒否されるため、UAF・二重 `dlclose`・意図しない `RTLD_DEFAULT` 解決を防止します。
 
 ### 実行可能な `.jds` FFI サンプル
 
@@ -217,4 +219,4 @@ fn main() -> word {
 
 - [標準ライブラリ：f64・FS・ソケット・GUI](Stdlib-f64-and-GUI-ja) — 2D 60 FPS GUI（`gui_*`）、`f64` 数値計算、ファイル操作、TCP ソケット
 - [並行処理・JSON・HTTP/HTTPS (TLS)](Concurrency-JSON-and-HTTP-ja) — マルチスレッド、アトミック、チャネル、JSON、`dlopen(libssl)` HTTPS
-- [はじめに (Getting Started)](Getting-Started-ja) — `judeccaFIR 1.2.6` のダウンロードと最初のプログラム実行
+- [はじめに (Getting Started)](Getting-Started-ja) — `judeccaFIR 1.2.8` のダウンロードと最初のプログラム実行

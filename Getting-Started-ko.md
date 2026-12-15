@@ -1,6 +1,6 @@
 [日本語](Getting-Started-ja) · [English](Getting-Started) · **한국어**
 
-# 시작하기 (`v1.2.6` — Rust 불필요)
+# 시작하기 (`v1.2.8` — Rust 불필요)
 
 ## 사전 요구 사항
 
@@ -10,14 +10,21 @@
 - **선택**:
   - `libSDL2-2.0.so.0` (Linux): 실시간 60 FPS GUI 창 출력용(`examples/galaga.jds`, 미설치 시 헤드리스 PPM 모드로 자동 전환).
 
-## 1. `v1.2.6` 단독 컴파일러 다운로드 (2.0 MB)
+## 1. `v1.2.8` 단독 컴파일러 다운로드 (2.2 MB)
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judeccaFIR --version
-# -> judeccaFIR 1.2.6
+# -> judeccaFIR 1.2.8
+```
+
+또는 Linux x86-64 릴리스 아카이브를 직접 내려받을 수 있습니다(`2.2 MB`, `libc.so.6` 단일 의존성, `B1 == B2` 고정점 `0255857a...`):
+
+```bash
+curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.2.8/judeccaFIR-v1.2.8-linux-x86_64.tar.gz
+tar -xzf judeccaFIR-v1.2.8-linux-x86_64.tar.gz
 ```
 
 > **참고:** 초기 Rust 스테이지 0 부트스트랩 시드가 필요하다면 [`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) 브랜치에 그대로 보관되어 있습니다.
@@ -77,13 +84,13 @@ make selfhost
 make test
 ```
 
-## CLI 명령어 레퍼런스 (`judeccaFIR 1.2.6`)
+## CLI 명령어 레퍼런스 (`judeccaFIR 1.2.8`)
 
 | 명령어 | 설명 |
 |---|---|
-| `judeccaFIR --version` | 단독 컴파일러 버전 출력 (`judeccaFIR 1.2.6`) |
+| `judeccaFIR --version` | 단독 컴파일러 버전 출력 (`judeccaFIR 1.2.8`) |
 | `judeccaFIR init <dir>` | 새 `.jds` 스타터 프로젝트 스캐폴딩 생성 |
-| `judeccaFIR styx <init\|add\|remove\|install\|list\|build\|run>` | `judecca.toml` / `judecca.lock` 기반 제로 의존성 패키지 매니저 (호환 별칭 `pkg`, 상세: [패키지 매니저](Package-Manager-ko)) |
+| `judeccaFIR styx <init\|add\|remove\|install\|list\|build\|run\|publish\|search>` | `judecca.toml` / `judecca.lock` 및 기본 레지스트리 `https://jud.a2side.com` 지원 제로 의존성 패키지 매니저 (호환 별칭 `pkg`, 상세: [패키지 매니저](Package-Manager-ko)) |
 | `judeccaFIR lsp` | JSON-RPC 2.0 stdio 기반 Rust 0% 내장 LSP 3.17 서버 (진단 `E1001`–`E1005`, 호버, 정의 이동, 자동 완성, `documentSymbol`, 상세: [도구 및 IDE](Tools-and-IDE-ko)) |
 | `judeccaFIR check <file> [--json]` | 문법 검사 및 IDE용 구조화 JSON 진단 정보 출력 |
 | `judeccaFIR fmt <file> [-w\|--write]` | 표준 `.jds` 포매터 |
@@ -95,5 +102,5 @@ make test
 | `judeccaFIR forge-seal <real> <decoy> <seed64hex> <out.j9>` | 실행 가능한 디코이 `.j9` 내부에 실제 소스를 비가시적으로 봉인 |
 | `judeccaFIR forge-unseal <sealed.j9> <seed64hex> <out>` | `.j9` 봉인 해제 (소유자 시드일 경우 실제 소스, 그 외에는 디코이 복원) |
 | `judeccaFIR firl-serve --bind <addr:port> --key-hex <64-hex> [--require-nonce] [--max-requests N]` | `FIRL:` 2-of-2 TCP 리스 서버 시작 (`--require-nonce`로 세션 난스 필수 검증) |
-| `judeccaFIR firl-web-serve --bind <addr:port> --key-hex <64-hex> --origin <origin> [--ttl <sec>] [--rate-limit <n>]` | 브라우저용 `FIRL:` 웹 리스 서버 시작 (SplitMix64 증명, IP 바인딩 CSPRNG 난스, Slowloris 3초 타임아웃) |
+| `judeccaFIR firl-web-serve --bind <addr:port> --key-hex <64-hex> --origin <origin> [--ttl <sec>] [--rate-limit <n>]` | 브라우저용 `FIRL:` 웹 리스 서버 시작 (SplitMix64 증명, OS CSPRNG IP 바인딩 난스, HTTP/FIRL 스머글링 차단, 상수 시간 `fir_ct_eq`, 5초 Slowloris 데드라인, IP별 HTTP 429 속도 제한) |
 | `judeccaFIR selfc build-standalone <out> [--self-dir <dir>] [--driver-c <file>]` | `compiler-self/*.jud`로부터 `judeccaFIR` 자체를 Rust 0%로 재빌드 |

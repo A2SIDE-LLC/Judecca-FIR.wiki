@@ -194,4 +194,4 @@ fn main() -> word {
 # Output: 42
 ```
 
-> **HTTPS (TLS) 참고:** `http_get("https://example.com/")` 또는 `http_post("https://...", body)` 호출 시 런타임이 필요할 때 `dlopen(libssl)`로 시스템 `libssl.so`를 동적 로드합니다. 빌드 시 `-lssl` 링크 플래그나 OpenSSL 헤더가 필요하지 않습니다.
+> **HTTPS (TLS) 및 런타임 보안 강화 (`v1.2.7–v1.2.8`):** `http_get("https://example.com/")` 또는 `http_post("https://...", body)` 호출 시 런타임이 필요할 때 `dlopen(libssl)`로 시스템 `libssl.so`를 동적 로드하며(빌드 시 `-lssl` 링크 플래그나 OpenSSL 헤더 불필요), `SSL_VERIFY_PEER`와 `SSL_set1_host`를 통한 엄격한 인증서·호스트명 검증을 강제합니다. `pthread` 공유 상태는 C11 `_Atomic` 동기화를 사용합니다.

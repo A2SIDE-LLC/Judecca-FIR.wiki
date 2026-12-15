@@ -1,10 +1,10 @@
 [日本語](Tools-and-IDE-ja) · [English](Tools-and-IDE) · **한국어**
 
-# 도구, IDE 및 셀프 호스팅 (`v1.2.6`)
+# 도구, IDE 및 셀프 호스팅 (`v1.2.8`)
 
 ## 내장 Rust 0% LSP 3.17 서버 (`judeccaFIR lsp`)
 
-`v1.2.6`부터 `judeccaFIR`는 **JSON-RPC 2.0 stdio**로 통신하는 Rust 0% **Language Server Protocol (LSP) 3.17** 서버를 기본 내장합니다. 별도의 외부 언어 서버 바이너리 없이 **VS Code**, **IntelliJ**, **Neovim**, **Zed**에서 바로 사용할 수 있습니다.
+`judeccaFIR`는 **JSON-RPC 2.0 stdio**로 통신하는 Rust 0% **Language Server Protocol (LSP) 3.17** 서버를 기본 내장합니다. 별도의 외부 언어 서버 바이너리 없이 **VS Code**, **IntelliJ**, **Neovim**, **Zed**에서 바로 사용할 수 있습니다.
 
 ```bash
 ./judeccaFIR lsp
@@ -18,6 +18,7 @@
 | **정의 이동 (`textDocument/definition`)** | 함수, 구조체, 변수 선언 위치로 즉시 이동 |
 | **자동 완성 (`textDocument/completion`)** | 키워드, 사용자 정의 심볼, 표준 라이브러리 내장 함수 자동 완성 |
 | **문서 심볼 (`textDocument/documentSymbol`)** | 에디터 아웃라인 및 심볼 탐색용 함수·선언 트리 제공 |
+| **입력 보안 강화 (`v1.2.7–v1.2.8`)** | 수신 JSON-RPC 프레임에 JSON 재귀 깊이 상한(`64`) 및 최대 메시지 크기 제한(`32 MiB`) 강제 |
 
 ### 에디터 연동 (VS Code / IntelliJ / Neovim / Zed)
 - **VS Code**: 기본 제공되는 `editors/vscode-judecca/` 확장 프로그램이 `judeccaFIR lsp`와 자동 연동됩니다.
@@ -48,20 +49,20 @@ python3 tools/fir-studio/studio.py
 
 ## 100% Rust-Free 셀프 호스팅 (`compiler-self/`)
 
-`v1.2.6` 기준으로 `main` 브랜치에는 **Rust 파일이 0개**입니다. 전체 컴파일러가 **20개의 순수 `.jud` 모듈(860개 컴파일 함수, 5대 타깃: Linux x86_64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, Apple Silicon ARM64 Mach-O, WebAssembly 1.0 `.wasm`)**로 작성되어 있으며, 바이트 단위로 동일한 단독 바이너리(`2.0 MB`, `libc.so.6` 단일 의존성)로 스스로 재빌드할 수 있습니다.
+`v1.2.8` 기준으로 `main` 브랜치에는 **Rust 파일이 0개**입니다. 전체 컴파일러가 **20개의 순수 `.jud` 모듈(860개 컴파일 함수, 5대 타깃: Linux x86_64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, Apple Silicon ARM64 Mach-O, WebAssembly 1.0 `.wasm`)**로 작성되어 있으며, 바이트 단위로 동일한 단독 바이너리(`2.2 MB`, `libc.so.6` 단일 의존성)로 스스로 재빌드할 수 있습니다.
 
-| 포렌식 검증 항목 | 검증 결과 (`v1.2.6`) |
+| 포렌식 검증 항목 | 검증 결과 (`v1.2.8`) |
 |---|---|
 | `ldd judeccaFIR` | `libc.so.6` 단일 의존성 |
 | `nm -C` Rust 심볼 | **0** (순수 `judecca_fn_*` 함수 `860`개) |
 | `strings` Rust 흔적 | **0** |
-| 자가 재빌드 고정점 (`a -> b`) | `sha256(a) == sha256(b)` (비트 단위 완전 일치) |
+| 자가 재빌드 고정점 (`B1 == B2`) | `sha256(B1) == sha256(B2)` (`0255857a...`, 비트 단위 완전 일치) |
 | `rustc`/`cargo` 트랩 테스트 (`exit 99`) | **호출 0회** |
 
 ### 컴파일러 재빌드 및 전체 8개 테스트 스위트 실행 (Rust 0%)
 
 ```bash
-make download-seed   # fetches v1.2.6 judeccaFIR (2.0 MB)
+make download-seed   # fetches v1.2.8 judeccaFIR (2.2 MB)
 make selfhost        # rebuilds ./judeccaFIR from compiler-self/*.jud
 make test            # runs tests/run_tests.sh (all 8 E2E tests in ~12s)
 ```

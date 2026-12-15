@@ -1,4 +1,4 @@
-### Judecca FIR Wiki (`v1.2.6`)
+### Judecca FIR Wiki (`v1.2.8`)
 
 <details open>
 <summary><strong>日本語</strong></summary>

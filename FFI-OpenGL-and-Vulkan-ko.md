@@ -1,8 +1,8 @@
 [日本語](FFI-OpenGL-and-Vulkan-ja) · [English](FFI-OpenGL-and-Vulkan) · **한국어**
 
-# 동적 FFI, OpenGL GPU 3D 및 네이티브 Vulkan 1.x (`v1.2.6`)
+# 동적 FFI, OpenGL GPU 3D 및 네이티브 Vulkan 1.x (`v1.2.8`)
 
-`judeccaFIR 1.2.6`는 순수 `.jds` 프로그램에서 **Rust 스타일 동적 FFI(`ffi_*`)**, **하드웨어 가속 OpenGL 3D(`gl3d_*`)**, 그리고 **네이티브 동적 Vulkan 1.x(`vk_*` & `vk3d_*`)**를 지원합니다. **Rust 0%**, **사용자 C 코드 0줄**, 그리고 그래픽스/윈도잉 라이브러리에 대한 **정적 링크 제로**로 동작합니다.
+`judeccaFIR 1.2.8`은 순수 `.jds` 프로그램에서 **Rust 스타일 동적 FFI(`ffi_*`)**, **하드웨어 가속 OpenGL 3D(`gl3d_*`)**, 그리고 **네이티브 동적 Vulkan 1.x(`vk_*` & `vk3d_*`)**를 지원합니다. **Rust 0%**, **사용자 C 코드 0줄**, 그리고 그래픽스/윈도잉 라이브러리에 대한 **정적 링크 제로**로 동작합니다.
 
 ---
 
@@ -36,6 +36,8 @@ ldd ./vulkan_info
 | `ffi_call3` | `ffi_call3(fn_ptr, a0, a1, a2) -> word` | 인자 3개인 C 함수를 호출합니다 |
 | `ffi_call4` | `ffi_call4(fn_ptr, a0, a1, a2, a3) -> word` | 인자 4개인 C 함수를 호출합니다 |
 | `ffi_close` | `ffi_close(handle)` | `dlclose`로 공유 라이브러리 핸들을 닫습니다 |
+
+> **핸들 테이블 안전성 (`v1.2.7–v1.2.8`):** `ffi_open`은 원시 `dlopen` 포인터 대신 불투명 1-기반 핸들 테이블 인덱스를 반환합니다. 유효하지 않거나 이미 닫힌 핸들 또는 `0`은 `dlsym` / `dlclose` 호출 전에 거부되어 UAF, 이중 `dlclose`, 의도치 않은 `RTLD_DEFAULT` 심볼 조회를 방지합니다.
 
 ### 실행 가능한 `.jds` FFI 예제
 
@@ -217,4 +219,4 @@ fn main() -> word {
 
 - [표준 라이브러리: f64, FS, 소켓, GUI](Stdlib-f64-and-GUI-ko) — 2D 60 FPS GUI(`gui_*`), `f64` 수학 연산, 파일시스템, TCP 소켓
 - [동시성, JSON 및 HTTP/HTTPS (TLS)](Concurrency-JSON-and-HTTP-ko) — 멀티스레딩, 원자적 연산, 채널, JSON, `dlopen(libssl)` HTTPS
-- [시작하기 (Getting Started)](Getting-Started-ko) — `judeccaFIR 1.2.6` 다운로드 및 첫 프로그램 실행
+- [시작하기 (Getting Started)](Getting-Started-ko) — `judeccaFIR 1.2.8` 다운로드 및 첫 프로그램 실행

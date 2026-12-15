@@ -1,8 +1,8 @@
 [日本語](WebAssembly-and-JJS-ja) · **English** · [한국어](WebAssembly-and-JJS-ko)
 
-# WebAssembly 1.0 (`--target wasm32`) & `.jjs` Web Frontend (`v1.2.6`)
+# WebAssembly 1.0 (`--target wasm32`) & `.jjs` Web Frontend (`v1.2.8`)
 
-`judeccaFIR 1.2.6` adds **WebAssembly 1.0 (`.wasm`)** as the **5th native compilation target** alongside Linux x86-64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, and Apple Silicon ARM64 Mach-O — plus a JavaScript-friendly **`.jjs`** web frontend, one-command **`--web-out <dir>`** browser bundler, and opt-in **`--fir-shield` + `firl-web-serve`** protection.
+`judeccaFIR 1.2.8` provides **WebAssembly 1.0 (`.wasm`)** as the **5th native compilation target** alongside Linux x86-64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, and Apple Silicon ARM64 Mach-O — plus a JavaScript-friendly **`.jjs`** web frontend, one-command **`--web-out <dir>`** browser bundler, and hardened **`--fir-shield` + `firl-web-serve`** protection.
 
 ---
 
@@ -29,7 +29,7 @@ Judecca FIR emits standard **WebAssembly 1.0** binary modules directly from its 
 
 ## 2. `.jjs` JS-Friendly Web Syntax
 
-Alongside `.jds`, `judeccaFIR 1.2.6` accepts **`.jjs`** files written in clean, JavaScript-familiar syntax that compiles straight into WebAssembly 1.0:
+Alongside `.jds`, `judeccaFIR 1.2.8` accepts **`.jjs`** files written in clean, JavaScript-familiar syntax that compiles straight into WebAssembly 1.0:
 
 - **Declarations & Functions**: `function name(a, b) { ... }`, `let x = ...;`, `const C = ...;`
 - **Control Flow**: `if (...) { ... } else { ... }`, `while (...) { ... }`, `for (let i = 0; i < n; i = i + 1) { ... }`
@@ -96,7 +96,7 @@ JUDECCA_FIR_FORGE_KEY="0123456789abcdef0123456789abcdef0123456789abcdef012345678
 
 ---
 
-## 5. Opt-In WASM FIR Shield (`--fir-shield`) & Web Lease Server (`firl-web-serve`) (`v1.2.6`)
+## 5. Opt-In WASM FIR Shield (`--fir-shield`) & Web Lease Server (`firl-web-serve`) (`v1.2.7–v1.2.8`)
 
 ### `--fir-shield` (WASM Speck128/128 On-the-Fly Decrypt + Zero-Wipe)
 
@@ -105,6 +105,13 @@ Pass `--fir-shield` with `--target wasm32` to protect sensitive WebAssembly payl
 ```bash
 ./judeccaFIR build examples/web_demo.jjs --target wasm32 --fir-shield --web-out dist_web
 ```
+
+#### `v1.2.7–v1.2.8` WASM `--fir-shield` & `--web-out` Hardening
+- **Non-exported Private Global 0**: Internal shield state lives in a private WASM global (`global 0`) rather than an exported symbol.
+- **Omitted `main` / `fir_entry` exports**: Under `--fir-shield`, raw `main` and `fir_entry` exports are omitted so callers cannot bypass the shielded entry flow.
+- **Brand-neutral & silent fail-closed bundle**: `--web-out --fir-shield` emits a brand-neutral `<title>Service</title>` and a silent fail-closed `loader.js` with no diagnostic leaks on rejection.
+- **Responsive canvas defaults**: Generated HTML uses responsive `<canvas>` layout defaults out of the box.
+- **Encrypted `ui.enc` (AES-256-GCM) & clipboard permission pattern**: Supports delivering encrypted UI payloads (`ui.enc`, AES-256-GCM) decrypted only after a valid lease, with user-configurable clipboard permission gating.
 
 ### `firl-web-serve` (Browser-Facing `FIRL:` Lease Server)
 
@@ -122,8 +129,8 @@ KEY="$(printf '%02x' $(seq 1 32))"
 
 - **`--origin <origin>`**: Strict CORS / `Origin` header enforcement so unauthorized origins cannot obtain leases.
 - **`--ttl <seconds>`**: Short lease expiration window.
-- **`--rate-limit <req/min>`**: Per-client rate limiting to throttle automated scraping.
-- **Hardening**: Requires a **SplitMix64 proof**, issues **IP-bound CSPRNG nonces**, and enforces a **3-second Slowloris read timeout** on every connection.
+- **`--rate-limit <req/min>`**: Per-IP rate limiting (returns HTTP `429`) to throttle automated scraping.
+- **Hardening (`v1.2.7–v1.2.8`)**: Rejects HTTP/FIRL request smuggling (`Transfer-Encoding` and duplicate `Content-Length`), enforces a **5-second Slowloris deadline**, requires a **SplitMix64 proof**, issues **OS CSPRNG IP-bound nonces**, and compares secrets using constant-time **`fir_ct_eq`**.
 - For native TCP leases, `judeccaFIR firl-serve --require-nonce` enforces per-session nonce verification (see [FIR2 Shield & Server Lease](FIR2-Shield-and-Server-Lease)).
 
 ---
@@ -255,7 +262,7 @@ python3 -m http.server -d dist_web 8080
 
 ## Related Pages
 
-- [Getting Started](Getting-Started) — Download `judeccaFIR 1.2.6` and run your first program
+- [Getting Started](Getting-Started) — Download `judeccaFIR 1.2.8` and run your first program
 - [Personal Forge (FIRF1)](Personal-Forge) — Per-builder 256-bit identity and silent decoy protection
 - [FIR2 Shield & Server Lease](FIR2-Shield-and-Server-Lease) — Native executable protection across Linux, Windows, and ARM64
 - [Tools, IDE & Self-Hosting](Tools-and-IDE) — VS Code extension, `check --json`, `fmt`, and 0%-Rust self-rebuild
