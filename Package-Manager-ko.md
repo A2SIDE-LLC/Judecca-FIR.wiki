@@ -1,8 +1,8 @@
 [日本語](Package-Manager-ja) · [English](Package-Manager) · **한국어**
 
-# 패키지 매니저 (`pkg` — `v1.1.5`)
+# 패키지 매니저 (`pkg` — `v1.2.0`)
 
-`judeccaFIR 1.1.5`에는 순수 `.jud`로 작성된 제로 의존성 패키지 매니저 **`pkg`**가 내장되어 있습니다. 로컬 경로 및 Git URL 의존성 해석, `judecca.toml` 매니페스트 관리, 위변조 탐지 기능이 포함된 `judecca.lock` 락파일 생성, 그리고 프로젝트 전체 빌드 및 실행을 단일 CLI로 처리할 수 있습니다.
+`judeccaFIR 1.2.0`에는 순수 `.jud`로 작성된 제로 의존성 패키지 매니저 **`pkg`**가 내장되어 있습니다. 로컬 경로 및 Git URL 의존성 해석, `judecca.toml` 매니페스트 관리, 위변조 탐지 기능이 포함된 `judecca.lock` 락파일 생성, 그리고 프로젝트 전체 빌드 및 실행을 단일 CLI로 처리할 수 있습니다.
 
 ## 서브커맨드 레퍼런스
 
@@ -13,7 +13,7 @@
 | `judeccaFIR pkg remove <name>` | `judecca.toml`에서 의존성 제거 |
 | `judeccaFIR pkg install [--update-lock]` | 의존성 해석 및 검증 (`judecca.lock` 무결성 확인 또는 `--update-lock`으로 갱신) |
 | `judeccaFIR pkg list` | 해석된 패키지 및 의존성 목록 출력 |
-| `judeccaFIR pkg build [--fir] [--with-stdlib] [--target ...]` | 의존 소스를 통합해 프로젝트 빌드 (`--fir`, `--with-stdlib`, ARM64 포함 모든 `--target` 지원) |
+| `judeccaFIR pkg build [--fir] [--with-stdlib] [--target ...]` | 의존 소스를 통합해 프로젝트 빌드 (`--fir`, `--with-stdlib`, ARM64 및 `wasm32` 포함 모든 5대 `--target` 지원) |
 | `judeccaFIR pkg run` | 프로젝트를 빌드하고 즉시 실행 |
 
 ## 매니페스트 및 락파일 형식

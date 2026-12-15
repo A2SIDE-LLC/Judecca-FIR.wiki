@@ -1,6 +1,6 @@
 **日本語** · [English](Getting-Started) · [한국어](Getting-Started-ko)
 
-# はじめに（`v1.1.5` — Rust 不要）
+# はじめに（`v1.2.0` — Rust 不要）
 
 ## 前提条件
 
@@ -10,14 +10,14 @@
 - **任意**:
   - `libSDL2-2.0.so.0`（Linux）：60 FPS のリアルタイム GUI ウィンドウ表示用（`examples/galaga.jds`。未インストール時はヘッドレス PPM モードへ自動フォールバックします）。
 
-## 1. `v1.1.5` スタンドアロンコンパイラをダウンロード（2.0 MB）
+## 1. `v1.2.0` スタンドアロンコンパイラをダウンロード（2.0 MB）
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judeccaFIR --version
-# -> judeccaFIR 1.1.5
+# -> judeccaFIR 1.2.0
 ```
 
 > **補足:** 歴史的な Rust ステージ 0 ブートストラップシードが必要な場合は、[`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) ブランチにそのまま保存されています。
@@ -56,6 +56,15 @@ file hello.exe
 # hello.exe: PE32+ executable for MS Windows 6.00 (console), x86-64, 2 sections
 ```
 
+### Zero-LLVM WebAssembly 1.0（`.wasm`）ブラウザバンドルをビルドする（`--target wasm32`）
+```bash
+# 純粋 .jds -> 約 455 B～955 B の .wasm バイナリ
+./judeccaFIR build examples/wasm_math.jds --target wasm32 -o wasm_math.wasm
+
+# JS 風 .jjs -> app.wasm + loader.js + index.html
+./judeccaFIR build examples/web_demo.jjs --target wasm32 --web-out dist_web
+```
+
 ### C コード 0 行・純粋 `.jds` の Galaga アーケードゲームをビルド＆プレイ（約 40 KB）
 ```bash
 make galaga
@@ -68,11 +77,11 @@ make selfhost
 make test
 ```
 
-## CLI コマンドリファレンス（`judeccaFIR 1.1.5`）
+## CLI コマンドリファレンス（`judeccaFIR 1.2.0`）
 
 | コマンド | 説明 |
 |---|---|
-| `judeccaFIR --version` | スタンドアロンコンパイラのバージョンを表示（`judeccaFIR 1.1.5`） |
+| `judeccaFIR --version` | スタンドアロンコンパイラのバージョンを表示（`judeccaFIR 1.2.0`） |
 | `judeccaFIR init <dir>` | 新しい `.jds` スタータープロジェクトの雛形を生成 |
 | `judeccaFIR pkg <init\|add\|remove\|install\|list\|build\|run>` | `judecca.toml` / `judecca.lock` 対応のゼロ依存パッケージマネージャ（詳細：[パッケージマネージャ](Package-Manager-ja)） |
 | `judeccaFIR check <file> [--json]` | 構文を検証し、IDE 向けの構造化 JSON 診断情報を出力 |
@@ -80,6 +89,7 @@ make test
 | `judeccaFIR run <file> [--with-stdlib] [--function <name>] [--print-result]` | `.jds` / `.jai` / `.jud` / `.j9` をコンパイルして実行 |
 | `judeccaFIR build <file> [--with-stdlib] [--function <name>] -o <out>` | ネイティブ ELF64 実行ファイルをビルド（任意で標準ライブラリを同梱） |
 | `judeccaFIR build <file> --fir [--target linux-x86_64\|windows-x86_64\|aarch64-linux\|aarch64-macos] [--fir-lease <host:port> --fir-key-hex <64-hex>] -o <out>` | FIR2 Speck128 で保護された Linux/Windows x86-64・AArch64 Linux ELF64・Apple Silicon ARM64 Mach-O をビルド |
+| `judeccaFIR build <file.jds\|file.jjs> --target wasm32 [-o <out.wasm> \| --web-out <dir>]` | Zero-LLVM の WebAssembly 1.0 `.wasm` バイナリ（約 455 B～955 B）または `app.wasm` + `loader.js` + `index.html` バンドルを生成（詳細：[WebAssembly 1.0 & `.jjs`](WebAssembly-and-JJS-ja)） |
 | `judeccaFIR transpile <in> <jud\|j9\|ghost> <out>` | 構文ティア間を可逆変換 |
 | `judeccaFIR forge-seal <real> <decoy> <seed64hex> <out.j9>` | 実行可能なデコイ `.j9` の内部に本物のソースを不可視封印 |
 | `judeccaFIR forge-unseal <sealed.j9> <seed64hex> <out>` | `.j9` の封印を解除（所有者のシードなら本物のソース、それ以外はデコイを復元） |

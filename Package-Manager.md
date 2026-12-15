@@ -1,8 +1,8 @@
 [日本語](Package-Manager-ja) · **English** · [한국어](Package-Manager-ko)
 
-# Package Manager (`pkg` — `v1.1.5`)
+# Package Manager (`pkg` — `v1.2.0`)
 
-`judeccaFIR 1.1.5` ships with **`pkg`**, a zero-dependency package manager written in pure `.jud`. It handles local path and Git URL dependencies, `judecca.toml` manifests, tamper-evident `judecca.lock` lockfiles, and project-wide builds and execution from a single CLI.
+`judeccaFIR 1.2.0` ships with **`pkg`**, a zero-dependency package manager written in pure `.jud`. It handles local path and Git URL dependencies, `judecca.toml` manifests, tamper-evident `judecca.lock` lockfiles, and project-wide builds and execution from a single CLI.
 
 ## Subcommand Reference
 
@@ -13,7 +13,7 @@
 | `judeccaFIR pkg remove <name>` | Remove a dependency from `judecca.toml` |
 | `judeccaFIR pkg install [--update-lock]` | Resolve and verify dependencies; check `judecca.lock` or refresh digests with `--update-lock` |
 | `judeccaFIR pkg list` | Display resolved packages and the dependency list |
-| `judeccaFIR pkg build [--fir] [--with-stdlib] [--target ...]` | Compile the package and all resolved dependencies (supports `--fir`, `--with-stdlib`, and all `--target` platforms including ARM64) |
+| `judeccaFIR pkg build [--fir] [--with-stdlib] [--target ...]` | Compile the package and all resolved dependencies (supports `--fir`, `--with-stdlib`, and all 5 `--target` platforms including ARM64 and `wasm32`) |
 | `judeccaFIR pkg run` | Build and immediately execute the package entry point |
 
 ## Manifest & Lockfile Format

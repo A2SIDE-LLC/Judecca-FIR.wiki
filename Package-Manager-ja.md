@@ -1,8 +1,8 @@
 **日本語** · [English](Package-Manager) · [한국어](Package-Manager-ko)
 
-# パッケージマネージャ（`pkg` — `v1.1.5`）
+# パッケージマネージャ（`pkg` — `v1.2.0`）
 
-`judeccaFIR 1.1.5` には、純粋な `.jud` で実装されたゼロ依存パッケージマネージャ **`pkg`** が組み込まれています。ローカルパス依存および Git URL 依存の解決、`judecca.toml` マニフェスト管理、改ざん検知付き `judecca.lock` ロックファイル生成、およびプロジェクト全体のビルド・実行を単一コマンドで行えます。
+`judeccaFIR 1.2.0` には、純粋な `.jud` で実装されたゼロ依存パッケージマネージャ **`pkg`** が組み込まれています。ローカルパス依存および Git URL 依存の解決、`judecca.toml` マニフェスト管理、改ざん検知付き `judecca.lock` ロックファイル生成、およびプロジェクト全体のビルド・実行を単一コマンドで行えます。
 
 ## サブコマンド一覧
 
@@ -13,7 +13,7 @@
 | `judeccaFIR pkg remove <name>` | `judecca.toml` から依存を削除 |
 | `judeccaFIR pkg install [--update-lock]` | 依存パッケージを解決・検証し、`judecca.lock` を検証または更新（`--update-lock`） |
 | `judeccaFIR pkg list` | 解決済みのパッケージと依存ツリーを表示 |
-| `judeccaFIR pkg build [--fir] [--with-stdlib] [--target ...]` | 依存ソースを統合してプロジェクトをビルド（`--fir` や ARM64 含む全 `--target` に対応） |
+| `judeccaFIR pkg build [--fir] [--with-stdlib] [--target ...]` | 依存ソースを統合してプロジェクトをビルド（`--fir` や ARM64・`wasm32` 含む全 5 `--target` に対応） |
 | `judeccaFIR pkg run` | プロジェクトをビルドして即座に実行 |
 
 ## マニフェストとロックファイルの形式

@@ -1,0 +1,229 @@
+[日本語](WebAssembly-and-JJS-ja) · [English](WebAssembly-and-JJS) · **한국어**
+
+# WebAssembly 1.0 (`--target wasm32`) 및 `.jjs` 웹 프론트엔드 (`v1.2.0`)
+
+`judeccaFIR 1.2.0`은 Linux x86-64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, Apple Silicon ARM64 Mach-O에 이은 **다섯 번째 네이티브 타깃**으로 **WebAssembly 1.0(`.wasm`)**을 추가했습니다. 여기에 JavaScript 친화적인 **`.jjs`** 웹 프론트엔드와 단일 명령 브라우저 번들러 **`--web-out <dir>`**이 함께 제공됩니다.
+
+---
+
+## 1. Zero-Rust / Zero-LLVM / Zero-Emscripten WASM 1.0 에미터
+
+Judecca FIR는 순수 `.jud` 컴파일러 백엔드에서 표준 **WebAssembly 1.0** 바이너리 모듈을 직접 생성합니다.
+
+- **외부 툴체인 불필요**: Rust(`wasm32-unknown-unknown` / `wasm-pack`), LLVM, Emscripten, `wasm-ld`, Node/npm 번들러가 전혀 필요하지 않습니다.
+- **초경량 바이너리**: 일반적인 모듈이 **약 455 B – 955 B** 크기의 `.wasm` 바이너리로 직접 출력됩니다.
+- **타깃 별칭 지원**: `--target wasm32`, `--target wasm`, `--target wasm32-unknown-unknown` 모두 사용할 수 있습니다.
+- **이중 문법 지원**: 표준 Rust 스타일 **`.jds`**와 JS 친화적 **`.jjs`** 소스 파일 모두 `.wasm`으로 컴파일됩니다.
+
+```bash
+# .jds에서 약 455 B–955 B 크기의 단독 WebAssembly 1.0 바이너리 직접 생성
+./judeccaFIR build examples/wasm_math.jds --target wasm32 -o wasm_math.wasm
+
+# 지원하는 타깃 별칭:
+#   --target wasm32
+#   --target wasm
+#   --target wasm32-unknown-unknown
+```
+
+---
+
+## 2. `.jjs` JS 친화적 웹 문법
+
+`.jds`와 함께 `judeccaFIR 1.2.0`은 익숙한 JavaScript 스타일 문법의 **`.jjs`** 파일을 지원하며, 이를 WebAssembly 1.0으로 직접 컴파일합니다.
+
+- **선언 및 함수**: `function name(a, b) { ... }`, `let x = ...;`, `const C = ...;`
+- **제어문**: `if (...) { ... } else { ... }`, `while (...) { ... }`, `for (let i = 0; i < n; i = i + 1) { ... }`
+
+### 내장 웹 · Canvas 2D · 보안 인트린식
+
+| 내장 함수 | 시그니처 | 설명 |
+|---|---|---|
+| `web_clear` | `web_clear(rgb)` | 24비트 RGB 16진수 색상(예: `0x0b1020`)으로 `<canvas>` 전체를 지움 |
+| `web_rect` | `web_rect(x, y, w, h, rgb)` | `(x, y)` 위치에 크기 `(w, h)`와 24비트 RGB 색상으로 채워진 사각형 그리기 |
+| `web_log` | `web_log(value)` | 64비트 정수 값을 브라우저/호스트 콘솔에 출력 |
+| `web_domain_hash` | `web_domain_hash() -> u64` | 현재 브라우저 호스트명의 64비트 FNV-1a 해시 반환 |
+| `fir_decoy_guard` | `fir_decoy_guard(expected_hash) -> u64` | 현재 도메인 해시가 `expected_hash`와 일치하면 `1`, 불일치하면 예외 없이 조용히 `0` 반환 |
+| `fir_forge_id` | `fir_forge_id() -> u64` | 현재 `.wasm` 빌드에 내장된 64비트 Personal Forge(`FIRF1`) 식별자 반환 |
+
+---
+
+## 3. `--web-out <dir>` 브라우저 번들 생성기
+
+`--target wasm32`와 `--web-out <dir>`을 함께 지정하면 바로 서빙할 수 있는 최소 브라우저 번들이 한 번에 생성됩니다.
+
+```bash
+./judeccaFIR build examples/web_demo.jjs --target wasm32 --web-out dist_web
+```
+
+`dist_web/` 디렉터리에 제로 의존성 파일 3개가 생성됩니다.
+
+| 파일 | 역할 |
+|---|---|
+| `app.wasm` | 컴파일된 WebAssembly 1.0 바이너리 (약 455 B – 955 B) |
+| `loader.js` | Canvas 2D(`web_clear`, `web_rect`), `web_log`, `web_domain_hash` 호스트 임포트를 `fir_entry(domain_hash)`에 연결하는 최소 로더 |
+| `index.html` | `<canvas>`만으로 구성된 최소 호스트 HTML 페이지 |
+
+정적 HTTP 서버로 즉시 미리 볼 수 있습니다.
+
+```bash
+python3 -m http.server -d dist_web 8080
+# 브라우저에서 http://localhost:8080 열기
+```
+
+---
+
+## 4. Personal Forge (`FIRF1`) 및 무음 도메인 바인딩 디코이 게이트
+
+### 빌드별 고유 `.wasm` (`JUDECCA_FIR_FORGE_KEY` & `fir_forge_id()`)
+
+모든 WebAssembly 빌드는 **Personal Forge(`FIRF1`)**와 통합됩니다.
+
+- 빌드 시 `JUDECCA_FIR_FORGE_KEY`(64자리 16진수 / 256비트 키)를 설정하면 빌드별 상수 난독화와 빌더 고유 식별자가 적용됩니다.
+- 동일한 `.jds` / `.jjs` 소스라도 `JUDECCA_FIR_FORGE_KEY`가 다르면 **런타임 동작은 동일하지만 암호학적으로 고유한 `.wasm` 바이너리**가 생성됩니다.
+- WebAssembly 모듈 내부에서 `fir_forge_id()`를 호출해 현재 빌드의 Forge 지문을 읽을 수 있습니다.
+
+```bash
+JUDECCA_FIR_FORGE_KEY="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef" \
+  ./judeccaFIR build examples/web_demo.jjs --target wasm32 --web-out dist_web
+```
+
+### 무음 도메인 바인딩 디코이 게이트 (`fir_entry` & `fir_decoy_guard`)
+
+`loader.js`는 `window.location.hostname`을 64비트 FNV-1a로 해시하여 내보낸 `fir_entry(domain_hash)` 진입점에 전달합니다. 코드에서 `fir_decoy_guard(expected_hash)`를 호출하면 예외나 경고 없이 도메인 인가를 검증할 수 있습니다.
+
+- **인가된 도메인**(예: `"localhost"` = `0xdb3f053403ad937a`): `fir_decoy_guard`가 `1`을 반환하고 실제 애플리케이션을 실행합니다.
+- **비인가/복제된 도메인**: `fir_decoy_guard`가 예외 없이 조용히 `0`을 반환하므로, 그럴듯한 디코이 화면과 디코이 상태 코드를 출력하도록 분기할 수 있습니다.
+
+---
+
+## 5. 순수 예제
+
+### 예제 A: 순수 `.jds` 수학 모듈 (`examples/wasm_math.jds`)
+
+Rust 0% · LLVM 0%로 `fib(20)`과 결정론적 비트 체크섬을 계산하는 순수 `.jds` 모듈입니다.
+
+```jds
+// JUDECCA FIR - Pure .jds WebAssembly 1.0 Math Demo
+// Computes Fibonacci(20) + deterministic bitwise checksum with zero Rust / zero LLVM.
+
+fn fib(n: u64) -> u64 {
+    if n <= 1 {
+        return n;
+    }
+    let mut a: u64 = 0;
+    let mut b: u64 = 1;
+    let mut i: u64 = 2;
+    while i <= n {
+        let next: u64 = a + b;
+        a = b;
+        b = next;
+        i = i + 1;
+    }
+    return b;
+}
+
+fn checksum(limit: u64) -> u64 {
+    let mut acc: u64 = 0;
+    let mut i: u64 = 1;
+    while i <= limit {
+        let term: u64 = (i * i) ^ (i << 3);
+        acc = (acc + term) & 0xffff;
+        i = i + 1;
+    }
+    return acc;
+}
+
+fn main() -> u64 {
+    let f20: u64 = fib(20);
+    let chk: u64 = checksum(16);
+    let result: u64 = f20 * 1000 + chk;
+    web_log(result);
+    return result;
+}
+```
+
+빌드:
+
+```bash
+./judeccaFIR build examples/wasm_math.jds --target wasm32 -o wasm_math.wasm
+```
+
+### 예제 B: 무음 디코이 게이트가 적용된 순수 `.jjs` Canvas 2D 데모 (`examples/web_demo.jjs`)
+
+`localhost`에서는 JUDECCA 엠블럼을 렌더링하고, 비인가 도메인에서는 오류를 발생시키지 않고 조용히 디코이 패턴을 렌더링합니다.
+
+```js
+// JUDECCA FIR - Pure .jjs WebAssembly 1.0 Canvas 2D Demo with Silent Decoy Gate
+// Authorized domain: "localhost" (FNV-1a 64-bit = 0xdb3f053403ad937a)
+// On an unauthorized domain, silently renders a decoy pattern and returns a decoy code.
+
+const AUTH_DOMAIN_HASH = 0xdb3f053403ad937a;
+
+function draw_judecca_emblem(ox, oy) {
+    // Crisp dark slate backdrop + geometric JUDECCA emblem bars
+    web_clear(0x0b1020);
+
+    // Outer frame
+    web_rect(ox - 20, oy - 20, 440, 260, 0x131c31);
+    web_rect(ox - 16, oy - 16, 432, 252, 0x0f172a);
+
+    // Ascending cyan/gold accent blocks
+    for (let i = 0; i < 8; i = i + 1) {
+        let bx = ox + i * 50;
+        let bh = 36 + i * 20;
+        let by = oy + 200 - bh;
+        let color = 0x38bdf8;
+        if ((i & 1) == 1) {
+            color = 0xf59e0b;
+        }
+        web_rect(bx, by, 34, bh, color);
+    }
+
+    // Center emblem crest ("J" + FIR seal bar)
+    web_rect(ox + 150, oy + 24, 100, 14, 0xe2e8f0);
+    web_rect(ox + 193, oy + 38, 14, 72, 0xe2e8f0);
+    web_rect(ox + 158, oy + 96, 49, 14, 0xe2e8f0);
+    web_rect(ox + 158, oy + 76, 14, 20, 0x22d3ee);
+    return 1001;
+}
+
+function draw_decoy_pattern(ox, oy) {
+    // Silent decoy: muted broken blocks, zero errors thrown
+    web_clear(0x141414);
+    for (let i = 0; i < 4; i = i + 1) {
+        let bx = ox + i * 95;
+        let by = oy + 60 + (i * 19);
+        web_rect(bx, by, 48, 22, 0x3f3f46);
+    }
+    return 4040;
+}
+
+function main() {
+    let ok = fir_decoy_guard(AUTH_DOMAIN_HASH);
+    if (ok == 1) {
+        let code = draw_judecca_emblem(200, 140);
+        web_log(code);
+        return code;
+    } else {
+        let decoy = draw_decoy_pattern(180, 160);
+        web_log(decoy);
+        return decoy;
+    }
+}
+```
+
+빌드 및 미리 보기:
+
+```bash
+./judeccaFIR build examples/web_demo.jjs --target wasm32 --web-out dist_web
+python3 -m http.server -d dist_web 8080
+```
+
+---
+
+## 관련 페이지
+
+- [시작하기 (Getting Started)](Getting-Started-ko) — `judeccaFIR 1.2.0` 다운로드 및 첫 프로그램 실행
+- [Personal Forge (FIRF1)](Personal-Forge-ko) — 빌더별 256비트 식별자 및 무음 디코이 보호
+- [FIR2 Shield 및 서버 리스](FIR2-Shield-and-Server-Lease-ko) — Linux, Windows, ARM64 네이티브 실행 파일 보호
+- [도구, IDE 및 셀프 호스팅](Tools-and-IDE-ko) — VS Code 확장 프로그램, `check --json`, `fmt`, Rust 0% 자가 재빌드

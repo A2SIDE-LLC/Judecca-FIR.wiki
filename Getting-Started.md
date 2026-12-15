@@ -1,6 +1,6 @@
 [日本語](Getting-Started-ja) · **English** · [한국어](Getting-Started-ko)
 
-# Getting Started (`v1.1.5` — No Rust Required)
+# Getting Started (`v1.2.0` — No Rust Required)
 
 ## Prerequisites
 
@@ -10,14 +10,14 @@
 - **Optional**:
   - `libSDL2-2.0.so.0` (Linux) for live 60 FPS GUI windows (`examples/galaga.jds`, falls back automatically to headless PPM mode if absent).
 
-## 1. Download the `v1.1.5` Standalone Compiler (2.0 MB)
+## 1. Download the `v1.2.0` Standalone Compiler (2.0 MB)
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judeccaFIR --version
-# -> judeccaFIR 1.1.5
+# -> judeccaFIR 1.2.0
 ```
 
 > **Note:** Need the historical Rust stage-0 bootstrap seed? It is archived intact on the [`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) branch.
@@ -56,6 +56,15 @@ file hello.exe
 # hello.exe: PE32+ executable for MS Windows 6.00 (console), x86-64, 2 sections
 ```
 
+### Build a Zero-LLVM WebAssembly 1.0 (`.wasm`) Browser Bundle (`--target wasm32`)
+```bash
+# Pure .jds -> ~455 B–955 B .wasm binary
+./judeccaFIR build examples/wasm_math.jds --target wasm32 -o wasm_math.wasm
+
+# JS-friendly .jjs -> app.wasm + loader.js + index.html
+./judeccaFIR build examples/web_demo.jjs --target wasm32 --web-out dist_web
+```
+
 ### Build & Play the 0-Line-C Pure `.jds` Galaga Arcade Game (~40 KB)
 ```bash
 make galaga
@@ -68,11 +77,11 @@ make selfhost
 make test
 ```
 
-## CLI Command Reference (`judeccaFIR 1.1.5`)
+## CLI Command Reference (`judeccaFIR 1.2.0`)
 
 | Command | Description |
 |---|---|
-| `judeccaFIR --version` | Print standalone compiler version (`judeccaFIR 1.1.5`) |
+| `judeccaFIR --version` | Print standalone compiler version (`judeccaFIR 1.2.0`) |
 | `judeccaFIR init <dir>` | Scaffold a new `.jds` starter project |
 | `judeccaFIR pkg <init\|add\|remove\|install\|list\|build\|run>` | Zero-dependency package manager with `judecca.toml` / `judecca.lock` (see [Package Manager](Package-Manager)) |
 | `judeccaFIR check <file> [--json]` | Validate syntax & emit structured JSON diagnostics for IDEs |
@@ -80,6 +89,7 @@ make test
 | `judeccaFIR run <file> [--with-stdlib] [--function <name>] [--print-result]` | Compile & execute `.jds`/`.jai`/`.jud`/`.j9` |
 | `judeccaFIR build <file> [--with-stdlib] [--function <name>] -o <out>` | Build native ELF64 executable (with optional stdlib runtime) |
 | `judeccaFIR build <file> --fir [--target linux-x86_64\|windows-x86_64\|aarch64-linux\|aarch64-macos] [--fir-lease <host:port> --fir-key-hex <64-hex>] -o <out>` | Build FIR2 Speck128-protected Linux/Windows x86-64, AArch64 Linux ELF64, or Apple Silicon ARM64 Mach-O binary |
+| `judeccaFIR build <file.jds\|file.jjs> --target wasm32 [-o <out.wasm> \| --web-out <dir>]` | Emit a Zero-LLVM WebAssembly 1.0 `.wasm` binary (~455 B–955 B) or full `app.wasm` + `loader.js` + `index.html` bundle (see [WebAssembly 1.0 & `.jjs`](WebAssembly-and-JJS)) |
 | `judeccaFIR transpile <in> <jud\|j9\|ghost> <out>` | Losslessly convert between syntax tiers |
 | `judeccaFIR forge-seal <real> <decoy> <seed64hex> <out.j9>` | Seal real source invisibly inside a runnable decoy `.j9` |
 | `judeccaFIR forge-unseal <sealed.j9> <seed64hex> <out>` | Unseal `.j9` (real source on owner seed, decoy on any other seed) |
