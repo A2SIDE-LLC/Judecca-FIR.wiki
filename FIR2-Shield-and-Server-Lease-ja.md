@@ -1,6 +1,6 @@
 **日本語** · [English](FIR2-Shield-and-Server-Lease) · [한국어](FIR2-Shield-and-Server-Lease-ko)
 
-# FIR2 Shield & サーバーリース (`FIRL:` — `v1.2.9.1`)
+# FIR2 Shield & サーバーリース (`FIRL:` — `v1.3.0`)
 
 `--fir` は JUDECCA プログラムを **Linux x86-64（ELF64）**、**Windows x86-64（PE32+ `.exe`）**、**AArch64 Linux（ELF64）**、および **Apple Silicon macOS（ARM64 Mach-O 64-bit）** 向けの保護されたスタンドアロンネイティブ実行ファイルへとコンパイルします。これらは純粋な `.jud` モジュールから直接出力され、**Rust 0%、LLVM・MinGW・Xcode 一切不要**です。
 
@@ -11,7 +11,7 @@
 3. **46 ハンドラ状態付き MBA VM**: 23 種類の VM 命令 × 2 種類の多態ホモフォン = 46 個のシャッフルされたハンドラと、`xorshift64*` ローリング鍵ストリーム状態および混合ブール算術（MBA）式を備えます。
 4. **デコイボルト**: 引数依存のデコイ関数が本物のコードと織り交ぜて配置されます。
 
-## クロスプラットフォーム実行ファイルのビルド（`judeccaFIR 1.2.9.1`）
+## クロスプラットフォーム実行ファイルのビルド（`judeccaFIR 1.3.0`）
 
 | ターゲット | エイリアス | 出力形式 |
 |---|---|---|
@@ -104,6 +104,54 @@ KEY="$(printf '%02x' $(seq 1 32))"
   --origin https://app.example.com \
   --ttl 60 \
   --rate-limit 30
+```
+
+## `v1.3.0` オプトイン保護スイート
+
+`judeccaFIR 1.3.0` では、`--fir`・Personal Forge・`FIRL:` リースと組み合わせて使える 4 つのオプトイン保護レイヤーが追加されました。
+
+### 1. 関数単位・リテラル単位の非線形ソースバインド（`forge-bind` / `forge-unbind`）
+**関数単位・リテラル単位の非線形 `SplitMix64`** 変換により `.jds` ソースコードを暗号学的にバインドし、正規キーを持つ場合のみ元のソースへ完全復元できます。
+```bash
+# 関数・リテラル単位で非線形 SplitMix64 ソースバインドを適用
+./judeccaFIR forge-bind app.jds --key-hex "$KEY" -o app.bound.jds
+
+# 対応するキーで元のソースへ復元
+./judeccaFIR forge-unbind app.bound.jds --key-hex "$KEY" -o app.restored.jds
+```
+
+### 2. ローカルオフライン 2FA（`forge-2fa-init`, `--2fa-local`）＆ Discord Bot 2FA（`--2fa-discord`）
+機密性の高いビルドやアンバインド操作に 2 要素認証（完全オフラインまたは Discord 経由の帯域外承認）を要求できます。
+- **ローカルオフライン 2FA（`forge-2fa-init` + `--2fa-local`）**：**RFC 6238 TOTP** と **10,000 ラウンド PIN HMAC-SHA256** ボルトを組み合わせたオフライン 2FA 保護です。
+  ```bash
+  # オフライン TOTP + 10,000 ラウンド PIN HMAC-SHA256 ボルトを初期化
+  ./judeccaFIR forge-2fa-init
+
+  # ローカルオフライン 2FA 検証を必須化
+  ./judeccaFIR build app.jds --fir --2fa-local -o app_2fa
+  ```
+- **Discord Bot 2FA（`--2fa-discord` + `tools/judecca_discord_2fa_bot.py`）**：同梱のコンパニオン Bot（`tools/judecca_discord_2fa_bot.py`）と連携し、Discord 上での対話的な帯域外承認を要求します。
+  ```bash
+  # コンパニオン Discord 2FA Bot を起動
+  python3 tools/judecca_discord_2fa_bot.py
+
+  # 保護ビルド時に Discord 2FA 承認を必須化
+  ./judeccaFIR build app.jds --fir --2fa-discord -o app_discord_2fa
+  ```
+
+### 3. Shield プロファイル（`--shield=max` / `--shield=stealth`）＆ 文字列暗号化（`--enc-strings`）
+ネイティブ保護バイナリ向けのオプトイン強化プロファイルです。
+- **`--enc-strings`**：コンパイル時に文字列リテラルを XOR 暗号化し、バイナリ内に平文文字列を残しません。
+- **`--shield=max` / `--shield=stealth`**：`--enc-strings` に加え、実行時の **`0xCC`（INT3）ソフトウェアブレークポイント検知** および Linux **`TracerPid` 検知** を有効化します。デバッガや改ざんを検知した場合、エラーメッセージを出さずに **サイレントデコイ** 経路へ静かに分岐します。
+```bash
+./judeccaFIR build app.jds --fir --shield=max -o app_max
+./judeccaFIR build app.jds --fir --shield=stealth -o app_stealth
+```
+
+### 4. 46 オペコード多態 VM シャッフル（`poly-vm <seed-hex>`）
+`<seed-hex>` をシードとする **Fisher-Yates シャッフル** により、全 **46 個の VM オペコード** を決定論的に置換し、プログラムの意味を変えずにシード固有の VM 命令エンコーディングを生成します。
+```bash
+./judeccaFIR poly-vm "$SEED_HEX"
 ```
 
 ## ビルドメタデータ＆シンボル辞書オプション（`v1.2.9–v1.2.9.1`）

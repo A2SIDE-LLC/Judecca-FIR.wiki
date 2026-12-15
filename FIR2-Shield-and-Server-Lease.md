@@ -1,6 +1,6 @@
 [日本語](FIR2-Shield-and-Server-Lease-ja) · **English** · [한국어](FIR2-Shield-and-Server-Lease-ko)
 
-# FIR2 Shield & Server Lease (`FIRL:` — `v1.2.9.1`)
+# FIR2 Shield & Server Lease (`FIRL:` — `v1.3.0`)
 
 `--fir` compiles JUDECCA programs into standalone, protected native executables for **Linux x86-64 (ELF64)**, **Windows x86-64 (PE32+ `.exe`)**, **AArch64 Linux (static ELF64)**, and **Apple Silicon macOS (ARM64 Mach-O 64-bit)** — emitted directly by pure `.jud` modules with **0% Rust and no LLVM, MinGW, or Xcode required**.
 
@@ -11,7 +11,7 @@
 3. **46-Handler Stateful MBA VM**: 23 VM operations × 2 polymorphic homophones = 46 shuffled handlers with `xorshift64*` rolling keystream state and Mixed Boolean-Arithmetic (MBA) expressions.
 4. **Decoy Vaults**: Argument-dependent decoy functions are interwoven with real code.
 
-## Building Cross-Platform Executables (`judeccaFIR 1.2.9.1`)
+## Building Cross-Platform Executables (`judeccaFIR 1.3.0`)
 
 | Target | Alias | Output Format |
 |---|---|---|
@@ -104,6 +104,54 @@ Serve origin-pinned `FIRL:` leases to `--fir-shield` WebAssembly apps with Split
   --origin https://app.example.com \
   --ttl 60 \
   --rate-limit 30
+```
+
+## `v1.3.0` Opt-In Protection Suite
+
+`judeccaFIR 1.3.0` adds four opt-in protection layers that compose cleanly with `--fir`, Personal Forge, and `FIRL:` leases:
+
+### 1. Per-Function Nonlinear Source Binding (`forge-bind` / `forge-unbind`)
+Cryptographically bind `.jds` source code to a forge key using **per-function, per-literal nonlinear `SplitMix64`** transformations, and restore the exact original source when authorized:
+```bash
+# Bind source literals per function and per literal with nonlinear SplitMix64 mixing
+./judeccaFIR forge-bind app.jds --key-hex "$KEY" -o app.bound.jds
+
+# Restore original source with the matching key
+./judeccaFIR forge-unbind app.bound.jds --key-hex "$KEY" -o app.restored.jds
+```
+
+### 2. Local Offline 2FA (`forge-2fa-init`, `--2fa-local`) & Discord Bot 2FA (`--2fa-discord`)
+Gate sensitive forge and build operations with two-factor authentication — either completely offline or via out-of-band Discord approval:
+- **Local Offline 2FA (`forge-2fa-init` + `--2fa-local`)**: Initializes an offline vault combining **RFC 6238 TOTP** with a **10,000-round PIN HMAC-SHA256** vault derivation.
+  ```bash
+  # Initialize the offline TOTP + 10,000-round PIN HMAC-SHA256 vault
+  ./judeccaFIR forge-2fa-init
+
+  # Require local offline 2FA verification
+  ./judeccaFIR build app.jds --fir --2fa-local -o app_2fa
+  ```
+- **Discord Bot 2FA (`--2fa-discord` + `tools/judecca_discord_2fa_bot.py`)**: Pairs the compiler with the bundled Discord 2FA companion bot (`tools/judecca_discord_2fa_bot.py`) for interactive out-of-band approval.
+  ```bash
+  # Run the companion Discord 2FA bot
+  python3 tools/judecca_discord_2fa_bot.py
+
+  # Require Discord 2FA approval during protected builds
+  ./judeccaFIR build app.jds --fir --2fa-discord -o app_discord_2fa
+  ```
+
+### 3. Shield Profiles (`--shield=max` / `--shield=stealth`) & String Encryption (`--enc-strings`)
+Opt-in compile-time and runtime hardening profiles for native protected binaries:
+- **`--enc-strings`**: Encrypts string literals at compile time with XOR masking so plaintext strings are not exposed statically in the output binary.
+- **`--shield=max` / `--shield=stealth`**: Combines `--enc-strings` with a runtime **`0xCC` (INT3) breakpoint** and Linux **`TracerPid`** debugger guard. When active inspection or patching is detected, execution silently diverts into a **silent decoy** path instead of printing a diagnostic banner.
+```bash
+./judeccaFIR build app.jds --fir --shield=max -o app_max
+./judeccaFIR build app.jds --fir --shield=stealth -o app_stealth
+```
+
+### 4. Polymorphic 46-Opcode VM Permutation (`poly-vm <seed-hex>`)
+Deterministically permute all **46 VM opcodes** via a **Fisher-Yates shuffle** keyed by `<seed-hex>`, producing a unique per-seed VM instruction encoding with identical runtime semantics:
+```bash
+./judeccaFIR poly-vm "$SEED_HEX"
 ```
 
 ## Build Metadata & Symbol Dictionary Options (`v1.2.9–v1.2.9.1`)

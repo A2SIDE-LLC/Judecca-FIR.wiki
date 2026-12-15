@@ -1,8 +1,8 @@
 [日本語](Package-Manager-ja) · **English** · [한국어](Package-Manager-ko)
 
-# Package Manager (`styx` — `v1.2.9.1`)
+# Package Manager (`styx` — `v1.3.0`)
 
-`judeccaFIR 1.2.9.1` ships with **`styx`** (with `pkg` kept as a backwards-compatible alias), a zero-dependency package manager written in pure `.jud`. It handles local path, Git URL, and official registry (`https://jud.a2side.com`) dependencies, `judecca.toml` manifests, tamper-evident `judecca.lock` lockfiles, and project-wide builds and execution from a single CLI.
+`judeccaFIR 1.3.0` ships with **`styx`** (with `pkg` kept as a backwards-compatible alias), a zero-dependency package manager written in pure `.jud`. It handles local path, Git URL, and official registry (`https://jud.a2side.com`) dependencies, `judecca.toml` manifests, tamper-evident `judecca.lock` lockfiles, and project-wide builds and execution from a single CLI.
 
 ## Subcommand Reference
 

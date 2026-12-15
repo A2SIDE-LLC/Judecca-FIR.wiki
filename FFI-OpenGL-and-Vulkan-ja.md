@@ -1,8 +1,8 @@
 **日本語** · [English](FFI-OpenGL-and-Vulkan) · [한국어](FFI-OpenGL-and-Vulkan-ko)
 
-# 動的 FFI・OpenGL GPU 3D・ネイティブ Vulkan 1.x（`v1.2.9.1`）
+# 動的 FFI・OpenGL GPU 3D・ネイティブ Vulkan 1.x（`v1.3.0`）
 
-`judeccaFIR 1.2.9.1` では、純粋な `.jds` プログラムから **Rust 風の動的 FFI（`ffi_*`）**、**ハードウェアアクセラレーション対応 OpenGL 3D（`gl3d_*`）**、および **ネイティブ動的 Vulkan 1.x（`vk_*` & `vk3d_*`）** を利用できます。**Rust 0%**、**ユーザー側 C コード 0 行**、そしてグラフィックス／ウィンドウライブラリへの **静的リンクゼロ** で動作します。
+`judeccaFIR 1.3.0` では、純粋な `.jds` プログラムから **Rust 風の動的 FFI（`ffi_*`）**、**C ヘッダ自動バインディング生成（`bindgen`）**、**ハードウェアアクセラレーション対応 OpenGL 3D（`gl3d_*`）**、および **ネイティブ動的 Vulkan 1.x（`vk_*` & `vk3d_*`）** を利用できます。**Rust 0%**、**ユーザー側 C コード 0 行**、そしてグラフィックス／ウィンドウライブラリへの **静的リンクゼロ** で動作します。
 
 ---
 
@@ -82,6 +82,20 @@ fn main() -> word {
 ./judeccaFIR run ffi_demo.jds --with-stdlib --function main --print-result
 # Output: 7
 ```
+
+### C ヘッダ自動 FFI バインディング生成（`judeccaFIR bindgen`、`v1.3.0`）
+
+`ffi_open` / `ffi_sym` / `ffi_call*` のラッパーを手書きする代わりに、**`judeccaFIR bindgen`** を使って任意の C ヘッダファイル（`.h`）から `.jds` FFI バインディングを自動生成できます。
+
+```bash
+./judeccaFIR bindgen <header.h> <libname> [-o out.jds]
+
+# 例: C ヘッダから libm.so.6 向けの .jds バインディングを生成
+./judeccaFIR bindgen /usr/include/math.h libm.so.6 -o math_ffi.jds
+```
+
+- `<header.h>` 内の C 関数プロトタイプを解析し、`<libname>` を動的 `ffi_*` 呼び出しで扱う `.jds` ラッパーを自動出力します（ゼロ静的リンク設計を維持）。
+- `-o out.jds` を省略すると、生成された `.jds` バインディングが標準出力へ出力されます。
 
 ---
 
@@ -236,4 +250,4 @@ fn main() -> word {
 
 - [標準ライブラリ：f64・FS・ソケット・GUI](Stdlib-f64-and-GUI-ja) — 2D 60 FPS GUI（`gui_*`）、`f64` 数値計算、ファイル操作、TCP ソケット
 - [並行処理・JSON・HTTP/HTTPS (TLS)](Concurrency-JSON-and-HTTP-ja) — マルチスレッド、アトミック、チャネル、JSON、`dlopen(libssl)` HTTPS
-- [はじめに (Getting Started)](Getting-Started-ja) — `judeccaFIR 1.2.9.1` のダウンロードと最初のプログラム実行
+- [はじめに (Getting Started)](Getting-Started-ja) — `judeccaFIR 1.3.0` のダウンロードと最初のプログラム実行

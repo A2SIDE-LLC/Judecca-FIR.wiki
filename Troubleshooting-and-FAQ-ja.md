@@ -42,7 +42,7 @@
 **Personal Forge (`FIRF1`)** が `.j9` ペイロードを固有の 256-bit シードに紐づけるためです。チームや CI で同じ復号・ビルド環境を共有するには、64文字の16進シードを `.fir_forge.key` に保存し、`./judeccaFIR forge-seal` / `forge-unseal`（または `--seed`）へ渡してください。
 
 ### Judecca FIR に外部 Rust クレートへの依存はありますか？
-**ゼロです。** `v1.2.9.1` の `main` ブランチには **Rust ファイルも外部クレートも 0 個**です。`2.2 MB` の `judeccaFIR` 単体バイナリ（`make download-seed`、`libc.so.6` のみ依存、Rust 文字列 `0`、`B1 == B2` 不動点 `fdc0bb35...`）とシステム `cc` だけで完全にオフライン開発・自己再ビルド（`make selfhost`）できます。
+**ゼロです。** `v1.3.0` の `main` ブランチには **Rust ファイルも外部クレートも 0 個**です。`2.2 MB` の `judeccaFIR` 単体バイナリ（`make download-seed`、`libc.so.6` のみ依存、Rust 文字列 `0`、`B1 == B2` 不動点 `77900d6e...`）とシステム `cc` だけで完全にオフライン開発・自己再ビルド（`make selfhost`）できます。
 
 ### Judecca FIR は本当に商用利用も含めて無料ですか？
 **はい。** Judecca FIR は **MIT ライセンス** の下で公開されています。
