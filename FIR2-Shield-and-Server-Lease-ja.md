@@ -1,6 +1,6 @@
 **日本語** · [English](FIR2-Shield-and-Server-Lease) · [한국어](FIR2-Shield-and-Server-Lease-ko)
 
-# FIR2 Shield & サーバーリース (`FIRL:` — `v1.2.8`)
+# FIR2 Shield & サーバーリース (`FIRL:` — `v1.2.9.1`)
 
 `--fir` は JUDECCA プログラムを **Linux x86-64（ELF64）**、**Windows x86-64（PE32+ `.exe`）**、**AArch64 Linux（ELF64）**、および **Apple Silicon macOS（ARM64 Mach-O 64-bit）** 向けの保護されたスタンドアロンネイティブ実行ファイルへとコンパイルします。これらは純粋な `.jud` モジュールから直接出力され、**Rust 0%、LLVM・MinGW・Xcode 一切不要**です。
 
@@ -11,7 +11,7 @@
 3. **46 ハンドラ状態付き MBA VM**: 23 種類の VM 命令 × 2 種類の多態ホモフォン = 46 個のシャッフルされたハンドラと、`xorshift64*` ローリング鍵ストリーム状態および混合ブール算術（MBA）式を備えます。
 4. **デコイボルト**: 引数依存のデコイ関数が本物のコードと織り交ぜて配置されます。
 
-## クロスプラットフォーム実行ファイルのビルド（`judeccaFIR 1.2.8`）
+## クロスプラットフォーム実行ファイルのビルド（`judeccaFIR 1.2.9.1`）
 
 | ターゲット | エイリアス | 出力形式 |
 |---|---|---|
@@ -104,6 +104,31 @@ KEY="$(printf '%02x' $(seq 1 32))"
   --origin https://app.example.com \
   --ttl 60 \
   --rate-limit 30
+```
+
+## ビルドメタデータ＆シンボル辞書オプション（`v1.2.9–v1.2.9.1`）
+
+### バイナリメタデータ／ライセンス注記（`--embed-note` / `--embed-note-file`、`v1.2.9`）
+実行動作に影響を与えることなく、ユーザー指定のメタデータやライセンス注記をコンパイル済み出力へ安全に埋め込みます。
+- **ネイティブ ELF / PE / Mach-O**：末尾に `JNOTE1` トレーラとしてクリーンに付加されます。
+- **WebAssembly 1.0（`--target wasm32`）**：標準 W3C カスタムセクション `"judecca.note"` として出力されます。
+
+```bash
+# テキストを直接指定
+./judeccaFIR build app.jds --fir --embed-note "License: MIT; Build: 2026-01" -o app_noted
+
+# ファイルから読み込み（ネイティブおよび --target wasm32 の双方に対応）
+./judeccaFIR build examples/web_demo.jjs --target wasm32 --embed-note-file NOTICE.txt --web-out dist_web
+```
+
+### 内部シンボル辞書リマッパ（`--sym-dict <file>`、`v1.2.9.1`）
+ユーザー指定の単語リストファイルを用いて、ソース内で宣言された内部 `fn` / `function` 名を 1 対 1 で `<dict_word>_<hex4>` へ書き換えます。
+- コメントおよび文字列リテラルの外側のみを対象とします。
+- エントリポイント（`main`、`fir_entry` など）および標準ライブラリ接頭辞は自動的に保持されます。
+- 実行時のオーバーヘッドや動作の変化は一切ありません。
+
+```bash
+./judeccaFIR build app.jds --fir --sym-dict words.txt -o app_remapped
 ```
 
 ## `v1.2.7–v1.2.8` セキュリティ強化項目

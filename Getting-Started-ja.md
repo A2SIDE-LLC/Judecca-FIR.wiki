@@ -1,6 +1,6 @@
 **日本語** · [English](Getting-Started) · [한국어](Getting-Started-ko)
 
-# はじめに（`v1.2.8` — Rust 不要）
+# はじめに（`v1.2.9.1` — Rust 不要）
 
 ## 前提条件
 
@@ -10,21 +10,21 @@
 - **任意**:
   - `libSDL2-2.0.so.0`（Linux）：60 FPS のリアルタイム GUI ウィンドウ表示用（`examples/galaga.jds`。未インストール時はヘッドレス PPM モードへ自動フォールバックします）。
 
-## 1. `v1.2.8` スタンドアロンコンパイラをダウンロード（2.2 MB）
+## 1. `v1.2.9.1` スタンドアロンコンパイラをダウンロード（2.2 MB）
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judeccaFIR --version
-# -> judeccaFIR 1.2.8
+# -> judeccaFIR 1.2.9.1
 ```
 
-または Linux x86-64 向けリリースアーカイブを直接ダウンロードすることもできます（`2.2 MB`、`libc.so.6` のみ依存、`B1 == B2` 不動点 `0255857a...`）：
+または Linux x86-64 向けリリースアーカイブを直接ダウンロードすることもできます（`2.2 MB`、`libc.so.6` のみ依存、Rust 文字列 `0`、`B1 == B2` 不動点 `fdc0bb35...`）：
 
 ```bash
-curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.2.8/judeccaFIR-v1.2.8-linux-x86_64.tar.gz
-tar -xzf judeccaFIR-v1.2.8-linux-x86_64.tar.gz
+curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.2.9.1/judeccaFIR-v1.2.9.1-linux-x86_64.tar.gz
+tar -xzf judeccaFIR-v1.2.9.1-linux-x86_64.tar.gz
 ```
 
 > **補足:** 歴史的な Rust ステージ 0 ブートストラップシードが必要な場合は、[`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) ブランチにそのまま保存されています。
@@ -84,18 +84,18 @@ make selfhost
 make test
 ```
 
-## CLI コマンドリファレンス（`judeccaFIR 1.2.8`）
+## CLI コマンドリファレンス（`judeccaFIR 1.2.9.1`）
 
 | コマンド | 説明 |
 |---|---|
-| `judeccaFIR --version` | スタンドアロンコンパイラのバージョンを表示（`judeccaFIR 1.2.8`） |
+| `judeccaFIR --version` | スタンドアロンコンパイラのバージョンを表示（`judeccaFIR 1.2.9.1`） |
 | `judeccaFIR init <dir>` | 新しい `.jds` スタータープロジェクトの雛形を生成 |
 | `judeccaFIR styx <init\|add\|remove\|install\|list\|build\|run\|publish\|search>` | `judecca.toml` / `judecca.lock`・公式レジストリ `https://jud.a2side.com` 対応のゼロ依存パッケージマネージャ（互換エイリアス `pkg`、詳細：[パッケージマネージャ](Package-Manager-ja)） |
 | `judeccaFIR lsp` | JSON-RPC 2.0 stdio 上で動作する Rust 0% 組み込み LSP 3.17 サーバー（診断 `E1001`–`E1005`・ホバー・定義ジャンプ・補完・`documentSymbol`、詳細：[ツール・IDE](Tools-and-IDE-ja)） |
 | `judeccaFIR check <file> [--json]` | 構文を検証し、IDE 向けの構造化 JSON 診断情報を出力 |
 | `judeccaFIR fmt <file> [-w\|--write]` | 正規 `.jds` フォーマッタ |
 | `judeccaFIR run <file> [--with-stdlib] [--function <name>] [--print-result]` | `.jds` / `.jai` / `.jud` / `.j9` をコンパイルして実行 |
-| `judeccaFIR build <file> [--with-stdlib] [--function <name>] -o <out>` | ネイティブ ELF64 実行ファイルをビルド（任意で標準ライブラリを同梱） |
+| `judeccaFIR build <file> [--with-stdlib] [--function <name>] [--embed-note <text>\|--embed-note-file <path>] [--sym-dict <file>] -o <out>` | ネイティブ ELF64 実行ファイルをビルド（任意で標準ライブラリ、`JNOTE1` メタデータノート、1:1 内部シンボル辞書リマップを適用） |
 | `judeccaFIR build <file> --fir [--fir-on-the-fly] [--target linux-x86_64\|windows-x86_64\|aarch64-linux\|aarch64-macos] [--fir-lease <host:port> --fir-key-hex <64-hex>] -o <out>` | FIR2 Speck128 で保護された Linux/Windows x86-64・AArch64 Linux ELF64・Apple Silicon ARM64 Mach-O をビルド（`--fir-on-the-fly` でネイティブ揮発ワイプを有効化） |
 | `judeccaFIR build <file.jds\|file.jjs> --target wasm32 [--fir-shield] [-o <out.wasm> \| --web-out <dir>]` | Zero-LLVM の WebAssembly 1.0 `.wasm` バイナリ（約 455 B～955 B）または `app.wasm` + `loader.js` + `index.html` バンドルを生成（`--fir-shield` でオプトイン Speck128/128 オンザフライ復号＋ゼロワイプを有効化、詳細：[WebAssembly 1.0 & `.jjs`](WebAssembly-and-JJS-ja)） |
 | `judeccaFIR transpile <in> <jud\|j9\|ghost> <out>` | 構文ティア間を可逆変換 |

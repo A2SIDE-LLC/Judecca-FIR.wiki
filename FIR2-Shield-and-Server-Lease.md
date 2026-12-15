@@ -1,6 +1,6 @@
 [日本語](FIR2-Shield-and-Server-Lease-ja) · **English** · [한국어](FIR2-Shield-and-Server-Lease-ko)
 
-# FIR2 Shield & Server Lease (`FIRL:` — `v1.2.8`)
+# FIR2 Shield & Server Lease (`FIRL:` — `v1.2.9.1`)
 
 `--fir` compiles JUDECCA programs into standalone, protected native executables for **Linux x86-64 (ELF64)**, **Windows x86-64 (PE32+ `.exe`)**, **AArch64 Linux (static ELF64)**, and **Apple Silicon macOS (ARM64 Mach-O 64-bit)** — emitted directly by pure `.jud` modules with **0% Rust and no LLVM, MinGW, or Xcode required**.
 
@@ -11,7 +11,7 @@
 3. **46-Handler Stateful MBA VM**: 23 VM operations × 2 polymorphic homophones = 46 shuffled handlers with `xorshift64*` rolling keystream state and Mixed Boolean-Arithmetic (MBA) expressions.
 4. **Decoy Vaults**: Argument-dependent decoy functions are interwoven with real code.
 
-## Building Cross-Platform Executables (`judeccaFIR 1.2.8`)
+## Building Cross-Platform Executables (`judeccaFIR 1.2.9.1`)
 
 | Target | Alias | Output Format |
 |---|---|---|
@@ -104,6 +104,31 @@ Serve origin-pinned `FIRL:` leases to `--fir-shield` WebAssembly apps with Split
   --origin https://app.example.com \
   --ttl 60 \
   --rate-limit 30
+```
+
+## Build Metadata & Symbol Dictionary Options (`v1.2.9–v1.2.9.1`)
+
+### Binary Metadata / License Note (`--embed-note` / `--embed-note-file`, `v1.2.9`)
+Attach a neutral, user-supplied metadata or license note directly to compiled outputs without altering runtime behavior:
+- **Native ELF / PE / Mach-O**: Appended cleanly as a `JNOTE1` trailer.
+- **WebAssembly 1.0 (`--target wasm32`)**: Emitted as a standard W3C custom section named `"judecca.note"`.
+
+```bash
+# Inline note text
+./judeccaFIR build app.jds --fir --embed-note "License: MIT; Build: 2026-01" -o app_noted
+
+# Load note from a file (works for native and --target wasm32)
+./judeccaFIR build examples/web_demo.jjs --target wasm32 --embed-note-file NOTICE.txt --web-out dist_web
+```
+
+### Internal Symbol Dictionary Remapper (`--sym-dict <file>`, `v1.2.9.1`)
+Rewrite declared internal `fn` / `function` identifiers 1:1 to `<dict_word>_<hex4>` using a user-supplied word list file:
+- Operates outside comments and string literals only.
+- Automatically preserves entrypoints (`main`, `fir_entry`, etc.) and standard library prefixes.
+- Produces zero runtime overhead or semantic change.
+
+```bash
+./judeccaFIR build app.jds --fir --sym-dict words.txt -o app_remapped
 ```
 
 ## `v1.2.7–v1.2.8` Security Hardening

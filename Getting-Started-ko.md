@@ -1,6 +1,6 @@
 [日本語](Getting-Started-ja) · [English](Getting-Started) · **한국어**
 
-# 시작하기 (`v1.2.8` — Rust 불필요)
+# 시작하기 (`v1.2.9.1` — Rust 불필요)
 
 ## 사전 요구 사항
 
@@ -10,21 +10,21 @@
 - **선택**:
   - `libSDL2-2.0.so.0` (Linux): 실시간 60 FPS GUI 창 출력용(`examples/galaga.jds`, 미설치 시 헤드리스 PPM 모드로 자동 전환).
 
-## 1. `v1.2.8` 단독 컴파일러 다운로드 (2.2 MB)
+## 1. `v1.2.9.1` 단독 컴파일러 다운로드 (2.2 MB)
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judeccaFIR --version
-# -> judeccaFIR 1.2.8
+# -> judeccaFIR 1.2.9.1
 ```
 
-또는 Linux x86-64 릴리스 아카이브를 직접 내려받을 수 있습니다(`2.2 MB`, `libc.so.6` 단일 의존성, `B1 == B2` 고정점 `0255857a...`):
+또는 Linux x86-64 릴리스 아카이브를 직접 내려받을 수 있습니다(`2.2 MB`, `libc.so.6` 단일 의존성, Rust 문자열 `0`, `B1 == B2` 고정점 `fdc0bb35...`):
 
 ```bash
-curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.2.8/judeccaFIR-v1.2.8-linux-x86_64.tar.gz
-tar -xzf judeccaFIR-v1.2.8-linux-x86_64.tar.gz
+curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.2.9.1/judeccaFIR-v1.2.9.1-linux-x86_64.tar.gz
+tar -xzf judeccaFIR-v1.2.9.1-linux-x86_64.tar.gz
 ```
 
 > **참고:** 초기 Rust 스테이지 0 부트스트랩 시드가 필요하다면 [`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) 브랜치에 그대로 보관되어 있습니다.
@@ -84,18 +84,18 @@ make selfhost
 make test
 ```
 
-## CLI 명령어 레퍼런스 (`judeccaFIR 1.2.8`)
+## CLI 명령어 레퍼런스 (`judeccaFIR 1.2.9.1`)
 
 | 명령어 | 설명 |
 |---|---|
-| `judeccaFIR --version` | 단독 컴파일러 버전 출력 (`judeccaFIR 1.2.8`) |
+| `judeccaFIR --version` | 단독 컴파일러 버전 출력 (`judeccaFIR 1.2.9.1`) |
 | `judeccaFIR init <dir>` | 새 `.jds` 스타터 프로젝트 스캐폴딩 생성 |
 | `judeccaFIR styx <init\|add\|remove\|install\|list\|build\|run\|publish\|search>` | `judecca.toml` / `judecca.lock` 및 기본 레지스트리 `https://jud.a2side.com` 지원 제로 의존성 패키지 매니저 (호환 별칭 `pkg`, 상세: [패키지 매니저](Package-Manager-ko)) |
 | `judeccaFIR lsp` | JSON-RPC 2.0 stdio 기반 Rust 0% 내장 LSP 3.17 서버 (진단 `E1001`–`E1005`, 호버, 정의 이동, 자동 완성, `documentSymbol`, 상세: [도구 및 IDE](Tools-and-IDE-ko)) |
 | `judeccaFIR check <file> [--json]` | 문법 검사 및 IDE용 구조화 JSON 진단 정보 출력 |
 | `judeccaFIR fmt <file> [-w\|--write]` | 표준 `.jds` 포매터 |
 | `judeccaFIR run <file> [--with-stdlib] [--function <name>] [--print-result]` | `.jds` / `.jai` / `.jud` / `.j9` 컴파일 및 실행 |
-| `judeccaFIR build <file> [--with-stdlib] [--function <name>] -o <out>` | 네이티브 ELF64 실행 파일 빌드 (선택적으로 표준 라이브러리 런타임 포함) |
+| `judeccaFIR build <file> [--with-stdlib] [--function <name>] [--embed-note <text>\|--embed-note-file <path>] [--sym-dict <file>] -o <out>` | 네이티브 ELF64 실행 파일 빌드 (선택적으로 표준 라이브러리 런타임, `JNOTE1` 메타데이터 노트, 1:1 내부 심볼 사전 리매핑 적용) |
 | `judeccaFIR build <file> --fir [--fir-on-the-fly] [--target linux-x86_64\|windows-x86_64\|aarch64-linux\|aarch64-macos] [--fir-lease <host:port> --fir-key-hex <64-hex>] -o <out>` | FIR2 Speck128으로 보호된 Linux/Windows x86-64, AArch64 Linux ELF64 또는 Apple Silicon ARM64 Mach-O 바이너리 빌드 (`--fir-on-the-fly`로 네이티브 휘발 소거 활성화) |
 | `judeccaFIR build <file.jds\|file.jjs> --target wasm32 [--fir-shield] [-o <out.wasm> \| --web-out <dir>]` | Zero-LLVM WebAssembly 1.0 `.wasm` 바이너리(약 455 B–955 B) 또는 `app.wasm` + `loader.js` + `index.html` 번들 생성 (`--fir-shield`로 옵트인 Speck128/128 온더플라이 복호화 + 제로 와이프 활성화, 상세: [WebAssembly 1.0 및 `.jjs`](WebAssembly-and-JJS-ko)) |
 | `judeccaFIR transpile <in> <jud\|j9\|ghost> <out>` | 문법 계층 간 무손실 변환 |

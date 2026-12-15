@@ -1,8 +1,8 @@
 [日本語](FFI-OpenGL-and-Vulkan-ja) · [English](FFI-OpenGL-and-Vulkan) · **한국어**
 
-# 동적 FFI, OpenGL GPU 3D 및 네이티브 Vulkan 1.x (`v1.2.8`)
+# 동적 FFI, OpenGL GPU 3D 및 네이티브 Vulkan 1.x (`v1.2.9.1`)
 
-`judeccaFIR 1.2.8`은 순수 `.jds` 프로그램에서 **Rust 스타일 동적 FFI(`ffi_*`)**, **하드웨어 가속 OpenGL 3D(`gl3d_*`)**, 그리고 **네이티브 동적 Vulkan 1.x(`vk_*` & `vk3d_*`)**를 지원합니다. **Rust 0%**, **사용자 C 코드 0줄**, 그리고 그래픽스/윈도잉 라이브러리에 대한 **정적 링크 제로**로 동작합니다.
+`judeccaFIR 1.2.9.1`은 순수 `.jds` 프로그램에서 **Rust 스타일 동적 FFI(`ffi_*`)**, **하드웨어 가속 OpenGL 3D(`gl3d_*`)**, 그리고 **네이티브 동적 Vulkan 1.x(`vk_*` & `vk3d_*`)**를 지원합니다. **Rust 0%**, **사용자 C 코드 0줄**, 그리고 그래픽스/윈도잉 라이브러리에 대한 **정적 링크 제로**로 동작합니다.
 
 ---
 
@@ -36,6 +36,16 @@ ldd ./vulkan_info
 | `ffi_call3` | `ffi_call3(fn_ptr, a0, a1, a2) -> word` | 인자 3개인 C 함수를 호출합니다 |
 | `ffi_call4` | `ffi_call4(fn_ptr, a0, a1, a2, a3) -> word` | 인자 4개인 C 함수를 호출합니다 |
 | `ffi_close` | `ffi_close(handle)` | `dlclose`로 공유 라이브러리 핸들을 닫습니다 |
+| `ffi_call_f64_1` | `ffi_call_f64_1(fn_ptr, a0_bits) -> f64_bits` | (`v1.2.9`) IEEE-754 `f64` 비트 표현으로 인자 1개 `double -> double` C 함수를 호출합니다 |
+| `ffi_call_f64_2` | `ffi_call_f64_2(fn_ptr, a0_bits, a1_bits) -> f64_bits` | (`v1.2.9`) IEEE-754 `f64` 비트 표현으로 인자 2개 `(double, double) -> double` C 함수를 호출합니다 |
+| `ffi_f64_from_milli` | `ffi_f64_from_milli(milli) -> f64_bits` | (`v1.2.9`) 밀리 단위 정수(`x * 1000`)를 IEEE-754 `f64` 비트 표현으로 변환합니다 |
+| `ffi_f64_to_milli` | `ffi_f64_to_milli(f64_bits) -> milli` | (`v1.2.9`) IEEE-754 `f64` 비트 표현을 밀리 단위 정수로 변환합니다 |
+| `ffi_buf_alloc` | `ffi_buf_alloc(size_bytes) -> buf_handle` | (`v1.2.9`) 불투명 경계 검사 C 버퍼 핸들을 할당합니다 (최대 256개 활성 핸들, 실패 시 `0`) |
+| `ffi_buf_free` | `ffi_buf_free(buf_handle)` | (`v1.2.9`) 불투명 C 버퍼 핸들을 해제하고 슬롯을 무효화합니다 |
+| `ffi_buf_ptr` | `ffi_buf_ptr(buf_handle) -> ptr` | (`v1.2.9`) `ffi_call*`에 전달할 원시 C 포인터를 반환합니다 (유효하지 않으면 `0`) |
+| `ffi_buf_write_i64` | `ffi_buf_write_i64(buf_handle, offset, val)` | (`v1.2.9`) C 버퍼의 바이트 오프셋 `offset`에 경계 검사 64비트 정수를 씁니다 |
+| `ffi_buf_read_i64` | `ffi_buf_read_i64(buf_handle, offset) -> val` | (`v1.2.9`) C 버퍼의 바이트 오프셋 `offset`에서 경계 검사 64비트 정수를 읽습니다 |
+| `ffi_buf_write_str` | `ffi_buf_write_str(buf_handle, offset, str)` | (`v1.2.9`) C 버퍼의 바이트 오프셋 `offset`에 경계 검사 NUL 종료 문자열을 씁니다 |
 
 > **핸들 테이블 안전성 (`v1.2.7–v1.2.8`):** `ffi_open`은 원시 `dlopen` 포인터 대신 불투명 1-기반 핸들 테이블 인덱스를 반환합니다. 유효하지 않거나 이미 닫힌 핸들 또는 `0`은 `dlsym` / `dlclose` 호출 전에 거부되어 UAF, 이중 `dlclose`, 의도치 않은 `RTLD_DEFAULT` 심볼 조회를 방지합니다.
 
@@ -163,11 +173,18 @@ fn main() -> word {
 | `vk3d_camera` | `vk3d_camera(x, y, z, yaw10, pitch10)` | 3D 원근 카메라 위치와 시선 각도(`yaw10`/`pitch10`)를 갱신합니다 |
 | `vk3d_cube` | `vk3d_cube(x, y, z, size, top_rgb, side_rgb, bottom_rgb)` | 현재 Vulkan 프레임 배치에 음영 3D 큐브를 추가합니다 |
 | `vk3d_box` | `vk3d_box(x, y, z, w, h, d, top_rgb, side_rgb)` | 현재 Vulkan 프레임 배치에 임의 크기의 3D 박스를 추가합니다 |
+| `vk3d_tri` | `vk3d_tri(...)` | (`v1.2.9`) 현재 Vulkan 프레임 배치에 임의의 3D 삼각형 프리미티브를 추가합니다 |
+| `vk3d_light` | `vk3d_light(dx, dy, dz)` | (`v1.2.9`) 3D 셰이딩용 방향성 람베르트(Lambertian) 광원 벡터를 설정합니다 |
+| `vk3d_load_spirv` | `vk3d_load_spirv(vert_spv, frag_spv) -> 0\|1` | (`v1.2.9`) 내장 셰이더를 커스텀 SPIR-V 바이너리로 교체합니다 (`0x07230203` 매직 및 4바이트 정렬 크기 검증) |
 | `vk3d_hud_rect` | `vk3d_hud_rect(x, y, w, h, rgb)` | Vulkan 3D 장면 위에 2D HUD 사각형을 그립니다 (`v1.2.6`) |
 | `vk3d_hud_num` | `vk3d_hud_num(x, y, value, rgb)` | Vulkan HUD 위에 선명한 2D 비트맵 정수를 렌더링합니다 (`v1.2.6`) |
 | `vk3d_fps` | `vk3d_fps() -> fps` | 활성 Vulkan 3D 창의 평활화된 초당 프레임 수(FPS)를 반환합니다 (`v1.2.6`) |
 | `vk3d_present` | `vk3d_present() -> quit_req` | 커맨드 버퍼를 제출하고 스왑체인 이미지를 표시하며 입력을 폴링합니다 (종료 시 `1`) |
 | `vk3d_key` | `vk3d_key(scancode) -> 0\|1` | 지정한 SDL 스캔코드가 눌려 있으면 `1`을 반환합니다 |
+| `vk3d_key_down` | `vk3d_key_down(ascii) -> 0\|1` | (`v1.2.9`) 지정한 ASCII 키가 현재 눌려 있으면 `1`을 반환합니다 |
+| `vk3d_mouse_x` | `vk3d_mouse_x() -> x` | (`v1.2.9`) Vulkan 창 내부의 현재 마우스 커서 X 좌표를 반환합니다 |
+| `vk3d_mouse_y` | `vk3d_mouse_y() -> y` | (`v1.2.9`) Vulkan 창 내부의 현재 마우스 커서 Y 좌표를 반환합니다 |
+| `vk3d_mouse_btn` | `vk3d_mouse_btn() -> mask` | (`v1.2.9`) 현재 눌린 마우스 버튼 비트마스크를 반환합니다 |
 | `vk3d_close` | `vk3d_close()` | 디바이스 유휴 대기 후 스왑체인/파이프라인/깊이 리소스를 해제하고 창을 닫습니다 |
 
 #### `examples/vulkan_3d_demo.jds`
@@ -219,4 +236,4 @@ fn main() -> word {
 
 - [표준 라이브러리: f64, FS, 소켓, GUI](Stdlib-f64-and-GUI-ko) — 2D 60 FPS GUI(`gui_*`), `f64` 수학 연산, 파일시스템, TCP 소켓
 - [동시성, JSON 및 HTTP/HTTPS (TLS)](Concurrency-JSON-and-HTTP-ko) — 멀티스레딩, 원자적 연산, 채널, JSON, `dlopen(libssl)` HTTPS
-- [시작하기 (Getting Started)](Getting-Started-ko) — `judeccaFIR 1.2.8` 다운로드 및 첫 프로그램 실행
+- [시작하기 (Getting Started)](Getting-Started-ko) — `judeccaFIR 1.2.9.1` 다운로드 및 첫 프로그램 실행

@@ -1,6 +1,6 @@
 [日本語](Getting-Started-ja) · **English** · [한국어](Getting-Started-ko)
 
-# Getting Started (`v1.2.8` — No Rust Required)
+# Getting Started (`v1.2.9.1` — No Rust Required)
 
 ## Prerequisites
 
@@ -10,21 +10,21 @@
 - **Optional**:
   - `libSDL2-2.0.so.0` (Linux) for live 60 FPS GUI windows (`examples/galaga.jds`, falls back automatically to headless PPM mode if absent).
 
-## 1. Download the `v1.2.8` Standalone Compiler (2.2 MB)
+## 1. Download the `v1.2.9.1` Standalone Compiler (2.2 MB)
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judeccaFIR --version
-# -> judeccaFIR 1.2.8
+# -> judeccaFIR 1.2.9.1
 ```
 
-Or download the standalone Linux x86-64 release archive directly (`2.2 MB`, `libc.so.6` only, `B1 == B2` fixed-point `0255857a...`):
+Or download the standalone Linux x86-64 release archive directly (`2.2 MB`, `libc.so.6` only, `0` Rust strings, `B1 == B2` fixed-point `fdc0bb35...`):
 
 ```bash
-curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.2.8/judeccaFIR-v1.2.8-linux-x86_64.tar.gz
-tar -xzf judeccaFIR-v1.2.8-linux-x86_64.tar.gz
+curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.2.9.1/judeccaFIR-v1.2.9.1-linux-x86_64.tar.gz
+tar -xzf judeccaFIR-v1.2.9.1-linux-x86_64.tar.gz
 ```
 
 > **Note:** Need the historical Rust stage-0 bootstrap seed? It is archived intact on the [`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) branch.
@@ -84,18 +84,18 @@ make selfhost
 make test
 ```
 
-## CLI Command Reference (`judeccaFIR 1.2.8`)
+## CLI Command Reference (`judeccaFIR 1.2.9.1`)
 
 | Command | Description |
 |---|---|
-| `judeccaFIR --version` | Print standalone compiler version (`judeccaFIR 1.2.8`) |
+| `judeccaFIR --version` | Print standalone compiler version (`judeccaFIR 1.2.9.1`) |
 | `judeccaFIR init <dir>` | Scaffold a new `.jds` starter project |
 | `judeccaFIR styx <init\|add\|remove\|install\|list\|build\|run\|publish\|search>` | Zero-dependency package manager with `judecca.toml` / `judecca.lock` and default registry `https://jud.a2side.com` (alias `pkg`; see [Package Manager](Package-Manager)) |
 | `judeccaFIR lsp` | Built-in zero-Rust LSP 3.17 server over JSON-RPC 2.0 stdio (diagnostics `E1001`–`E1005`, hover, definition, completion, `documentSymbol`; see [Tools & IDE](Tools-and-IDE)) |
 | `judeccaFIR check <file> [--json]` | Validate syntax & emit structured JSON diagnostics for IDEs |
 | `judeccaFIR fmt <file> [-w\|--write]` | Canonical `.jds` formatter |
 | `judeccaFIR run <file> [--with-stdlib] [--function <name>] [--print-result]` | Compile & execute `.jds`/`.jai`/`.jud`/`.j9` |
-| `judeccaFIR build <file> [--with-stdlib] [--function <name>] -o <out>` | Build native ELF64 executable (with optional stdlib runtime) |
+| `judeccaFIR build <file> [--with-stdlib] [--function <name>] [--embed-note <text>\|--embed-note-file <path>] [--sym-dict <file>] -o <out>` | Build native ELF64 executable (with optional stdlib runtime, `JNOTE1` metadata note, and 1:1 internal symbol dictionary remapping) |
 | `judeccaFIR build <file> --fir [--fir-on-the-fly] [--target linux-x86_64\|windows-x86_64\|aarch64-linux\|aarch64-macos] [--fir-lease <host:port> --fir-key-hex <64-hex>] -o <out>` | Build FIR2 Speck128-protected Linux/Windows x86-64, AArch64 Linux ELF64, or Apple Silicon ARM64 Mach-O binary (`--fir-on-the-fly` enables native volatile wipe) |
 | `judeccaFIR build <file.jds\|file.jjs> --target wasm32 [--fir-shield] [-o <out.wasm> \| --web-out <dir>]` | Emit a Zero-LLVM WebAssembly 1.0 `.wasm` binary (~455 B–955 B) or full `app.wasm` + `loader.js` + `index.html` bundle (`--fir-shield` adds opt-in Speck128/128 on-the-fly decrypt + zero-wipe; see [WebAssembly 1.0 & `.jjs`](WebAssembly-and-JJS)) |
 | `judeccaFIR transpile <in> <jud\|j9\|ghost> <out>` | Losslessly convert between syntax tiers |

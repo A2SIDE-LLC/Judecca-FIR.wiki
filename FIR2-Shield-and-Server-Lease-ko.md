@@ -1,6 +1,6 @@
 [日本語](FIR2-Shield-and-Server-Lease-ja) · [English](FIR2-Shield-and-Server-Lease) · **한국어**
 
-# FIR2 Shield 및 서버 리스 (`FIRL:` — `v1.2.8`)
+# FIR2 Shield 및 서버 리스 (`FIRL:` — `v1.2.9.1`)
 
 `--fir`는 JUDECCA 프로그램을 **Linux x86-64 (ELF64)**, **Windows x86-64 (PE32+ `.exe`)**, **AArch64 Linux (정적 ELF64)**, 그리고 **Apple Silicon macOS (ARM64 Mach-O 64-bit)**용 보호된 단독 네이티브 실행 파일로 컴파일합니다. 순수 `.jud` 모듈에서 직접 생성되며 **Rust 0%, LLVM·MinGW·Xcode가 전혀 필요하지 않습니다**.
 
@@ -11,7 +11,7 @@
 3. **46-핸들러 상태 기반 MBA VM**: 23개 VM 연산 × 2개 다형성 호모폰 = 46개의 셔플된 핸들러와 `xorshift64*` 롤링 키스트림 상태 및 혼합 부울-산술(MBA) 수식을 갖추고 있습니다.
 4. **디코이 볼트**: 인자 의존형 디코이 함수가 실제 코드와 교차 배치됩니다.
 
-## 크로스 플랫폼 실행 파일 빌드 (`judeccaFIR 1.2.8`)
+## 크로스 플랫폼 실행 파일 빌드 (`judeccaFIR 1.2.9.1`)
 
 | 타깃 | 별칭 | 출력 형식 |
 |---|---|---|
@@ -104,6 +104,31 @@ KEY="$(printf '%02x' $(seq 1 32))"
   --origin https://app.example.com \
   --ttl 60 \
   --rate-limit 30
+```
+
+## 빌드 메타데이터 및 심볼 사전 옵션 (`v1.2.9–v1.2.9.1`)
+
+### 바이너리 메타데이터 / 라이선스 노트 (`--embed-note` / `--embed-note-file`, `v1.2.9`)
+런타임 동작에 영향을 주지 않고 사용자 지정 메타데이터 또는 라이선스 문구를 컴파일된 출력물에 깔끔하게 첨부합니다.
+- **네이티브 ELF / PE / Mach-O**: 파일 끝에 `JNOTE1` 트레일러로 추가됩니다.
+- **WebAssembly 1.0 (`--target wasm32`)**: 표준 W3C 커스텀 섹션 `"judecca.note"`로 출력됩니다.
+
+```bash
+# 인라인 텍스트 지정
+./judeccaFIR build app.jds --fir --embed-note "License: MIT; Build: 2026-01" -o app_noted
+
+# 파일에서 읽기 (네이티브 및 --target wasm32 모두 지원)
+./judeccaFIR build examples/web_demo.jjs --target wasm32 --embed-note-file NOTICE.txt --web-out dist_web
+```
+
+### 내부 심볼 사전 리매퍼 (`--sym-dict <file>`, `v1.2.9.1`)
+사용자가 제공한 단어 목록 파일을 이용해 선언된 내부 `fn` / `function` 이름을 `<dict_word>_<hex4>` 형식으로 1:1 치환합니다.
+- 주석과 문자열 리터럴 바깥의 식별자만 안전하게 변환합니다.
+- 진입점(`main`, `fir_entry` 등)과 표준 라이브러리 접두사는 자동으로 보존됩니다.
+- 런타임 성능 저하나 동작 변화가 전혀 없습니다.
+
+```bash
+./judeccaFIR build app.jds --fir --sym-dict words.txt -o app_remapped
 ```
 
 ## `v1.2.7–v1.2.8` 보안 강화 내역

@@ -1,8 +1,8 @@
 [日本語](WebAssembly-and-JJS-ja) · **English** · [한국어](WebAssembly-and-JJS-ko)
 
-# WebAssembly 1.0 (`--target wasm32`) & `.jjs` Web Frontend (`v1.2.8`)
+# WebAssembly 1.0 (`--target wasm32`) & `.jjs` Web Frontend (`v1.2.9.1`)
 
-`judeccaFIR 1.2.8` provides **WebAssembly 1.0 (`.wasm`)** as the **5th native compilation target** alongside Linux x86-64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, and Apple Silicon ARM64 Mach-O — plus a JavaScript-friendly **`.jjs`** web frontend, one-command **`--web-out <dir>`** browser bundler, and hardened **`--fir-shield` + `firl-web-serve`** protection.
+`judeccaFIR 1.2.9.1` provides **WebAssembly 1.0 (`.wasm`)** as the **5th native compilation target** alongside Linux x86-64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, and Apple Silicon ARM64 Mach-O — plus a JavaScript-friendly **`.jjs`** web frontend, one-command **`--web-out <dir>`** browser bundler, and hardened **`--fir-shield` + `firl-web-serve`** protection.
 
 ---
 
@@ -29,7 +29,7 @@ Judecca FIR emits standard **WebAssembly 1.0** binary modules directly from its 
 
 ## 2. `.jjs` JS-Friendly Web Syntax
 
-Alongside `.jds`, `judeccaFIR 1.2.8` accepts **`.jjs`** files written in clean, JavaScript-familiar syntax that compiles straight into WebAssembly 1.0:
+Alongside `.jds`, `judeccaFIR 1.2.9.1` accepts **`.jjs`** files written in clean, JavaScript-familiar syntax that compiles straight into WebAssembly 1.0:
 
 - **Declarations & Functions**: `function name(a, b) { ... }`, `let x = ...;`, `const C = ...;`
 - **Control Flow**: `if (...) { ... } else { ... }`, `while (...) { ... }`, `for (let i = 0; i < n; i = i + 1) { ... }`
@@ -42,8 +42,21 @@ Alongside `.jds`, `judeccaFIR 1.2.8` accepts **`.jjs`** files written in clean, 
 | `web_rect` | `web_rect(x, y, w, h, rgb)` | Draws a filled rectangle at `(x, y)` with size `(w, h)` and 24-bit RGB color |
 | `web_log` | `web_log(value)` | Logs a 64-bit integer value to the browser / host console |
 | `web_domain_hash` | `web_domain_hash() -> u64` | Returns the 64-bit FNV-1a hash of the active browser hostname |
+| `web_arr_set` | `web_arr_set(idx, val)` | (`v1.2.9`) Writes a 64-bit value into the 4096-slot bounds-checked array in WASM linear memory (`4096..36856`) |
+| `web_arr_get` | `web_arr_get(idx) -> u64` | (`v1.2.9`) Reads a 64-bit value from the 4096-slot bounds-checked array in WASM linear memory (`4096..36856`) |
+| `web_slot_add` | `web_slot_add(slot, delta) -> u64` | (`v1.2.9`) Performs read-modify-write addition (`slot += delta`) on a state slot |
 | `fir_decoy_guard` | `fir_decoy_guard(expected_hash) -> u64` | Returns `1` if the active domain hash matches `expected_hash`, or `0` silently otherwise |
 | `fir_forge_id` | `fir_forge_id() -> u64` | Returns the 64-bit Personal Forge (`FIRF1`) identifier baked into this `.wasm` build |
+
+### Automatic Host Input Slots, WebGL2 & Custom Section (`v1.2.9`)
+
+- **Automatic mouse & keyboard host input bindings**: `loader.js` automatically mirrors browser pointer and keyboard state into fixed state slots readable from `.jjs`/WASM:
+  - `slot 2` = `mouse_x`
+  - `slot 3` = `mouse_y`
+  - `slot 12` = `last_key_code`
+  - `slot 13` = `mouse_down`
+- **Opt-in WebGL2 rendering**: Set `window.FIR_WEBGL2 = true` before loading `loader.js` to use the WebGL2 rendering path instead of the default Canvas 2D context.
+- **W3C WASM Custom Section (`"judecca.note"`)**: Pass `--embed-note <text>` or `--embed-note-file <path>` when building `--target wasm32` to attach a standard W3C WebAssembly custom section named `"judecca.note"` for neutral build metadata or license text without affecting execution.
 
 ---
 
@@ -262,7 +275,7 @@ python3 -m http.server -d dist_web 8080
 
 ## Related Pages
 
-- [Getting Started](Getting-Started) — Download `judeccaFIR 1.2.8` and run your first program
+- [Getting Started](Getting-Started) — Download `judeccaFIR 1.2.9.1` and run your first program
 - [Personal Forge (FIRF1)](Personal-Forge) — Per-builder 256-bit identity and silent decoy protection
 - [FIR2 Shield & Server Lease](FIR2-Shield-and-Server-Lease) — Native executable protection across Linux, Windows, and ARM64
 - [Tools, IDE & Self-Hosting](Tools-and-IDE) — VS Code extension, `check --json`, `fmt`, and 0%-Rust self-rebuild

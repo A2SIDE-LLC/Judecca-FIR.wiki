@@ -1,8 +1,8 @@
 [日本語](FFI-OpenGL-and-Vulkan-ja) · **English** · [한국어](FFI-OpenGL-and-Vulkan-ko)
 
-# Dynamic FFI, OpenGL GPU 3D & Native Vulkan 1.x (`v1.2.8`)
+# Dynamic FFI, OpenGL GPU 3D & Native Vulkan 1.x (`v1.2.9.1`)
 
-`judeccaFIR 1.2.8` brings **Rust-style dynamic FFI (`ffi_*`)**, **hardware-accelerated OpenGL 3D (`gl3d_*`)**, and **native dynamic Vulkan 1.x (`vk_*` & `vk3d_*`)** to pure `.jds` programs — with **0% Rust**, **0 lines of user C**, and **zero static linkage** to graphics or windowing libraries.
+`judeccaFIR 1.2.9.1` brings **Rust-style dynamic FFI (`ffi_*`)**, **hardware-accelerated OpenGL 3D (`gl3d_*`)**, and **native dynamic Vulkan 1.x (`vk_*` & `vk3d_*`)** to pure `.jds` programs — with **0% Rust**, **0 lines of user C**, and **zero static linkage** to graphics or windowing libraries.
 
 ---
 
@@ -36,6 +36,16 @@ Call arbitrary C ABI functions from any shared library at runtime without header
 | `ffi_call3` | `ffi_call3(fn_ptr, a0, a1, a2) -> word` | Invokes a 3-argument C function |
 | `ffi_call4` | `ffi_call4(fn_ptr, a0, a1, a2, a3) -> word` | Invokes a 4-argument C function |
 | `ffi_close` | `ffi_close(handle)` | Closes the shared library handle via `dlclose` |
+| `ffi_call_f64_1` | `ffi_call_f64_1(fn_ptr, a0_bits) -> f64_bits` | (`v1.2.9`) Invokes a 1-argument `double -> double` C function using IEEE-754 `f64` bit patterns |
+| `ffi_call_f64_2` | `ffi_call_f64_2(fn_ptr, a0_bits, a1_bits) -> f64_bits` | (`v1.2.9`) Invokes a 2-argument `(double, double) -> double` C function using IEEE-754 `f64` bit patterns |
+| `ffi_f64_from_milli` | `ffi_f64_from_milli(milli) -> f64_bits` | (`v1.2.9`) Converts a milli-scaled integer (`x * 1000`) into an IEEE-754 `f64` bit pattern |
+| `ffi_f64_to_milli` | `ffi_f64_to_milli(f64_bits) -> milli` | (`v1.2.9`) Converts an IEEE-754 `f64` bit pattern back into a milli-scaled integer |
+| `ffi_buf_alloc` | `ffi_buf_alloc(size_bytes) -> buf_handle` | (`v1.2.9`) Allocates a zeroed, bounds-checked C buffer in the opaque handle table (max 256 live handles; `0` on failure) |
+| `ffi_buf_free` | `ffi_buf_free(buf_handle)` | (`v1.2.9`) Frees an opaque C buffer handle and invalidates the slot |
+| `ffi_buf_ptr` | `ffi_buf_ptr(buf_handle) -> ptr` | (`v1.2.9`) Returns the raw C pointer of a live buffer handle for passing to `ffi_call*` (`0` if invalid) |
+| `ffi_buf_write_i64` | `ffi_buf_write_i64(buf_handle, offset, val)` | (`v1.2.9`) Bounds-checked 64-bit integer write at byte `offset` in a C buffer |
+| `ffi_buf_read_i64` | `ffi_buf_read_i64(buf_handle, offset) -> val` | (`v1.2.9`) Bounds-checked 64-bit integer read at byte `offset` from a C buffer |
+| `ffi_buf_write_str` | `ffi_buf_write_str(buf_handle, offset, str)` | (`v1.2.9`) Bounds-checked NUL-terminated string write at byte `offset` in a C buffer |
 
 > **Handle Table Safety (`v1.2.7–v1.2.8`):** `ffi_open` returns opaque 1-based handle table indices rather than raw `dlopen` pointers. Invalid, closed, or zero handles are rejected before reaching `dlsym` / `dlclose`, preventing use-after-free, double-`dlclose`, and unintended `RTLD_DEFAULT` symbol resolution.
 
@@ -163,11 +173,18 @@ The `vk3d_*` runtime builds a complete Vulkan 1.x graphics pipeline on top of `d
 | `vk3d_camera` | `vk3d_camera(x, y, z, yaw10, pitch10)` | Updates the 3D perspective camera transform (position + `yaw10`/`pitch10`) |
 | `vk3d_cube` | `vk3d_cube(x, y, z, size, top_rgb, side_rgb, bottom_rgb)` | Appends a shaded 3D cube to the current Vulkan frame batch |
 | `vk3d_box` | `vk3d_box(x, y, z, w, h, d, top_rgb, side_rgb)` | Appends an arbitrary 3D box to the current Vulkan frame batch |
+| `vk3d_tri` | `vk3d_tri(...)` | (`v1.2.9`) Appends an arbitrary 3D triangle primitive to the current Vulkan frame batch |
+| `vk3d_light` | `vk3d_light(dx, dy, dz)` | (`v1.2.9`) Sets the directional Lambertian light vector for 3D shading |
+| `vk3d_load_spirv` | `vk3d_load_spirv(vert_spv, frag_spv) -> 0\|1` | (`v1.2.9`) Overrides the built-in shaders with custom SPIR-V binaries (validates `0x07230203` magic and 4-byte aligned size) |
 | `vk3d_hud_rect` | `vk3d_hud_rect(x, y, w, h, rgb)` | Draws a 2D HUD rectangle over the Vulkan 3D scene (`v1.2.6`) |
 | `vk3d_hud_num` | `vk3d_hud_num(x, y, value, rgb)` | Renders a crisp 2D bitmap integer on the Vulkan HUD (`v1.2.6`) |
 | `vk3d_fps` | `vk3d_fps() -> fps` | Returns the smoothed frames-per-second counter for the active Vulkan 3D window (`v1.2.6`) |
 | `vk3d_present` | `vk3d_present() -> quit_req` | Submits the command buffer, presents the swapchain image, and polls input (`1` on quit) |
 | `vk3d_key` | `vk3d_key(scancode) -> 0\|1` | Returns `1` if the given SDL scancode is currently pressed |
+| `vk3d_key_down` | `vk3d_key_down(ascii) -> 0\|1` | (`v1.2.9`) Returns `1` if the given ASCII key is currently held down |
+| `vk3d_mouse_x` | `vk3d_mouse_x() -> x` | (`v1.2.9`) Returns the current mouse cursor X coordinate in the Vulkan window |
+| `vk3d_mouse_y` | `vk3d_mouse_y() -> y` | (`v1.2.9`) Returns the current mouse cursor Y coordinate in the Vulkan window |
+| `vk3d_mouse_btn` | `vk3d_mouse_btn() -> mask` | (`v1.2.9`) Returns the active mouse button bitmask |
 | `vk3d_close` | `vk3d_close()` | Waits for device idle, destroys swapchain/pipeline/depth resources, and closes the window |
 
 #### `examples/vulkan_3d_demo.jds`
@@ -219,4 +236,4 @@ fn main() -> word {
 
 - [Stdlib: f64, FS, Sockets & GUI](Stdlib-f64-and-GUI) — 2D 60 FPS GUI (`gui_*`), `f64` math, filesystem, and TCP sockets
 - [Concurrency, JSON & HTTP/HTTPS (TLS)](Concurrency-JSON-and-HTTP) — Multithreading, atomics, channels, JSON, and `dlopen(libssl)` HTTPS
-- [Getting Started](Getting-Started) — Download `judeccaFIR 1.2.8` and run your first program
+- [Getting Started](Getting-Started) — Download `judeccaFIR 1.2.9.1` and run your first program

@@ -1,8 +1,8 @@
 **日本語** · [English](FFI-OpenGL-and-Vulkan) · [한국어](FFI-OpenGL-and-Vulkan-ko)
 
-# 動的 FFI・OpenGL GPU 3D・ネイティブ Vulkan 1.x（`v1.2.8`）
+# 動的 FFI・OpenGL GPU 3D・ネイティブ Vulkan 1.x（`v1.2.9.1`）
 
-`judeccaFIR 1.2.8` では、純粋な `.jds` プログラムから **Rust 風の動的 FFI（`ffi_*`）**、**ハードウェアアクセラレーション対応 OpenGL 3D（`gl3d_*`）**、および **ネイティブ動的 Vulkan 1.x（`vk_*` & `vk3d_*`）** を利用できます。**Rust 0%**、**ユーザー側 C コード 0 行**、そしてグラフィックス／ウィンドウライブラリへの **静的リンクゼロ** で動作します。
+`judeccaFIR 1.2.9.1` では、純粋な `.jds` プログラムから **Rust 風の動的 FFI（`ffi_*`）**、**ハードウェアアクセラレーション対応 OpenGL 3D（`gl3d_*`）**、および **ネイティブ動的 Vulkan 1.x（`vk_*` & `vk3d_*`）** を利用できます。**Rust 0%**、**ユーザー側 C コード 0 行**、そしてグラフィックス／ウィンドウライブラリへの **静的リンクゼロ** で動作します。
 
 ---
 
@@ -36,6 +36,16 @@ ldd ./vulkan_info
 | `ffi_call3` | `ffi_call3(fn_ptr, a0, a1, a2) -> word` | 引数 3 個の C 関数を呼び出す |
 | `ffi_call4` | `ffi_call4(fn_ptr, a0, a1, a2, a3) -> word` | 引数 4 個の C 関数を呼び出す |
 | `ffi_close` | `ffi_close(handle)` | `dlclose` で共有ライブラリハンドルを閉じる |
+| `ffi_call_f64_1` | `ffi_call_f64_1(fn_ptr, a0_bits) -> f64_bits` | （`v1.2.9`）IEEE-754 `f64` ビット表現で 1 引数 `double -> double` の C 関数を呼び出す |
+| `ffi_call_f64_2` | `ffi_call_f64_2(fn_ptr, a0_bits, a1_bits) -> f64_bits` | （`v1.2.9`）IEEE-754 `f64` ビット表現で 2 引数 `(double, double) -> double` の C 関数を呼び出す |
+| `ffi_f64_from_milli` | `ffi_f64_from_milli(milli) -> f64_bits` | （`v1.2.9`）ミリ単位の整数（`x * 1000`）を IEEE-754 `f64` ビット表現へ変換 |
+| `ffi_f64_to_milli` | `ffi_f64_to_milli(f64_bits) -> milli` | （`v1.2.9`）IEEE-754 `f64` ビット表現をミリ単位の整数へ変換 |
+| `ffi_buf_alloc` | `ffi_buf_alloc(size_bytes) -> buf_handle` | （`v1.2.9`）不透明な境界チェック付き C バッファハンドルを確保（最大 256 同時ハンドル、失敗時 `0`） |
+| `ffi_buf_free` | `ffi_buf_free(buf_handle)` | （`v1.2.9`）不透明 C バッファハンドルを解放しスロットを無効化 |
+| `ffi_buf_ptr` | `ffi_buf_ptr(buf_handle) -> ptr` | （`v1.2.9`）`ffi_call*` へ渡すための生 C ポインタを取得（無効時は `0`） |
+| `ffi_buf_write_i64` | `ffi_buf_write_i64(buf_handle, offset, val)` | （`v1.2.9`）C バッファのバイト位置 `offset` へ境界チェック付き 64 ビット整数を書き込み |
+| `ffi_buf_read_i64` | `ffi_buf_read_i64(buf_handle, offset) -> val` | （`v1.2.9`）C バッファのバイト位置 `offset` から境界チェック付き 64 ビット整数を読み出し |
+| `ffi_buf_write_str` | `ffi_buf_write_str(buf_handle, offset, str)` | （`v1.2.9`）C バッファのバイト位置 `offset` へ境界チェック付き NUL 終端文字列を書き込み |
 
 > **ハンドルテーブルによる安全性（`v1.2.7–v1.2.8`）:** `ffi_open` は生の `dlopen` ポインタではなく、不透明な 1 始まりのハンドルテーブルインデックスを返します。無効・クローズ済み・`0` のハンドルは `dlsym` / `dlclose` 前に拒否されるため、UAF・二重 `dlclose`・意図しない `RTLD_DEFAULT` 解決を防止します。
 
@@ -163,11 +173,18 @@ fn main() -> word {
 | `vk3d_camera` | `vk3d_camera(x, y, z, yaw10, pitch10)` | 3D 透視投影カメラの位置と向き（`yaw10` / `pitch10`）を更新 |
 | `vk3d_cube` | `vk3d_cube(x, y, z, size, top_rgb, side_rgb, bottom_rgb)` | 現在の Vulkan フレームバッチに陰影付き 3D キューブを追加 |
 | `vk3d_box` | `vk3d_box(x, y, z, w, h, d, top_rgb, side_rgb)` | 現在の Vulkan フレームバッチに任意サイズの 3D ボックスを追加 |
+| `vk3d_tri` | `vk3d_tri(...)` | （`v1.2.9`）現在の Vulkan フレームバッチに任意の 3D 三角形プリミティブを追加 |
+| `vk3d_light` | `vk3d_light(dx, dy, dz)` | （`v1.2.9`）3D シェーディング用の平行ランバート光源方向ベクトルを設定 |
+| `vk3d_load_spirv` | `vk3d_load_spirv(vert_spv, frag_spv) -> 0\|1` | （`v1.2.9`）組み込みシェーダをカスタム SPIR-V バイナリで上書き（`0x07230203` マジックと 4 バイト境界サイズを検証） |
 | `vk3d_hud_rect` | `vk3d_hud_rect(x, y, w, h, rgb)` | Vulkan 3D シーン上に 2D HUD 矩形を描画（`v1.2.6`） |
 | `vk3d_hud_num` | `vk3d_hud_num(x, y, value, rgb)` | Vulkan HUD 上に 2D ビットマップ整数を描画（`v1.2.6`） |
 | `vk3d_fps` | `vk3d_fps() -> fps` | アクティブな Vulkan 3D ウィンドウの平滑化 FPS カウンタを返す（`v1.2.6`） |
 | `vk3d_present` | `vk3d_present() -> quit_req` | コマンドバッファを送信しスワップチェーンを表示、入力をポーリング（終了要求時は `1`） |
 | `vk3d_key` | `vk3d_key(scancode) -> 0\|1` | 指定の SDL スキャンコードが押されていれば `1` を返す |
+| `vk3d_key_down` | `vk3d_key_down(ascii) -> 0\|1` | （`v1.2.9`）指定の ASCII キーが押下中なら `1` を返す |
+| `vk3d_mouse_x` | `vk3d_mouse_x() -> x` | （`v1.2.9`）Vulkan ウィンドウ内の現在のマウス X 座標を返す |
+| `vk3d_mouse_y` | `vk3d_mouse_y() -> y` | （`v1.2.9`）Vulkan ウィンドウ内の現在のマウス Y 座標を返す |
+| `vk3d_mouse_btn` | `vk3d_mouse_btn() -> mask` | （`v1.2.9`）押下中のマウスボタンのビットマスクを返す |
 | `vk3d_close` | `vk3d_close()` | デバイス待機後にスワップチェーン・パイプライン・深度リソースを破棄して終了 |
 
 #### `examples/vulkan_3d_demo.jds`
@@ -219,4 +236,4 @@ fn main() -> word {
 
 - [標準ライブラリ：f64・FS・ソケット・GUI](Stdlib-f64-and-GUI-ja) — 2D 60 FPS GUI（`gui_*`）、`f64` 数値計算、ファイル操作、TCP ソケット
 - [並行処理・JSON・HTTP/HTTPS (TLS)](Concurrency-JSON-and-HTTP-ja) — マルチスレッド、アトミック、チャネル、JSON、`dlopen(libssl)` HTTPS
-- [はじめに (Getting Started)](Getting-Started-ja) — `judeccaFIR 1.2.8` のダウンロードと最初のプログラム実行
+- [はじめに (Getting Started)](Getting-Started-ja) — `judeccaFIR 1.2.9.1` のダウンロードと最初のプログラム実行

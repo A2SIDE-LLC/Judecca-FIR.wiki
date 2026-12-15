@@ -1,6 +1,6 @@
 [日本語](Tools-and-IDE-ja) · **English** · [한국어](Tools-and-IDE-ko)
 
-# Tools, IDE & Self-Hosting (`v1.2.8`)
+# Tools, IDE & Self-Hosting (`v1.2.9.1`)
 
 ## Built-in Zero-Rust LSP 3.17 Server (`judeccaFIR lsp`)
 
@@ -49,20 +49,20 @@ python3 tools/fir-studio/studio.py
 
 ## 100% Rust-Free Self-Hosting (`compiler-self/`)
 
-As of `v1.2.8`, the `main` branch contains **0 Rust files**. The entire compiler is written in **20 pure `.jud` modules (860 compiled functions, 5 targets: Linux x86_64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, Apple Silicon ARM64 Mach-O, and WebAssembly 1.0 `.wasm`)** that rebuild themselves into a byte-identical standalone binary (`2.2 MB`, `libc.so.6` only):
+As of `v1.2.9.1`, the `main` branch contains **0 Rust files**. The entire compiler is written in **20 pure `.jud` modules (860 compiled functions, 5 targets: Linux x86_64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, Apple Silicon ARM64 Mach-O, and WebAssembly 1.0 `.wasm`)** that rebuild themselves into a byte-identical standalone binary (`2.2 MB`, `libc.so.6` only):
 
-| Forensic Check | Verified Result (`v1.2.8`) |
+| Forensic Check | Verified Result (`v1.2.9.1`) |
 |---|---|
 | `ldd judeccaFIR` | `libc.so.6` only |
 | `nm -C` Rust symbols | **0** (`860` pure `judecca_fn_*` functions) |
 | `strings` Rust artifacts | **0** |
-| Self-rebuild fixed point (`B1 == B2`) | `sha256(B1) == sha256(B2)` (`0255857a...`, bit-identical) |
+| Self-rebuild fixed point (`B1 == B2`) | `sha256(B1) == sha256(B2)` (`fdc0bb35...`, bit-identical) |
 | `rustc`/`cargo` trap test (`exit 99`) | **0 invocations** |
 
 ### Rebuilding the Compiler & Running the 8-Test Suite (Zero Rust)
 
 ```bash
-make download-seed   # fetches v1.2.8 judeccaFIR (2.2 MB)
+make download-seed   # fetches v1.2.9.1 judeccaFIR (2.2 MB)
 make selfhost        # rebuilds ./judeccaFIR from compiler-self/*.jud
 make test            # runs tests/run_tests.sh (all 8 E2E tests in ~12s)
 ```

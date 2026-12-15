@@ -1,8 +1,8 @@
 **日本語** · [English](WebAssembly-and-JJS) · [한국어](WebAssembly-and-JJS-ko)
 
-# WebAssembly 1.0（`--target wasm32`）＆ `.jjs` Web フロントエンド（`v1.2.8`）
+# WebAssembly 1.0（`--target wasm32`）＆ `.jjs` Web フロントエンド（`v1.2.9.1`）
 
-`judeccaFIR 1.2.8` では、Linux x86-64 ELF64・Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O に続く **第 5 のネイティブターゲット** として **WebAssembly 1.0（`.wasm`）** をサポートし、JavaScript ライクな **`.jjs`** Web フロントエンド、ワンコマンドの **`--web-out <dir>`** バンドラ、さらに強化された **`--fir-shield` ＋ `firl-web-serve`** 保護を備えています。
+`judeccaFIR 1.2.9.1` では、Linux x86-64 ELF64・Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O に続く **第 5 のネイティブターゲット** として **WebAssembly 1.0（`.wasm`）** をサポートし、JavaScript ライクな **`.jjs`** Web フロントエンド、ワンコマンドの **`--web-out <dir>`** バンドラ、さらに強化された **`--fir-shield` ＋ `firl-web-serve`** 保護を備えています。
 
 ---
 
@@ -29,7 +29,7 @@ Judecca FIR は純粋な `.jud` コンパイラバックエンドから標準の
 
 ## 2. `.jjs` JS フレンドリー Web 構文
 
-`.jds` に加え、`judeccaFIR 1.2.8` は馴染みのある JavaScript 風の **`.jjs`** 構文をサポートし、そのまま WebAssembly 1.0 へコンパイルします。
+`.jds` に加え、`judeccaFIR 1.2.9.1` は馴染みのある JavaScript 風の **`.jjs`** 構文をサポートし、そのまま WebAssembly 1.0 へコンパイルします。
 
 - **宣言・関数**：`function name(a, b) { ... }`、`let x = ...;`、`const C = ...;`
 - **制御構文**：`if (...) { ... } else { ... }`、`while (...) { ... }`、`for (let i = 0; i < n; i = i + 1) { ... }`
@@ -42,8 +42,21 @@ Judecca FIR は純粋な `.jud` コンパイラバックエンドから標準の
 | `web_rect` | `web_rect(x, y, w, h, rgb)` | 位置 `(x, y)`・サイズ `(w, h)`・24 ビット RGB カラーで塗りつぶし矩形を描画 |
 | `web_log` | `web_log(value)` | 64 ビット整数値をブラウザ／ホストコンソールへ出力 |
 | `web_domain_hash` | `web_domain_hash() -> u64` | 現在のブラウザホスト名の 64 ビット FNV-1a ハッシュ値を取得 |
+| `web_arr_set` | `web_arr_set(idx, val)` | （`v1.2.9`）WASM 線形メモリ（`4096..36856`）上の 4096 スロット境界チェック付き 64 ビット配列へ書き込み |
+| `web_arr_get` | `web_arr_get(idx) -> u64` | （`v1.2.9`）WASM 線形メモリ（`4096..36856`）上の 4096 スロット境界チェック付き 64 ビット配列から読み出し |
+| `web_slot_add` | `web_slot_add(slot, delta) -> u64` | （`v1.2.9`）状態スロットに対する Read-Modify-Write 加算（`slot += delta`）を実行 |
 | `fir_decoy_guard` | `fir_decoy_guard(expected_hash) -> u64` | 現在のドメインハッシュが `expected_hash` と一致すれば `1`、不一致ならエラーを出さず静かに `0` を返す |
 | `fir_forge_id` | `fir_forge_id() -> u64` | この `.wasm` ビルドに埋め込まれた 64 ビット Personal Forge（`FIRF1`）識別子を返す |
+
+### 自動ホスト入力スロット・WebGL2・カスタムセクション（`v1.2.9`）
+
+- **マウス／キーボード入力の自動バインド**：`loader.js` はブラウザのポインタ・キーボード状態を固定の状態スロットへ自動反映し、`.jjs`/WASM からそのまま参照できます。
+  - `slot 2` = `mouse_x`
+  - `slot 3` = `mouse_y`
+  - `slot 12` = `last_key_code`
+  - `slot 13` = `mouse_down`
+- **オプトイン WebGL2 レンダリング**：`loader.js` の読み込み前に `window.FIR_WEBGL2 = true` を設定すると、既定の Canvas 2D に代えて WebGL2 レンダリングパスを使用できます。
+- **W3C WASM カスタムセクション（`"judecca.note"`）**：`--target wasm32` ビルド時に `--embed-note <text>` または `--embed-note-file <path>` を指定すると、実行に影響を与えない標準 W3C WebAssembly カスタムセクション `"judecca.note"` としてメタデータやライセンス注記を埋め込めます。
 
 ---
 
@@ -262,7 +275,7 @@ python3 -m http.server -d dist_web 8080
 
 ## 関連ページ
 
-- [はじめに (Getting Started)](Getting-Started-ja) — `judeccaFIR 1.2.8` のダウンロードと最初のプログラム実行
+- [はじめに (Getting Started)](Getting-Started-ja) — `judeccaFIR 1.2.9.1` のダウンロードと最初のプログラム実行
 - [Personal Forge (FIRF1)](Personal-Forge-ja) — ビルダー固有 256 ビット識別子とサイレントデコイ保護
 - [FIR2 Shield & サーバーリース](FIR2-Shield-and-Server-Lease-ja) — Linux・Windows・ARM64 向けネイティブ実行ファイル保護
 - [ツール・IDE・セルフホスティング](Tools-and-IDE-ja) — VS Code 拡張機能、`check --json`、`fmt`、Rust 0% セルフ再ビルド
