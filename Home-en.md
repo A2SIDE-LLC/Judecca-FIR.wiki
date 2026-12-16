@@ -8,9 +8,9 @@
   </picture>
 </p>
 
-# Welcome to the Judecca FIR Wiki (`v1.3.1`)
+# Welcome to the Judecca FIR Wiki (`v1.3.2`)
 
-**Judecca FIR** is an MIT-licensed, **0%-Rust self-hosting systems programming language** (`2.2 MB` standalone binary, 20 `.jud` modules / `860` functions, `B1 == B2` fixed-point `31398123...`, `libc.so.6` only, **no LLVM**) built around five interchangeable surface syntaxes, per-builder cryptographic personalization (**Personal Forge**), lightweight executable protection (**FIR2 Shield + `FIRL:` 2-of-2 Server Lease + `v1.3.0` Opt-In Protection Suite** across **5 native targets**: Linux/Windows x86-64, **ARM64 Linux/macOS**, and **WebAssembly 1.0 (`WASM` / `.jjs`)**), a built-in **Package Manager (`styx`, alias `pkg`)**, and a native stdlib supporting **Rust-style dynamic FFI (`ffi_*` & `bindgen`), OpenGL GPU 3D (`gl3d_*`), native dynamic Vulkan 1.x (`vk_*` & `vk3d_*`)**, **multithreading, atomics, mutexes, MPMC channels, JSON, HTTP/HTTPS (TLS)**, **IEEE-754 `f64`**, **filesystem I/O**, **TCP sockets**, and **60 FPS GUI rendering**.
+**Judecca FIR** is an MIT-licensed, **0%-Rust self-hosting systems programming language** (`2.2 MB` standalone binary, 20 `.jud` modules / `860` functions, `B1 == B2` fixed-point `8db93567...`, `libc.so.6` only, **no LLVM**) built around five interchangeable surface syntaxes, per-builder cryptographic personalization (**Personal Forge**), lightweight executable protection (**FIR2 Shield + `FIRL:` 2-of-2 Server Lease + `v1.3.0` Opt-In Protection Suite** across **5 native targets**: Linux/Windows x86-64, **ARM64 Linux/macOS**, and **WebAssembly 1.0 (`WASM` / `.jjs`)**), a built-in **Package Manager (`styx`, alias `pkg`)**, and a native stdlib supporting **Rust-style dynamic FFI (`ffi_*` & `bindgen`), OpenGL GPU 3D (`gl3d_*`), native dynamic Vulkan 1.x (`vk_*` & `vk3d_*`)**, **multithreading, atomics, mutexes, MPMC channels, JSON, HTTP/HTTPS (TLS)**, **IEEE-754 `f64`**, **filesystem I/O**, **TCP sockets**, and **60 FPS GUI rendering**.
 
 > **What does the name mean?**
 > - **JUDECCA (`IX`, `.j9`)**: Named after the 9th and deepest circle of Hell in Dante's *Inferno* — directly beneath *Malebolge* (inspiration for *Malbolge*).
@@ -18,7 +18,7 @@
 
 ## Start Here (Beginner Path — No Rust Required)
 
-1. **[Getting Started](Getting-Started)** — Download the `v1.3.1` `judeccaFIR` binary (`2.2 MB`) and run your first program in 30 seconds.
+1. **[Getting Started](Getting-Started)** — Download the `v1.3.2` `judeccaFIR` binary (`2.2 MB`) and run your first program in 30 seconds.
 2. **[Tutorials: Zero to Game](Tutorials-Zero-to-Game)** — 4 copy-paste tutorials from a 5-line calculator to a 25-line moving GUI app.
 3. **[JDS Language Reference](JDS-Language-Reference)** — Complete cheat sheet for `.jds` syntax, types, loops, structs, and reserved keywords.
 4. **[Troubleshooting & FAQ](Troubleshooting-and-FAQ)** — Instant fixes for common compiler errors (`E1001`, `E2001`, `exit 5`).
@@ -33,4 +33,4 @@
 10. **[Dynamic FFI, OpenGL GPU 3D & Native Vulkan 1.x](FFI-OpenGL-and-Vulkan)** — Zero static linkage, Rust-style dynamic FFI (`ffi_*`), automatic C header `bindgen`, hardware-accelerated OpenGL 3D (`gl3d_*`), and dynamic Vulkan 1.x (`vk_*` & `vk3d_*`).
 11. **[WebAssembly 1.0 (`--target wasm32`) & `.jjs` Web Frontend](WebAssembly-and-JJS)** — Zero-LLVM / Zero-Emscripten `.wasm` binary emitter (~455 B–955 B), JS-friendly `.jjs` syntax, `--web-out <dir>` bundler, Personal Forge & silent domain-bound decoy gate.
 12. **[Package Manager (`styx`)](Package-Manager)** — `judeccaFIR styx` (alias `pkg`), `judecca.toml` / `judecca.lock`, local & Git dependencies, `E5001` / `E5002` security checks, and `mymath` + `myapp` walkthrough.
-13. **[Tools, IDE & Self-Hosting](Tools-and-IDE)** — Built-in LSP 3.17 server (`judeccaFIR lsp`), `judeccaFIR bindgen`, VS Code extension, `check --json`, `fmt`, `init`, and 0%-Rust `v1.3.1` self-rebuild (`B1 == B2` fixed-point `31398123...`).
+13. **[Tools, IDE & Self-Hosting](Tools-and-IDE)** — Built-in LSP 3.17 server (`judeccaFIR lsp`), `judeccaFIR bindgen`, VS Code extension, `check --json`, `fmt`, `init`, and 0%-Rust `v1.3.2` self-rebuild (`B1 == B2` fixed-point `8db93567...`).

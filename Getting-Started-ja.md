@@ -1,6 +1,6 @@
 **日本語** · [English](Getting-Started) · [한국어](Getting-Started-ko)
 
-# はじめに（`v1.3.1` — Rust 不要）
+# はじめに（`v1.3.2` — Rust 不要）
 
 ## 前提条件
 
@@ -10,21 +10,21 @@
 - **任意**:
   - `libSDL2-2.0.so.0`（Linux）：60 FPS のリアルタイム GUI ウィンドウ表示用（`examples/galaga.jds`。未インストール時はヘッドレス PPM モードへ自動フォールバックします）。
 
-## 1. `v1.3.1` スタンドアロンコンパイラをダウンロード（2.2 MB）
+## 1. `v1.3.2` スタンドアロンコンパイラをダウンロード（2.2 MB）
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judeccaFIR --version
-# -> judeccaFIR 1.3.1
+# -> judeccaFIR 1.3.2
 ```
 
-または Linux x86-64 向けリリースアーカイブを直接ダウンロードすることもできます（`2.2 MB`、`libc.so.6` のみ依存、Rust 文字列 `0`、`B1 == B2` 不動点 `31398123...`）：
+または Linux x86-64 向けリリースアーカイブを直接ダウンロードすることもできます（`2.2 MB`、`libc.so.6` のみ依存、Rust 文字列 `0`、`B1 == B2` 不動点 `8db93567...`）：
 
 ```bash
-curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.3.1/judeccaFIR-v1.3.1-linux-x86_64.tar.gz
-tar -xzf judeccaFIR-v1.3.1-linux-x86_64.tar.gz
+curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.3.2/judeccaFIR-v1.3.2-linux-x86_64.tar.gz
+tar -xzf judeccaFIR-v1.3.2-linux-x86_64.tar.gz
 ```
 
 > **補足:** 歴史的な Rust ステージ 0 ブートストラップシードが必要な場合は、[`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) ブランチにそのまま保存されています。
@@ -84,7 +84,7 @@ make selfhost
 make test
 ```
 
-## 3. 実践エンドツーエンドレシピ（`v1.3.1`）
+## 3. 実践エンドツーエンドレシピ（`v1.3.2`）
 
 ### レシピ 1：ゼロ静的リンク Vulkan 3D アプリ（`vk3d_light` + `vk3d_open` + `vk3d_key_down`）
 
@@ -174,7 +174,7 @@ KEY="$(openssl rand -hex 32)"
 
 # 3) シンボル辞書とライセンス注記を用意
 printf 'alpha\nbravo\ncharlie\ndelta\n' > words.txt
-printf 'License: Commercial; Build: v1.3.1\n' > NOTICE.txt
+printf 'License: Commercial; Build: v1.3.2\n' > NOTICE.txt
 
 # 4) 保護済みネイティブバイナリをビルド（Windows PE32+ .exe 向けには --target windows-x86_64 を追加）
 ./judeccaFIR build hello.jds --fir \
@@ -213,11 +213,11 @@ KEY="$(openssl rand -hex 32)"
 Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://app.example.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'
 ```
 
-## CLI コマンドリファレンス（`judeccaFIR 1.3.1`）
+## CLI コマンドリファレンス（`judeccaFIR 1.3.2`）
 
 | コマンド | 説明 |
 |---|---|
-| `judeccaFIR --version` | スタンドアロンコンパイラのバージョンを表示（`judeccaFIR 1.3.1`） |
+| `judeccaFIR --version` | スタンドアロンコンパイラのバージョンを表示（`judeccaFIR 1.3.2`） |
 | `judeccaFIR init <dir>` | 新しい `.jds` スタータープロジェクトの雛形を生成 |
 | `judeccaFIR styx <init\|add\|remove\|install\|list\|build\|run\|publish\|search>` | `judecca.toml` / `judecca.lock`・公式レジストリ `https://jud.a2side.com` 対応のゼロ依存パッケージマネージャ（互換エイリアス `pkg`、詳細：[パッケージマネージャ](Package-Manager-ja)） |
 | `judeccaFIR lsp` | JSON-RPC 2.0 stdio 上で動作する Rust 0% 組み込み LSP 3.17 サーバー（診断 `E1001`–`E1005`・ホバー・定義ジャンプ・補完・`documentSymbol`、詳細：[ツール・IDE](Tools-and-IDE-ja)） |

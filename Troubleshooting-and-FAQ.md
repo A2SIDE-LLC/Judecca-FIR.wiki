@@ -42,7 +42,7 @@
 Because **Personal Forge (`FIRF1`)** seals `.j9` payloads to a specific 256-bit seed. To share the same unseal/build identity across a team or CI, store one 64-hex seed in `.fir_forge.key` and pass it to `./judeccaFIR forge-seal` / `forge-unseal` (or `--seed`).
 
 ### Does Judecca FIR have any external Rust crate dependencies?
-**Zero.** On `main` (`v1.3.1`), there are **0 Rust files** and **0 external crates**. Download the `2.2 MB` `judeccaFIR` binary (`make download-seed`, `libc.so.6` only, `0` Rust strings, `B1 == B2` fixed-point `31398123...`) and rebuild offline with `make selfhost` using only your system C linker (`cc`).
+**Zero.** On `main` (`v1.3.2`), there are **0 Rust files** and **0 external crates**. Download the `2.2 MB` `judeccaFIR` binary (`make download-seed`, `libc.so.6` only, `0` Rust strings, `B1 == B2` fixed-point `8db93567...`) and rebuild offline with `make selfhost` using only your system C linker (`cc`).
 
 ### Is Judecca FIR truly free for commercial use?
 **Yes.** Judecca FIR is licensed under the **MIT License**.
