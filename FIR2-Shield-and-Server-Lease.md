@@ -1,6 +1,6 @@
 [日本語](FIR2-Shield-and-Server-Lease-ja) · **English** · [한국어](FIR2-Shield-and-Server-Lease-ko)
 
-# FIR2 Shield & Server Lease (`FIRL:` — `v1.3.0`)
+# FIR2 Shield & Server Lease (`FIRL:` — `v1.3.1`)
 
 `--fir` compiles JUDECCA programs into standalone, protected native executables for **Linux x86-64 (ELF64)**, **Windows x86-64 (PE32+ `.exe`)**, **AArch64 Linux (static ELF64)**, and **Apple Silicon macOS (ARM64 Mach-O 64-bit)** — emitted directly by pure `.jud` modules with **0% Rust and no LLVM, MinGW, or Xcode required**.
 
@@ -11,7 +11,7 @@
 3. **46-Handler Stateful MBA VM**: 23 VM operations × 2 polymorphic homophones = 46 shuffled handlers with `xorshift64*` rolling keystream state and Mixed Boolean-Arithmetic (MBA) expressions.
 4. **Decoy Vaults**: Argument-dependent decoy functions are interwoven with real code.
 
-## Building Cross-Platform Executables (`judeccaFIR 1.3.0`)
+## Building Cross-Platform Executables (`judeccaFIR 1.3.1`)
 
 | Target | Alias | Output Format |
 |---|---|---|
@@ -190,6 +190,15 @@ Judecca FIR is designed to eliminate low-effort static extraction, unauthorized 
 | **Source + compiler binary theft** | **Blocked without 2FA** | `--2fa-local` (TOTP + PIN) / `--2fa-discord` (1-time 2-of-2 approval + alert) | Protected builds fail closed unless verified via offline RFC 6238 TOTP + 10,000-round PIN HMAC-SHA256 (`--2fa-local`) or interactive out-of-band Discord approval (`--2fa-discord`, which alerts the owner). |
 | **Unauthorized web cloning** (`wget`, mirror, cross-origin embed) | **Silent decoy (`4040`)** | `--fir-shield` + `firl-web-serve` + `ui.enc` + strict CSP | Origin-pinned `firl-web-serve` rejects foreign `Origin` headers; `--fir-shield` / `fir_decoy_guard` silently diverts clones to decoy code `4040` without decrypting `ui.enc` (AES-256-GCM); strict CSP blocks script injection. |
 | **Authorized user with kernel / hypervisor / hardware debugger** | **Cost-amplified only** | `--fir-on-the-fly` + `--shield=max` (`0xCC`/`TracerPid`) + `poly-vm` | **Never assume 100% mathematical impossibility on a client CPU.** These layers raise reverse-engineering effort and shorten plaintext residency, but irreplaceable secrets, billing logic, and authoritative state must remain on a server-side API. |
+
+## `v1.3.1` Security Hardening
+
+| Area | Hardening Measure |
+|---|---|
+| **Local 2FA PIN (`JUDECCA_2FA_PIN`)** | Reads the local 2FA PIN from the `JUDECCA_2FA_PIN` environment variable instead of CLI arguments, preventing accidental exposure in process lists (`ps`) and shell history. |
+| **Atomic `--enc-strings`** | Uses thread-safe atomic synchronization for `--enc-strings` runtime string decryption, eliminating data races in multithreaded binaries. |
+| **Entry-Point `0xCC` Check** | Extends `--shield=max` / `--shield=stealth` software breakpoint (`0xCC` / INT3) inspection to the program entry point. |
+| **`O_NOFOLLOW` & `/tmp` Cleanup** | Opens temporary and sensitive paths with `O_NOFOLLOW` to block symlink attacks and ensures deterministic cleanup of `/tmp` artifacts. |
 
 ## `v1.2.7–v1.2.8` Security Hardening
 

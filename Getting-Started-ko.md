@@ -1,6 +1,6 @@
 [日本語](Getting-Started-ja) · [English](Getting-Started) · **한국어**
 
-# 시작하기 (`v1.3.0` — Rust 불필요)
+# 시작하기 (`v1.3.1` — Rust 불필요)
 
 ## 사전 요구 사항
 
@@ -10,21 +10,21 @@
 - **선택**:
   - `libSDL2-2.0.so.0` (Linux): 실시간 60 FPS GUI 창 출력용(`examples/galaga.jds`, 미설치 시 헤드리스 PPM 모드로 자동 전환).
 
-## 1. `v1.3.0` 단독 컴파일러 다운로드 (2.2 MB)
+## 1. `v1.3.1` 단독 컴파일러 다운로드 (2.2 MB)
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judeccaFIR --version
-# -> judeccaFIR 1.3.0
+# -> judeccaFIR 1.3.1
 ```
 
-또는 Linux x86-64 릴리스 아카이브를 직접 내려받을 수 있습니다(`2.2 MB`, `libc.so.6` 단일 의존성, Rust 문자열 `0`, `B1 == B2` 고정점 `77900d6e...`):
+또는 Linux x86-64 릴리스 아카이브를 직접 내려받을 수 있습니다(`2.2 MB`, `libc.so.6` 단일 의존성, Rust 문자열 `0`, `B1 == B2` 고정점 `31398123...`):
 
 ```bash
-curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.3.0/judeccaFIR-v1.3.0-linux-x86_64.tar.gz
-tar -xzf judeccaFIR-v1.3.0-linux-x86_64.tar.gz
+curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.3.1/judeccaFIR-v1.3.1-linux-x86_64.tar.gz
+tar -xzf judeccaFIR-v1.3.1-linux-x86_64.tar.gz
 ```
 
 > **참고:** 초기 Rust 스테이지 0 부트스트랩 시드가 필요하다면 [`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) 브랜치에 그대로 보관되어 있습니다.
@@ -84,7 +84,7 @@ make selfhost
 make test
 ```
 
-## 3. 실전 엔드투엔드 레시피 (`v1.3.0`)
+## 3. 실전 엔드투엔드 레시피 (`v1.3.1`)
 
 ### 레시피 1: 제로 정적 링크 Vulkan 3D 앱 (`vk3d_light` + `vk3d_open` + `vk3d_key_down`)
 
@@ -174,7 +174,7 @@ KEY="$(openssl rand -hex 32)"
 
 # 3) 심볼 사전 및 라이선스 노티스 파일 준비
 printf 'alpha\nbravo\ncharlie\ndelta\n' > words.txt
-printf 'License: Commercial; Build: v1.3.0\n' > NOTICE.txt
+printf 'License: Commercial; Build: v1.3.1\n' > NOTICE.txt
 
 # 4) 보호된 네이티브 바이너리 빌드 (Windows PE32+ .exe는 --target windows-x86_64 추가)
 ./judeccaFIR build hello.jds --fir \
@@ -213,11 +213,11 @@ KEY="$(openssl rand -hex 32)"
 Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://app.example.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'
 ```
 
-## CLI 명령어 레퍼런스 (`judeccaFIR 1.3.0`)
+## CLI 명령어 레퍼런스 (`judeccaFIR 1.3.1`)
 
 | 명령어 | 설명 |
 |---|---|
-| `judeccaFIR --version` | 단독 컴파일러 버전 출력 (`judeccaFIR 1.3.0`) |
+| `judeccaFIR --version` | 단독 컴파일러 버전 출력 (`judeccaFIR 1.3.1`) |
 | `judeccaFIR init <dir>` | 새 `.jds` 스타터 프로젝트 스캐폴딩 생성 |
 | `judeccaFIR styx <init\|add\|remove\|install\|list\|build\|run\|publish\|search>` | `judecca.toml` / `judecca.lock` 및 기본 레지스트리 `https://jud.a2side.com` 지원 제로 의존성 패키지 매니저 (호환 별칭 `pkg`, 상세: [패키지 매니저](Package-Manager-ko)) |
 | `judeccaFIR lsp` | JSON-RPC 2.0 stdio 기반 Rust 0% 내장 LSP 3.17 서버 (진단 `E1001`–`E1005`, 호버, 정의 이동, 자동 완성, `documentSymbol`, 상세: [도구 및 IDE](Tools-and-IDE-ko)) |
