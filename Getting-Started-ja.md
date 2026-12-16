@@ -1,6 +1,6 @@
 **日本語** · [English](Getting-Started) · [한국어](Getting-Started-ko)
 
-# はじめに（`v1.3.2` — Rust 不要）
+# はじめに（`v1.3.9` — Rust 不要）
 
 ## 前提条件
 
@@ -10,26 +10,42 @@
 - **任意**:
   - `libSDL2-2.0.so.0`（Linux）：60 FPS のリアルタイム GUI ウィンドウ表示用（`examples/galaga.jds`。未インストール時はヘッドレス PPM モードへ自動フォールバックします）。
 
-## 1. `v1.3.2` スタンドアロンコンパイラをダウンロード（2.2 MB）
+## 1. `v1.3.9` スタンドアロンコンパイラをダウンロード
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judeccaFIR --version
-# -> judeccaFIR 1.3.2
+# -> judeccaFIR 1.3.9
 ```
 
-または Linux x86-64 向けリリースアーカイブを直接ダウンロードすることもできます（`2.2 MB`、`libc.so.6` のみ依存、Rust 文字列 `0`、`B1 == B2` 不動点 `8db93567...`）：
+または Linux x86-64 向けリリースアーカイブを直接ダウンロードすることもできます（`libc.so.6` のみ依存、Rust 文字列 `0`、`B1 == B2` 不動点検証済み）：
 
 ```bash
-curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.3.2/judeccaFIR-v1.3.2-linux-x86_64.tar.gz
-tar -xzf judeccaFIR-v1.3.2-linux-x86_64.tar.gz
+curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.3.9/judeccaFIR-v1.3.9-linux-x86_64.tar.gz
+tar -xzf judeccaFIR-v1.3.9-linux-x86_64.tar.gz
 ```
 
-> **補足:** 歴史的な Rust ステージ 0 ブートストラップシードが必要な場合は、[`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) ブランチにそのまま保存されています。
+> [!NOTE]
+> 歴史的な Rust ステージ 0 ブートストラップシードが必要な場合は、[`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) ブランチにそのまま保存されています。
 
 ## 2. 60 秒クイックスタート
+
+### CLI なしで始める：ネイティブ Studio & 対話型ウィザード（`v1.3.9`）
+```bash
+# 内蔵ネイティブデスクトップ・コンパイラ Studio を起動（ブラウザ不要、libc.so.6 のみ）
+./judeccaFIR gui
+
+# または初心者向け対話型ターミナルウィザードを起動（TTY で引数なし自動起動）
+./judeccaFIR
+
+# CLI ヘルプ全体を表示
+./judeccaFIR --help
+```
+
+> [!TIP]
+> ネイティブ Studio には 64 KiB コードエディタ（`Ctrl+S`/`Ctrl+B`/`Ctrl+R`）、5 ターゲットのクロスコンパイル、リアルタイム `--2fa-discord` 承認、オフライン ISO/IEC 18004 QR＋TOTP 検証が統合されています。詳しくは [ネイティブ Studio & 対話型ウィザード](Native-Studio-and-Wizard-ja) をご覧ください。
 
 ### `.jds` プログラムを実行する
 ```bash
@@ -50,18 +66,40 @@ JDS
 # Output: 42
 ```
 
-### 保護された約 15 KB の Linux ELF64 / Windows PE32+ `.exe` をコンパイルする（`--fir`）
+### 5 ターゲット・クロスコンパイル（`--fir` / `--target`）
 ```bash
 # Linux ELF64
 ./judeccaFIR build hello.jds --fir -o hello_fir
 ./hello_fir; echo "exit=$?"
 # exit=42
 
-# Cross-compile Windows PE32+ (.exe) directly on Linux — no MinGW needed!
+# MinGW 不要で Linux から Windows PE32+ (.exe) を直接クロスコンパイル
 ./judeccaFIR build hello.jds --fir --target windows-x86_64 -o hello.exe
 file hello.exe
 # hello.exe: PE32+ executable for MS Windows 6.00 (console), x86-64, 2 sections
 ```
+
+<details>
+<summary><strong>5 ターゲット一括ビルド例（bash &amp; fish）</strong></summary>
+
+**bash**
+```bash
+./judeccaFIR build hello.jds --fir --target linux-x86_64   -o hello_linux
+./judeccaFIR build hello.jds --fir --target windows-x86_64 -o hello.exe
+./judeccaFIR build hello.jds --fir --target aarch64-linux  -o hello_arm64
+./judeccaFIR build hello.jds --fir --target aarch64-macos  -o hello_macos
+./judeccaFIR build hello.jds       --target wasm32         -o hello.wasm
+```
+
+**fish**
+```fish
+for t in linux-x86_64 windows-x86_64 aarch64-linux aarch64-macos
+    ./judeccaFIR build hello.jds --fir --target $t -o "hello_$t"
+end
+./judeccaFIR build hello.jds --target wasm32 -o hello.wasm
+```
+
+</details>
 
 ### Zero-LLVM WebAssembly 1.0（`.wasm`）ブラウザバンドルをビルドする（`--target wasm32`）
 ```bash
@@ -84,7 +122,7 @@ make selfhost
 make test
 ```
 
-## 3. 実践エンドツーエンドレシピ（`v1.3.2`）
+## 3. 実践エンドツーエンドレシピ（`v1.3.9`）
 
 ### レシピ 1：ゼロ静的リンク Vulkan 3D アプリ（`vk3d_light` + `vk3d_open` + `vk3d_key_down`）
 
@@ -169,12 +207,12 @@ KEY="$(openssl rand -hex 32)"
 # 1) 関数・リテラル単位で非線形 SplitMix64 ソースバインドを適用
 ./judeccaFIR forge-bind hello.jds --key-hex "$KEY" -o hello.bound.jds
 
-# 2) オフラインローカル 2FA ボルトを初期化（RFC 6238 TOTP + 10,000 ラウンド PIN HMAC-SHA256）
+# 2) オフラインローカル OTP 鍵ファイルを初期化（RFC 6238 TOTP + 10,000 ラウンド PIN HMAC-SHA256）
 ./judeccaFIR forge-2fa-init
 
 # 3) シンボル辞書とライセンス注記を用意
 printf 'alpha\nbravo\ncharlie\ndelta\n' > words.txt
-printf 'License: Commercial; Build: v1.3.2\n' > NOTICE.txt
+printf 'License: Commercial; Build: v1.3.9\n' > NOTICE.txt
 
 # 4) 保護済みネイティブバイナリをビルド（Windows PE32+ .exe 向けには --target windows-x86_64 を追加）
 ./judeccaFIR build hello.jds --fir \
@@ -213,11 +251,14 @@ KEY="$(openssl rand -hex 32)"
 Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://app.example.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'
 ```
 
-## CLI コマンドリファレンス（`judeccaFIR 1.3.2`）
+## CLI コマンドリファレンス（`judeccaFIR 1.3.9`）
 
 | コマンド | 説明 |
 |---|---|
-| `judeccaFIR --version` | スタンドアロンコンパイラのバージョンを表示（`judeccaFIR 1.3.2`） |
+| `judeccaFIR` / `judeccaFIR wizard` | TTY 上で引数なし実行すると対話型ターミナルウィザードを起動（KO/EN/JA、`L` で切替、非 TTY スクリプトでは `Usage:` のみ出力） |
+| `judeccaFIR gui [--size WxH] [--web [--port N]]` | 内蔵ネイティブ・コンパイラ Studio を起動（4 タブ・コードエディタ・5 ターゲットビルド・ライブ 2FA・オフライン QR/TOTP、ヘッドレスサーバー向け `--web`、詳細：[ネイティブ Studio & 対話型ウィザード](Native-Studio-and-Wizard-ja)） |
+| `judeccaFIR --help` / `-h` / `help` | CLI ヘルプ全体を表示して終了コード `0` で終了 |
+| `judeccaFIR --version` | スタンドアロンコンパイラのバージョンを表示（`judeccaFIR 1.3.9`） |
 | `judeccaFIR init <dir>` | 新しい `.jds` スタータープロジェクトの雛形を生成 |
 | `judeccaFIR styx <init\|add\|remove\|install\|list\|build\|run\|publish\|search>` | `judecca.toml` / `judecca.lock`・公式レジストリ `https://jud.a2side.com` 対応のゼロ依存パッケージマネージャ（互換エイリアス `pkg`、詳細：[パッケージマネージャ](Package-Manager-ja)） |
 | `judeccaFIR lsp` | JSON-RPC 2.0 stdio 上で動作する Rust 0% 組み込み LSP 3.17 サーバー（診断 `E1001`–`E1005`・ホバー・定義ジャンプ・補完・`documentSymbol`、詳細：[ツール・IDE](Tools-and-IDE-ja)） |
@@ -231,7 +272,7 @@ Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval
 | `judeccaFIR forge-seal <real> <decoy> <seed64hex> <out.j9>` | 実行可能なデコイ `.j9` の内部に本物のソースを不可視封印 |
 | `judeccaFIR forge-unseal <sealed.j9> <seed64hex> <out>` | `.j9` の封印を解除（所有者のシードなら本物のソース、それ以外はデコイを復元） |
 | `judeccaFIR forge-bind` / `forge-unbind` | （`v1.3.0`）関数・リテラル単位の非線形 `SplitMix64` ソースバインドおよび復元 |
-| `judeccaFIR forge-2fa-init` | （`v1.3.0`）オフラインローカル 2FA ボルトを初期化（RFC 6238 TOTP + 10,000 ラウンド PIN HMAC-SHA256、`--2fa-local` または Discord `--2fa-discord` と併用） |
+| `judeccaFIR forge-2fa-init` | （`v1.3.0`）オフラインローカル OTP 鍵ファイルを初期化（RFC 6238 TOTP + 10,000 ラウンド PIN HMAC-SHA256、`--2fa-local` または Discord `--2fa-discord` と併用） |
 | `judeccaFIR poly-vm <seed-hex>` | （`v1.3.0`）`<seed-hex>` から 46 オペコードの Fisher-Yates 多態 VM 置換を生成 |
 | `judeccaFIR bindgen <header.h> <libname> [-o out.jds]` | （`v1.3.0`）C ヘッダファイルから `.jds` 動的 FFI バインディングを自動生成（詳細：[動的 FFI・OpenGL 3D・Vulkan 1.x](FFI-OpenGL-and-Vulkan-ja)） |
 | `judeccaFIR firl-serve --bind <addr:port> --key-hex <64-hex> [--require-nonce] [--max-requests N]` | `FIRL:` 2-of-2 TCP リースサーバーを起動（`--require-nonce` でセッションナンスを必須化） |

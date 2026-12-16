@@ -1,6 +1,21 @@
 [日本語](Tools-and-IDE-ja) · [English](Tools-and-IDE) · **한국어**
 
-# 도구, IDE 및 셀프 호스팅 (`v1.3.2`)
+# 도구, IDE 및 셀프 호스팅 (`v1.3.9`)
+
+## 내장 네이티브 컴파일러 스튜디오 (`judeccaFIR gui`) & 대화형 마법사 (`judeccaFIR`)
+
+`v1.3.3`~`v1.3.9`부터 단독 바이너리 안에 **네이티브 데스크톱 컴파일러 스튜디오**와 **입문자용 대화형 터미널 마법사**가 기본 내장됩니다. 브라우저도, GUI 라이브러리 정적 링크도 필요 없습니다(`ldd`는 여전히 `libc.so.6`만 표시하며, X11과 Cairo/PangoCairo는 실행 시 `dlopen`으로 로드하고 미설치 시 비트맵으로 폴백합니다).
+
+```bash
+./judeccaFIR gui                # 네이티브 OS 창 (4개 탭: Workspace, Templates, 2FA, OTP & QR)
+./judeccaFIR gui --size 1200x760
+./judeccaFIR gui --web          # 헤드리스 서버용 로컬호스트 웹 모드
+./judeccaFIR                    # 대화형 TTY 마법사 (TTY에서 자동 실행, 비-TTY는 Usage: 출력)
+./judeccaFIR --help             # 전체 CLI 도움말 (-h / help)
+```
+
+> [!TIP]
+> 에디터 단축키(`Ctrl+S`/`Ctrl+B`/`Ctrl+R`), 5대 타깃 크로스 컴파일, 타일링 WM 반응형 레이아웃, 실시간 2FA 및 오프라인 QR/TOTP 검증은 **[네이티브 스튜디오 & 대화형 마법사](Native-Studio-and-Wizard-ko)**에서 자세히 확인할 수 있습니다.
 
 ## 내장 Rust 0% LSP 3.17 서버 (`judeccaFIR lsp`)
 
@@ -27,7 +42,7 @@
 
 ## VS Code 확장 프로그램 (`editors/vscode-judecca/`)
 
-저장소에는 JUDECCA의 5계층 문법을 모두 지원하는 바로 사용 가능한 VS Code 확장 프로그램이 포함되어 있습니다.
+저장소에는 JUDECCA의 5계층 문법을 모두 지원하는 VS Code 확장 프로그램이 기본 들어 있습니다.
 - `.jds`, `.jai`, `.jud`, `.j9`용 TextMate 문법 강조
 - `./judeccaFIR check <file> --json` 기반 실시간 진단
 - `./judeccaFIR fmt <file> --write` 기반 표준 포매팅
@@ -63,25 +78,26 @@ python3 tools/fir-studio/studio.py
 
 ## 100% Rust-Free 셀프 호스팅 (`compiler-self/`)
 
-`v1.3.2` 기준으로 `main` 브랜치에는 **Rust 파일이 0개**입니다. 전체 컴파일러가 **20개의 순수 `.jud` 모듈(860개 컴파일 함수, 5대 타깃: Linux x86_64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, Apple Silicon ARM64 Mach-O, WebAssembly 1.0 `.wasm`)**로 작성되어 있으며, 바이트 단위로 동일한 단독 바이너리(`2.2 MB`, `libc.so.6` 단일 의존성)로 스스로 재빌드할 수 있습니다.
+`v1.3.9` 기준으로 `main` 브랜치에는 **Rust 파일이 0개**입니다. 전체 컴파일러가 **20개의 순수 `.jud` 모듈(865개 컴파일 함수, 5대 타깃: Linux x86_64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, Apple Silicon ARM64 Mach-O, WebAssembly 1.0 `.wasm`)**로 작성되어, 바이트 단위로 동일한 단독 바이너리(`libc.so.6` 단일 의존성)로 스스로 재빌드할 수 있습니다.
 
-| 포렌식 검증 항목 | 검증 결과 (`v1.3.2`) |
+| 포렌식 검증 항목 | 검증 결과 (`v1.3.9`) |
 |---|---|
-| `ldd judeccaFIR` | `libc.so.6` 단일 의존성 |
-| `nm -C` Rust 심볼 | **0** (순수 `judecca_fn_*` 함수 `860`개) |
+| `ldd judeccaFIR` | `libc.so.6` 단일 의존성 (GUI·암호·LLVM 정적 링크 0) |
+| `nm -C` Rust 심볼 | **0** (순수 `judecca_fn_*` 함수 `865`개) |
 | `strings` Rust 흔적 | **0** |
-| 자가 재빌드 고정점 (`B1 == B2`) | `sha256(B1) == sha256(B2)` (`8db93567...`, 비트 단위 완전 일치) |
+| 자가 재빌드 고정점 (`B1 == B2`) | `sha256(B1) == sha256(B2)` (비트 단위 완전 일치 재현 빌드) |
 | `rustc`/`cargo` 트랩 테스트 (`exit 99`) | **호출 0회** |
 
 ### 컴파일러 재빌드 및 전체 8개 테스트 스위트 실행 (Rust 0%)
 
 ```bash
-make download-seed   # fetches v1.3.2 judeccaFIR (2.2 MB)
-make selfhost        # rebuilds ./judeccaFIR from compiler-self/*.jud
-make test            # runs tests/run_tests.sh (all 8 E2E tests in ~12s)
+make download-seed   # v1.3.9 judeccaFIR 단독 바이너리 다운로드
+make selfhost        # compiler-self/*.jud에서 ./judeccaFIR 자가 재빌드
+make test            # tests/run_tests.sh 전체 8개 E2E 테스트 실행 (~12초)
 ```
 
-> **부트스트랩 이력:** 원본 Rust 스테이지 0 컴파일러, 독립 시맨틱 오라클(`oracle_run`), 그리고 151개 Cargo 유닛 테스트는 [`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) 브랜치에 그대로 보존되어 있습니다.
+> [!NOTE]
+> **부트스트랩 이력:** 원본 Rust 스테이지 0 컴파일러, 독립 시맨틱 오라클(`oracle_run`), 그리고 151개 Cargo 유닛 테스트는 [`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) 브랜치에 보존했습니다.
 
 ## 라이선스
 

@@ -1,17 +1,28 @@
 [日本語](FIR2-Shield-and-Server-Lease-ja) · [English](FIR2-Shield-and-Server-Lease) · **한국어**
 
-# FIR2 Shield 및 서버 리스 (`FIRL:` — `v1.3.2`)
+# FIR2 Shield 및 서버 리스 (`FIRL:` — `v1.3.9`)
 
 `--fir`는 JUDECCA 프로그램을 **Linux x86-64 (ELF64)**, **Windows x86-64 (PE32+ `.exe`)**, **AArch64 Linux (정적 ELF64)**, 그리고 **Apple Silicon macOS (ARM64 Mach-O 64-bit)**용 보호된 단독 네이티브 실행 파일로 컴파일합니다. 순수 `.jud` 모듈에서 직접 생성되며 **Rust 0%, LLVM·MinGW·Xcode가 전혀 필요하지 않습니다**.
 
 ## FIR2 보호 아키텍처
 
+```mermaid
+flowchart TD
+    SRC["소스 (.jds / .j9) + forge-bind"] --> GATE["2FA 게이트 (--2fa-local TOTP+PIN / --2fa-discord / Studio 03 2FA)"]
+    GATE --> BUILD["FIR2 컴파일러 (Speck128/128-CTR + 4분할 키 + 46핸들러 MBA VM)"]
+    BUILD --> BIN["보호 바이너리 (--shield=max|stealth + --enc-strings)"]
+    BIN --> RUN{"런타임 검증"}
+    RUN -- "온라인 리스 통과 (--fir-lease)" --> EXEC["온디맨드 복호화 -> 실행 -> 스택 소거"]
+    RUN -- "변조 / 디버거 감지 (0xCC / TracerPid)" --> DECOY["무음 디코이 경로"]
+    RUN -- "리스 없음 / 만료" --> FAIL["페일 클로즈 (exit 5)"]
+```
+
 1. **함수 단위 암호화 및 스택 소거**: 모든 함수 페이로드는 **Speck128/128-CTR**로 암호화되고 **64비트 Speck128 ARX MAC**으로 인증됩니다. 함수는 호출 시 스택 메모리에 온디맨드로 복호화되어 실행된 뒤 반환 시 즉시 소거됩니다.
 2. **4-셰어 대수적 키 분할**: 복호화 키는 연속된 리터럴로 저장되지 않으며, 런타임에 4개의 대수적 셰어로부터 재구성됩니다.
 3. **46-핸들러 상태 기반 MBA VM**: 23개 VM 연산 × 2개 다형성 호모폰 = 46개의 셔플된 핸들러와 `xorshift64*` 롤링 키스트림 상태 및 혼합 부울-산술(MBA) 수식을 갖추고 있습니다.
-4. **디코이 볼트**: 인자 의존형 디코이 함수가 실제 코드와 교차 배치됩니다.
+4. **디코이 함수 풀**: 인자 의존형 디코이 함수가 실제 코드와 교차 배치됩니다.
 
-## 크로스 플랫폼 실행 파일 빌드 (`judeccaFIR 1.3.2`)
+## 크로스 플랫폼 실행 파일 빌드 (`judeccaFIR 1.3.9`)
 
 | 타깃 | 별칭 | 출력 형식 |
 |---|---|---|
@@ -120,17 +131,20 @@ KEY="$(printf '%02x' $(seq 1 32))"
 ./judeccaFIR forge-unbind app.bound.jds --key-hex "$KEY" -o app.restored.jds
 ```
 
-### 2. 로컬 오프라인 2FA (`forge-2fa-init`, `--2fa-local`) 및 Discord Bot 2FA (`--2fa-discord`)
-민감한 포지·빌드 작업에 완전 오프라인 또는 Discord 대역 외(out-of-band) 2단계 인증을 적용할 수 있습니다.
-- **로컬 오프라인 2FA (`forge-2fa-init` + `--2fa-local`)**: **RFC 6238 TOTP**와 **10,000라운드 PIN HMAC-SHA256** 볼트를 결합한 오프라인 2FA 검증입니다.
+### 2. 로컬 오프라인 2FA (`forge-2fa-init`, `--2fa-local`), Discord Bot 2FA 및 네이티브 스튜디오 (`--2fa-discord`)
+민감한 포지·빌드 작업에 완전 오프라인, 내장 **네이티브 스튜디오(`judeccaFIR gui`)**, 또는 Discord 대역 외(out-of-band) 2단계 인증을 적용할 수 있습니다.
+- **로컬 오프라인 2FA (`forge-2fa-init` + `--2fa-local`)**: **RFC 6238 TOTP**와 **10,000라운드 PIN HMAC-SHA256** 기반 OTP 키 파일을 결합한 오프라인 2FA 검증입니다.
   ```bash
-  # 오프라인 TOTP + 10,000라운드 PIN HMAC-SHA256 볼트 초기화
+  # 오프라인 TOTP + 10,000라운드 PIN HMAC-SHA256 기반 OTP 키 파일 초기화
   ./judeccaFIR forge-2fa-init
 
-  # 로컬 오프라인 2FA 검증 필수화
+  # 로컬 오프라인 2FA 검증 필수화 (PIN은 JUDECCA_2FA_PIN 환경 변수로 전달)
   ./judeccaFIR build app.jds --fir --2fa-local -o app_2fa
   ```
-- **Discord Bot 2FA (`--2fa-discord` + `tools/judecca_discord_2fa_bot.py`)**: 기본 제공되는 컴패니언 봇(`tools/judecca_discord_2fa_bot.py`)과 연동하여 Discord에서 대화형 승인을 요구합니다.
+- **네이티브 스튜디오 실시간 2FA & 오프라인 QR (`judeccaFIR gui`, `v1.3.3`~`v1.3.9`)**:
+  - **`03 2FA` 탭**: `--2fa-discord 127.0.0.1:19455`와 호환되는 실시간 승인 대기열(원클릭 **승인 / 거부** + Forge 공유 시드 교체기)을 지원합니다.
+  - **`04 OTP & QR` 탭**: Google Authenticator / Authy / 1Password용 100% 오프라인 **ISO/IEC 18004 QR 코드** 생성과 **실시간 6자리 TOTP 검증기**를 제공합니다.
+- **Discord Bot 2FA (`--2fa-discord` + `tools/judecca_discord_2fa_bot.py`)**: 기본 제공 컴패니언 봇(`tools/judecca_discord_2fa_bot.py`)과 연동해 Discord에서 대화형 승인을 받습니다.
   ```bash
   # 컴패니언 Discord 2FA 봇 실행
   python3 tools/judecca_discord_2fa_bot.py

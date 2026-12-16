@@ -1,17 +1,28 @@
 [日本語](FIR2-Shield-and-Server-Lease-ja) · **English** · [한국어](FIR2-Shield-and-Server-Lease-ko)
 
-# FIR2 Shield & Server Lease (`FIRL:` — `v1.3.2`)
+# FIR2 Shield & Server Lease (`FIRL:` — `v1.3.9`)
 
-`--fir` compiles JUDECCA programs into standalone, protected native executables for **Linux x86-64 (ELF64)**, **Windows x86-64 (PE32+ `.exe`)**, **AArch64 Linux (static ELF64)**, and **Apple Silicon macOS (ARM64 Mach-O 64-bit)** — emitted directly by pure `.jud` modules with **0% Rust and no LLVM, MinGW, or Xcode required**.
+`--fir` compiles JUDECCA programs into standalone, protected native executables for **Linux x86-64 (ELF64)**, **Windows x86-64 (PE32+ `.exe`)**, **AArch64 Linux (static ELF64)**, and **Apple Silicon macOS (ARM64 Mach-O 64-bit)** (plus `--target wasm32 --fir-shield` for WebAssembly) — emitted directly by pure `.jud` modules with **0% Rust and no LLVM, MinGW, or Xcode required**.
 
 ## FIR2 Protection Architecture
+
+```mermaid
+flowchart TD
+    SRC["Source (.jds / .j9) + forge-bind"] --> GATE["2FA Gate (--2fa-local TOTP+PIN / --2fa-discord / Studio 03 2FA)"]
+    GATE --> BUILD["FIR2 Compiler (Speck128/128-CTR + 4-Share Key + 46-Handler MBA VM)"]
+    BUILD --> BIN["Protected Binary (--shield=max|stealth + --enc-strings)"]
+    BIN --> RUN{"Runtime Verification"}
+    RUN -- "Online Lease OK (--fir-lease)" --> EXEC["On-Demand Decrypt -> Execute -> Stack Wipe"]
+    RUN -- "Tamper / Debugger (0xCC / TracerPid)" --> DECOY["Silent Decoy Path"]
+    RUN -- "Lease Missing / Expired" --> FAIL["Fail-Closed (exit 5)"]
+```
 
 1. **Per-Function Encryption & Stack Wipe**: Every function payload is encrypted with **Speck128/128-CTR** and authenticated with a **64-bit Speck128 ARX MAC**. Functions are decrypted on demand into stack memory, executed, and wiped on return.
 2. **4-Share Algebraic Key Splitting**: The decryption key is never stored as a contiguous literal; it is reconstructed at runtime from 4 algebraic shares.
 3. **46-Handler Stateful MBA VM**: 23 VM operations × 2 polymorphic homophones = 46 shuffled handlers with `xorshift64*` rolling keystream state and Mixed Boolean-Arithmetic (MBA) expressions.
 4. **Decoy Vaults**: Argument-dependent decoy functions are interwoven with real code.
 
-## Building Cross-Platform Executables (`judeccaFIR 1.3.2`)
+## Building Cross-Platform Executables (`judeccaFIR 1.3.9`)
 
 | Target | Alias | Output Format |
 |---|---|---|
@@ -120,16 +131,19 @@ Cryptographically bind `.jds` source code to a forge key using **per-function, p
 ./judeccaFIR forge-unbind app.bound.jds --key-hex "$KEY" -o app.restored.jds
 ```
 
-### 2. Local Offline 2FA (`forge-2fa-init`, `--2fa-local`) & Discord Bot 2FA (`--2fa-discord`)
-Gate sensitive forge and build operations with two-factor authentication — either completely offline or via out-of-band Discord approval:
-- **Local Offline 2FA (`forge-2fa-init` + `--2fa-local`)**: Initializes an offline vault combining **RFC 6238 TOTP** with a **10,000-round PIN HMAC-SHA256** vault derivation.
+### 2. Local Offline 2FA (`forge-2fa-init`, `--2fa-local`), Discord Bot 2FA & Native Studio (`--2fa-discord`)
+Gate sensitive forge and build operations with two-factor authentication — either completely offline, via the built-in **Native Studio (`judeccaFIR gui`)**, or via out-of-band Discord approval:
+- **Local Offline 2FA (`forge-2fa-init` + `--2fa-local`)**: Initializes an offline OTP key file combining **RFC 6238 TOTP** with a **10,000-round PIN HMAC-SHA256** key derivation.
   ```bash
-  # Initialize the offline TOTP + 10,000-round PIN HMAC-SHA256 vault
+  # Initialize the offline TOTP + 10,000-round PIN HMAC-SHA256 OTP key file
   ./judeccaFIR forge-2fa-init
 
-  # Require local offline 2FA verification
+  # Require local offline 2FA verification (pass PIN via JUDECCA_2FA_PIN env var)
   ./judeccaFIR build app.jds --fir --2fa-local -o app_2fa
   ```
+- **Native Studio Live 2FA & Offline QR (`judeccaFIR gui`, `v1.3.3`–`v1.3.9`)**:
+  - **`03 2FA` tab**: Built-in approval listener compatible with `--2fa-discord 127.0.0.1:19455` (1-click **Approve / Deny** + Active Forge Share Seed Rotator).
+  - **`04 OTP & QR` tab**: Generates 100% offline **ISO/IEC 18004 QR codes** for Google Authenticator / Authy / 1Password and includes a **live 6-digit TOTP verifier**.
 - **Discord Bot 2FA (`--2fa-discord` + `tools/judecca_discord_2fa_bot.py`)**: Pairs the compiler with the bundled Discord 2FA companion bot (`tools/judecca_discord_2fa_bot.py`) for interactive out-of-band approval.
   ```bash
   # Run the companion Discord 2FA bot

@@ -27,22 +27,30 @@
 - **原因:** `libSDL2-2.0.so.0` がインストールされていません。
 - **解決策:** SDL2 をインストールする（Arch なら `sudo pacman -S sdl2`、Debian/Ubuntu なら `sudo apt install libsdl2-2.0-0`）か、`FIR_GUI_HEADLESS_PPM=/tmp/out.ppm ./your_app` でヘッドレステストを実行してください。
 
-### Linux 上での Windows `.exe` クロスコンパイルが失敗する
-- **原因:** `x86_64-w64-mingw32-gcc` がインストールされていません。
-- **解決策:** MinGW-w64 をインストールしてください（Arch なら `sudo pacman -S mingw-w64-gcc`、Debian/Ubuntu なら `sudo apt install gcc-mingw-w64-x86-64`）。
+### ヘッドレスサーバーや Wayland / タイリング WM で `judeccaFIR gui` を使う場合
+- **ヘッドレスサーバー（`$DISPLAY` がない環境）:** X11 ウィンドウの代わりに `./judeccaFIR gui --web --port 19455` でローカルホスト専用のコントロールセンターを起動してください。
+- **Wayland / タイリング WM（Hyprland / Sway / i3）:** `judeccaFIR gui` は XWayland 上で動作し、`ConfigureNotify` のリサイズに追従して 4 分割のコンパクト表示（`900x520`、`800x480`）でも重なりなく描画されます。初期サイズを指定したい場合は `./judeccaFIR gui --size 1200x760` を使います。
+- **Cairo / PangoCairo 未導入の最小 Linux:** 内蔵の 8×8 ビットマップレンダラーへ自動的にフォールバックします。
+
+### Linux 上での Windows `.exe` クロスコンパイル
+- **`--fir --target windows-x86_64` の直接ビルド:** MinGW 不要で Linux から直接 Windows PE32+ `.exe` を生成できます（`./judeccaFIR build app.jds --fir --target windows-x86_64 -o app.exe`）。
+- **`--fir` なしの C ランタイム手動クロスリンク時のみ**、`x86_64-w64-mingw32-gcc` が必要です。
 
 ---
 
 ## よくある質問（FAQ）
 
+### ターミナルで `./judeccaFIR` を実行するとウィザードが開きますが、CI スクリプトでは開きませんか？
+仕様どおりの動作です（`v1.3.4` 以降）。引数なしで実行された際に TTY かどうかを自動判定し、対話型ターミナルでは番号選択ウィザード（KO/EN/JA 自動判定、`L` で切替）を起動し、CI やパイプなどの非 TTY 環境では通常の `Usage:` のみを出力して終了します。CLI ヘルプ全体は `./judeccaFIR --help` でいつでも確認できます。
+
 ### コンパイル済みアプリを実行するのに、エンドユーザー側へ Rust をインストールする必要はありますか？
-**いいえ。** `judecca build --fir` でビルドされた実行ファイルは、Rust ランタイム依存が一切ないスタンドアロンのネイティブ Linux ELF64 または Windows PE64 `.exe` バイナリ（約 18〜43 KB）です。
+**いいえ。** `judeccaFIR build --fir` でビルドされた実行ファイルは、Rust ランタイム依存が一切ないスタンドアロンのネイティブ Linux ELF64・Windows PE32+ `.exe`・ARM64 Linux・Apple Silicon ARM64 Mach-O バイナリです。
 
 ### チームメイトが同じ `.j9` ファイルを実行したのに結果が異なるのはなぜですか？
 **Personal Forge (`FIRF1`)** が `.j9` ペイロードを固有の 256-bit シードに紐づけるためです。チームや CI で同じ復号・ビルド環境を共有するには、64文字の16進シードを `.fir_forge.key` に保存し、`./judeccaFIR forge-seal` / `forge-unseal`（または `--seed`）へ渡してください。
 
 ### Judecca FIR に外部 Rust クレートへの依存はありますか？
-**ゼロです。** `v1.3.2` の `main` ブランチには **Rust ファイルも外部クレートも 0 個**です。`2.2 MB` の `judeccaFIR` 単体バイナリ（`make download-seed`、`libc.so.6` のみ依存、Rust 文字列 `0`、`B1 == B2` 不動点 `8db93567...`）とシステム `cc` だけで完全にオフライン開発・自己再ビルド（`make selfhost`）できます。
+**ゼロです。** `v1.3.9` の `main` ブランチには **Rust ファイルも外部クレートも 0 個**です。単体の `judeccaFIR` バイナリ（`make download-seed`、`libc.so.6` のみ依存、Rust 文字列 `0`、`B1 == B2` 不動点検証済み）とシステム `cc` だけで完全にオフライン開発・自己再ビルド（`make selfhost`）できます。
 
 ### Judecca FIR は本当に商用利用も含めて無料ですか？
 **はい。** Judecca FIR は **MIT ライセンス** の下で公開されています。

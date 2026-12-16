@@ -1,0 +1,142 @@
+[日本語](Native-Studio-and-Wizard-ja) · **English** · [한국어](Native-Studio-and-Wizard-ko)
+
+# Native Compiler Studio & Interactive Wizard (`v1.3.9`)
+
+Starting in `v1.3.3`–`v1.3.9`, `judeccaFIR` ships both a **built-in native desktop Compiler Studio (`judeccaFIR gui`)** and a **beginner-friendly interactive terminal wizard (`judeccaFIR`)** inside the single standalone binary — with **zero browser required** and **zero static GUI library linkage** (`ldd judeccaFIR` still depends only on `libc.so.6`).
+
+> [!TIP]
+> New to Judecca FIR? Run `./judeccaFIR` in any terminal to launch the interactive wizard, or `./judeccaFIR gui` to open the full native desktop studio with an integrated code editor, 5-target cross-compiler, and offline OTP/QR tools.
+
+---
+
+## Architecture & Workflow
+
+```mermaid
+flowchart LR
+    A["judeccaFIR binary (libc.so.6 only)"] --> B["judeccaFIR gui (Native OS Window)"]
+    A --> C["judeccaFIR gui --web (Headless Localhost)"]
+    A --> D["judeccaFIR / wizard (Interactive TTY)"]
+    B --> E["dlopen: X11 + Cairo / PangoCairo (Bitmap fallback)"]
+    B --> F["01 Workspace · 02 Templates · 03 2FA · 04 OTP & QR"]
+    F --> G["5 Targets: Linux x64 · Windows .exe · ARM64 Linux · ARM64 macOS · WASM"]
+```
+
+---
+
+## 1. Built-In Native Compiler Studio (`judeccaFIR gui`)
+
+```bash
+# Open the native desktop Compiler Studio
+./judeccaFIR gui
+
+# Specify an initial window size (great for floating or tiling WMs)
+./judeccaFIR gui --size 1200x760
+
+# Headless server fallback (localhost-only web control center, no browser needed for native mode)
+./judeccaFIR gui --web --port 19455
+```
+
+### Zero Static GUI Linkage
+- `judeccaFIR` links **only `libc.so.6`** at build time.
+- At runtime, `judeccaFIR gui` dynamically loads `libX11.so.6` alongside Cairo and PangoCairo (`dlopen`) for crisp anti-aliased UI rendering and full **KO / EN / JA** CJK typography (`IBM Plex Sans KR` / `Noto Sans CJK` / `JetBrains Mono`).
+- If Cairo/PangoCairo are not installed on a minimal Linux system, the window automatically degrades to the built-in 8×8 bitmap renderer without crashing.
+- For headless servers without a display server, pass `--web` to serve the localhost-only Control Center (`127.0.0.1`).
+
+### Responsive Tiling WM Support
+The native window handles `ConfigureNotify` resize events dynamically and scales card heights, sidebar spacing, editor/console panes, and QR panels with zero overlapping elements across:
+- **Tiling WMs** (Hyprland, Sway, i3): half-screen tiles (`900x1040`) and compact quarter-screen tiles (`900x520`, `800x480`)
+- **Floating windows**: default `1120x720` or custom `--size WxH`
+- **Live language switcher**: switch between **KO | EN | JA** directly in the sidebar without restarting.
+
+### The 4 Studio Tabs
+
+| Tab | What You Can Do |
+|---|---|
+| **`01 Workspace`** | Interactive folder browser (`..`, subdirectories, `+ New File`), 64 KiB editable code editor with syntax highlighting, auto-indent, mouse click-to-cursor, and wheel scroll; **5-target cross-compile** (`Linux x64`, `Windows .exe`, `ARM64`, `macOS`, `WASM`); 3 presets + 5 granular security toggles (`--print-result`, `forge-bind`, `--enc-strings`, `--shield=max`, `--fir`); editable output path; 1-click `Check`, `Build`, and `Run`. |
+| **`02 Templates`** | Ready-to-run starter templates & Quick Start samples that load straight into the `01 Workspace` editor for immediate editing, building, and testing. |
+| **`03 2FA`** | Built-in live 2FA approval listener compatible with `judeccaFIR build --2fa-discord 127.0.0.1:19455` (1-click **Approve** / **Deny** + test request) and an **Active Forge Share Seed Rotator**. |
+| **`04 OTP & QR`** | 100% offline **ISO/IEC 18004 QR code** generator for Google Authenticator / Authy / 1Password, editable OTP key path/label/PIN, and a **live 6-digit TOTP verifier**. |
+
+### Editor Keyboard Shortcuts (`01 Workspace`)
+
+| Shortcut | Action |
+|---|---|
+| `Ctrl+S` | Save the active file to disk |
+| `Ctrl+B` | Build the active file with the selected target and security flags |
+| `Ctrl+R` | Run the active file and stream output to the console pane |
+| `Arrow` / `Home` / `End` / `PgUp` / `PgDn` | Navigate cursor and viewport |
+| Mouse click / scroll wheel | Place cursor directly / scroll editor and file list |
+
+<details>
+<summary><strong>Shell recipes (bash &amp; fish) for Native Studio &amp; Live 2FA</strong></summary>
+
+**bash**
+```bash
+# 1) Launch Native Studio with a custom size
+./judeccaFIR gui --size 1200x760
+
+# 2) In another terminal, trigger a build gated by the Studio's 03 2FA approval tab
+./judeccaFIR build hello.jds --fir --2fa-discord 127.0.0.1:19455 -o hello_approved
+```
+
+**fish**
+```fish
+# 1) Launch Native Studio with a custom size
+./judeccaFIR gui --size 1200x760
+
+# 2) Trigger a build gated by the Studio's 03 2FA approval tab
+./judeccaFIR build hello.jds --fir --2fa-discord 127.0.0.1:19455 -o hello_approved
+```
+
+</details>
+
+---
+
+## 2. Beginner Interactive Terminal Wizard (`judeccaFIR` / `judeccaFIR wizard`)
+
+Running `./judeccaFIR` with no arguments inside an interactive terminal (TTY) automatically launches the numbered **Interactive Terminal Wizard**.
+
+> [!NOTE]
+> Non-TTY invocations (CI pipelines, scripts, pipes) are never blocked: when stdout/stdin is not a TTY, `./judeccaFIR` prints the standard `Usage:` summary and exits cleanly.
+
+```bash
+# Auto-opens the wizard when run on a TTY
+./judeccaFIR
+
+# Explicitly invoke the wizard
+./judeccaFIR wizard
+
+# Print full CLI help and exit 0
+./judeccaFIR --help
+./judeccaFIR -h
+./judeccaFIR help
+```
+
+### Wizard Features
+- **Automatic KO / EN / JA detection** from system locale — press **`L`** at any prompt to switch languages live.
+- **1-Click Quick Start**: scaffolds and runs a working `.jds` example in seconds.
+- **Interactive Folder File Picker**: browse directories and select `.jds` / `.jjs` / `.jai` / `.jud` / `.j9` source files without typing paths.
+- **Protection Presets**: choose Standard, Protected (`--fir`), or Hardened (`--fir --shield=max --enc-strings`) builds.
+- **Guided `forge-bind` & 2FA Setup**: step-by-step prompts for binding source literals and initializing offline TOTP + PIN 2FA keys.
+
+---
+
+## 3. 5-Target Cross-Compilation Matrix
+
+Both the Native Studio (`01 Workspace`) and the CLI (`--target <name>`) compile directly to all 5 native targets from a single Linux x86-64 `judeccaFIR` binary — **no LLVM, no MinGW, no Emscripten**:
+
+| Target Flag | Output Format | Notes |
+|---|---|---|
+| `linux-x86_64` | Linux ELF64 | Default native target (`~15–18 KB` with `--fir`) |
+| `windows-x86_64` | Windows PE32+ `.exe` | Direct cross-compile on Linux, no MinGW required |
+| `aarch64-linux` | ARM64 Linux ELF64 | Direct cross-compile for servers, SBCs, and ARM64 containers |
+| `aarch64-macos` | Apple Silicon ARM64 Mach-O | Direct cross-compile for Apple Silicon Macs |
+| `wasm32` | WebAssembly 1.0 `.wasm` | `~455 B–955 B` binary or `--web-out <dir>` browser bundle (`.jds` / `.jjs`) |
+
+---
+
+## Related Guides
+
+- [Getting Started](Getting-Started) — Download `v1.3.9` and run your first program in 60 seconds
+- [FIR2 Shield & Server Lease](FIR2-Shield-and-Server-Lease) — Deep dive on `--fir`, `--shield=max|stealth`, offline 2FA, and `firl-serve`
+- [Tools, IDE & Self-Hosting](Tools-and-IDE) — Built-in LSP 3.17 server, `bindgen`, VS Code extension, and 0%-Rust self-rebuild

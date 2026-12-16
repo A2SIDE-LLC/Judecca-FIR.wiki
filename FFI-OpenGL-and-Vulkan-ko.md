@@ -1,8 +1,8 @@
 [日本語](FFI-OpenGL-and-Vulkan-ja) · [English](FFI-OpenGL-and-Vulkan) · **한국어**
 
-# 동적 FFI, OpenGL GPU 3D 및 네이티브 Vulkan 1.x (`v1.3.2`)
+# 동적 FFI, OpenGL GPU 3D 및 네이티브 Vulkan 1.x (`v1.3.9`)
 
-`judeccaFIR 1.3.2`은 순수 `.jds` 프로그램에서 **Rust 스타일 동적 FFI(`ffi_*`)**, **C 헤더 자동 바인딩 생성기(`bindgen`)**, **하드웨어 가속 OpenGL 3D(`gl3d_*`)**, 그리고 **네이티브 동적 Vulkan 1.x(`vk_*` & `vk3d_*`)**를 지원합니다. **Rust 0%**, **사용자 C 코드 0줄**, 그리고 그래픽스/윈도잉 라이브러리에 대한 **정적 링크 제로**로 동작합니다.
+`judeccaFIR 1.3.9`는 순수 `.jds` 프로그램에서 **Rust 스타일 동적 FFI(`ffi_*`)**, **C 헤더 자동 바인딩 생성기(`bindgen`)**, **하드웨어 가속 OpenGL 3D(`gl3d_*`)**, 그리고 **네이티브 동적 Vulkan 1.x(`vk_*` & `vk3d_*`)**를 지원합니다. **Rust 0%**, **사용자 C 코드 0줄**, 그리고 그래픽스/윈도잉 라이브러리에 대한 **정적 링크 제로**로 동작합니다.
 
 ---
 
@@ -101,7 +101,7 @@ fn main() -> word {
 
 ## 3. 하드웨어 가속 OpenGL 3D (`gl3d_*`)
 
-`gl3d_*` 표준 라이브러리는 `libSDL2-2.0.so.0`와 `libGL.so.1`을 `dlopen`으로 동적 로드하여, 순수 `.jds` 코드만으로 깊이 버퍼(Z-buffer), 원근 카메라, 음영이 적용된 복셀/박스 지오메트리, 2D HUD 오버레이를 포함한 하드웨어 가속 3D 렌더링을 수행합니다.
+`gl3d_*` 표준 라이브러리는 `libSDL2-2.0.so.0`와 `libGL.so.1`을 `dlopen`으로 동적 로드해, 순수 `.jds` 코드만으로 깊이 버퍼(Z-buffer), 원근 카메라, 음영이 들어간 복셀/박스 지오메트리, 2D HUD 오버레이까지 하드웨어 가속으로 렌더링합니다.
 
 | 내장 함수 | 시그니처 | 설명 |
 |---|---|---|
@@ -250,4 +250,4 @@ fn main() -> word {
 
 - [표준 라이브러리: f64, FS, 소켓, GUI](Stdlib-f64-and-GUI-ko) — 2D 60 FPS GUI(`gui_*`), `f64` 수학 연산, 파일시스템, TCP 소켓
 - [동시성, JSON 및 HTTP/HTTPS (TLS)](Concurrency-JSON-and-HTTP-ko) — 멀티스레딩, 원자적 연산, 채널, JSON, `dlopen(libssl)` HTTPS
-- [시작하기 (Getting Started)](Getting-Started-ko) — `judeccaFIR 1.3.2` 다운로드 및 첫 프로그램 실행
+- [시작하기 (Getting Started)](Getting-Started-ko) — `judeccaFIR 1.3.9` 다운로드 및 첫 프로그램 실행

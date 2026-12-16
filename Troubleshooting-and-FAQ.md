@@ -27,22 +27,30 @@
 - **Cause:** `libSDL2-2.0.so.0` is not installed.
 - **Fix:** Install SDL2 (`sudo pacman -S sdl2` on Arch, `sudo apt install libsdl2-2.0-0` on Debian/Ubuntu), or test headlessly with `FIR_GUI_HEADLESS_PPM=/tmp/out.ppm ./your_app`.
 
-### Windows `.exe` cross-compile fails on Linux
-- **Cause:** `x86_64-w64-mingw32-gcc` is not installed.
-- **Fix:** Install MinGW-w64 (`sudo pacman -S mingw-w64-gcc` on Arch, `sudo apt install gcc-mingw-w64-x86-64` on Debian/Ubuntu).
+### `judeccaFIR gui` on headless servers or Wayland / Tiling WMs
+- **Headless server (no `$DISPLAY`):** Run `./judeccaFIR gui --web --port 19455` to start the localhost-only Control Center instead of opening an X11 window.
+- **Wayland / Tiling WMs (Hyprland, Sway, i3):** `judeccaFIR gui` works over XWayland and handles dynamic `ConfigureNotify` resizing down to compact quarter-screen tiles (`900x520`, `800x480`). You can also set an explicit initial size with `./judeccaFIR gui --size 1200x760`.
+- **Minimal Linux without Cairo/PangoCairo:** `judeccaFIR gui` automatically falls back to its built-in 8×8 bitmap renderer.
+
+### Windows `.exe` cross-compile on Linux
+- **Direct `--fir --target windows-x86_64`:** Emits Windows PE32+ `.exe` directly on Linux with **zero MinGW required** (`./judeccaFIR build app.jds --fir --target windows-x86_64 -o app.exe`).
+- **Non-`--fir` C-linked builds:** Only required if manually cross-linking C runtime code with `x86_64-w64-mingw32-gcc`.
 
 ---
 
 ## Frequently Asked Questions
 
+### Why does `./judeccaFIR` open an interactive wizard in my terminal, but not in CI scripts?
+By design (`v1.3.4`+), `./judeccaFIR` with no arguments detects whether stdin/stdout is a TTY. Interactive terminals open the numbered wizard (with KO/EN/JA auto-detection; press `L` to switch), while non-TTY scripts and pipes print the standard `Usage:` summary and exit cleanly. Use `./judeccaFIR --help` to view full CLI help at any time.
+
 ### Do end-users need Rust installed to run my compiled app?
-**No.** Executables built with `judecca build --fir` are standalone native Linux ELF64 or Windows PE64 `.exe` binaries (~18–43 KB) with zero Rust runtime dependency.
+**No.** Executables built with `judeccaFIR build --fir` are standalone native Linux ELF64, Windows PE32+ `.exe`, ARM64 Linux, or Apple Silicon ARM64 Mach-O binaries with zero Rust runtime dependency.
 
 ### Why did my teammate get a different result from my `.j9` file?
 Because **Personal Forge (`FIRF1`)** seals `.j9` payloads to a specific 256-bit seed. To share the same unseal/build identity across a team or CI, store one 64-hex seed in `.fir_forge.key` and pass it to `./judeccaFIR forge-seal` / `forge-unseal` (or `--seed`).
 
 ### Does Judecca FIR have any external Rust crate dependencies?
-**Zero.** On `main` (`v1.3.2`), there are **0 Rust files** and **0 external crates**. Download the `2.2 MB` `judeccaFIR` binary (`make download-seed`, `libc.so.6` only, `0` Rust strings, `B1 == B2` fixed-point `8db93567...`) and rebuild offline with `make selfhost` using only your system C linker (`cc`).
+**Zero.** On `main` (`v1.3.9`), there are **0 Rust files** and **0 external crates**. Download the standalone `judeccaFIR` binary (`make download-seed`, `libc.so.6` only, `0` Rust strings, `B1 == B2` fixed-point verified) and rebuild offline with `make selfhost` using only your system C linker (`cc`).
 
 ### Is Judecca FIR truly free for commercial use?
 **Yes.** Judecca FIR is licensed under the **MIT License**.

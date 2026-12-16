@@ -1,21 +1,35 @@
-### Judecca FIR Wiki (`v1.3.2`)
+### Judecca FIR Wiki (`v1.3.9`)
+
+[EN](Home-en) · [한국어](Home-ko) · [日本語](Home)
+
+---
 
 <details open>
 <summary><strong>日本語</strong></summary>
 
+**Start Here**
 - [ホーム](Home)
 - [はじめに](Getting-Started-ja)
 - [チュートリアル：ゼロからゲーム開発まで](Tutorials-Zero-to-Game-ja)
-- [JDS 言語リファレンス](JDS-Language-Reference-ja)
-- [5 層構文ガイド](5-Tier-Syntax-ja)
+
+**Native Studio & CLI**
+- [ネイティブ Studio & 対話型ウィザード](Native-Studio-and-Wizard-ja)
+- [ツール・IDE・セルフホスティング](Tools-and-IDE-ja)
+- [パッケージマネージャ (`styx`)](Package-Manager-ja)
+
+**Security & 2FA**
 - [Personal Forge (FIRF1)](Personal-Forge-ja)
 - [FIR2 Shield & サーバーリース](FIR2-Shield-and-Server-Lease-ja)
+
+**Language & Targets**
+- [JDS 言語リファレンス](JDS-Language-Reference-ja)
+- [5 層構文ガイド](5-Tier-Syntax-ja)
 - [標準ライブラリ：f64・FS・ソケット・GUI](Stdlib-f64-and-GUI-ja)
 - [並行処理・JSON・HTTP/HTTPS](Concurrency-JSON-and-HTTP-ja)
 - [動的 FFI・OpenGL 3D・Vulkan 1.x](FFI-OpenGL-and-Vulkan-ja)
 - [WebAssembly 1.0 & `.jjs`](WebAssembly-and-JJS-ja)
-- [パッケージマネージャ (`styx`)](Package-Manager-ja)
-- [ツール・IDE・セルフホスティング](Tools-and-IDE-ja)
+
+**Reference**
 - [トラブルシューティング & FAQ](Troubleshooting-and-FAQ-ja)
 
 </details>
@@ -23,19 +37,29 @@
 <details>
 <summary><strong>English</strong></summary>
 
+**Start Here**
 - [Home](Home-en)
 - [Getting Started](Getting-Started)
 - [Tutorials: Zero to Game](Tutorials-Zero-to-Game)
-- [JDS Language Reference](JDS-Language-Reference)
-- [5-Tier Syntax Guide](5-Tier-Syntax)
+
+**Native Studio & CLI**
+- [Native Studio & Interactive Wizard](Native-Studio-and-Wizard)
+- [Tools, IDE & Self-Hosting](Tools-and-IDE)
+- [Package Manager (`styx`)](Package-Manager)
+
+**Security & 2FA**
 - [Personal Forge (FIRF1)](Personal-Forge)
 - [FIR2 Shield & Server Lease](FIR2-Shield-and-Server-Lease)
+
+**Language & Targets**
+- [JDS Language Reference](JDS-Language-Reference)
+- [5-Tier Syntax Guide](5-Tier-Syntax)
 - [Stdlib: f64, FS, Sockets & GUI](Stdlib-f64-and-GUI)
 - [Concurrency, JSON & HTTP](Concurrency-JSON-and-HTTP)
 - [Dynamic FFI, OpenGL 3D & Vulkan](FFI-OpenGL-and-Vulkan)
 - [WebAssembly 1.0 & `.jjs`](WebAssembly-and-JJS)
-- [Package Manager (`styx`)](Package-Manager)
-- [Tools, IDE & Self-Hosting](Tools-and-IDE)
+
+**Reference**
 - [Troubleshooting & FAQ](Troubleshooting-and-FAQ)
 
 </details>
@@ -43,19 +67,29 @@
 <details>
 <summary><strong>한국어</strong></summary>
 
+**시작하기**
 - [홈](Home-ko)
 - [시작하기](Getting-Started-ko)
 - [튜토리얼: 기초부터 게임 개발까지](Tutorials-Zero-to-Game-ko)
-- [JDS 언어 레퍼런스](JDS-Language-Reference-ko)
-- [5계층 문법 가이드](5-Tier-Syntax-ko)
+
+**네이티브 스튜디오 & CLI**
+- [네이티브 스튜디오 & 대화형 마법사](Native-Studio-and-Wizard-ko)
+- [도구, IDE 및 셀프 호스팅](Tools-and-IDE-ko)
+- [패키지 매니저 (`styx`)](Package-Manager-ko)
+
+**보안 & 2FA**
 - [Personal Forge (FIRF1)](Personal-Forge-ko)
 - [FIR2 Shield 및 서버 리스](FIR2-Shield-and-Server-Lease-ko)
+
+**언어 & 타깃**
+- [JDS 언어 레퍼런스](JDS-Language-Reference-ko)
+- [5계층 문법 가이드](5-Tier-Syntax-ko)
 - [표준 라이브러리: f64, FS, 소켓, GUI](Stdlib-f64-and-GUI-ko)
 - [동시성, JSON 및 HTTP](Concurrency-JSON-and-HTTP-ko)
 - [동적 FFI, OpenGL 3D 및 Vulkan](FFI-OpenGL-and-Vulkan-ko)
 - [WebAssembly 1.0 및 `.jjs`](WebAssembly-and-JJS-ko)
-- [패키지 매니저 (`styx`)](Package-Manager-ko)
-- [도구, IDE 및 셀프 호스팅](Tools-and-IDE-ko)
+
+**레퍼런스**
 - [문제 해결 및 FAQ](Troubleshooting-and-FAQ-ko)
 
 </details>

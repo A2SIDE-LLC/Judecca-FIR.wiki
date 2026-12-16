@@ -1,6 +1,6 @@
 [日本語](Getting-Started-ja) · **English** · [한국어](Getting-Started-ko)
 
-# Getting Started (`v1.3.2` — No Rust Required)
+# Getting Started (`v1.3.9` — No Rust Required)
 
 ## Prerequisites
 
@@ -10,26 +10,42 @@
 - **Optional**:
   - `libSDL2-2.0.so.0` (Linux) for live 60 FPS GUI windows (`examples/galaga.jds`, falls back automatically to headless PPM mode if absent).
 
-## 1. Download the `v1.3.2` Standalone Compiler (2.2 MB)
+## 1. Download the `v1.3.9` Standalone Compiler
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judeccaFIR --version
-# -> judeccaFIR 1.3.2
+# -> judeccaFIR 1.3.9
 ```
 
-Or download the standalone Linux x86-64 release archive directly (`2.2 MB`, `libc.so.6` only, `0` Rust strings, `B1 == B2` fixed-point `8db93567...`):
+Or download the standalone Linux x86-64 release archive directly (`libc.so.6` only, `0` Rust strings, `B1 == B2` fixed-point verified):
 
 ```bash
-curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.3.2/judeccaFIR-v1.3.2-linux-x86_64.tar.gz
-tar -xzf judeccaFIR-v1.3.2-linux-x86_64.tar.gz
+curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.3.9/judeccaFIR-v1.3.9-linux-x86_64.tar.gz
+tar -xzf judeccaFIR-v1.3.9-linux-x86_64.tar.gz
 ```
 
-> **Note:** Need the historical Rust stage-0 bootstrap seed? It is archived intact on the [`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) branch.
+> [!NOTE]
+> Need the historical Rust stage-0 bootstrap seed? It is archived intact on the [`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) branch.
 
 ## 2. 60-Second Quickstart
+
+### Zero-CLI Start: Native Compiler Studio & Interactive Wizard (`v1.3.9`)
+```bash
+# Open the built-in native desktop Compiler Studio (zero browser, libc.so.6 only)
+./judeccaFIR gui
+
+# Or launch the beginner interactive terminal wizard (auto-opens on TTY with no args)
+./judeccaFIR
+
+# Print full CLI help
+./judeccaFIR --help
+```
+
+> [!TIP]
+> The Native Studio includes a 64 KiB code editor (`Ctrl+S`/`Ctrl+B`/`Ctrl+R`), 5-target cross-compile buttons, live `--2fa-discord` approvals, and offline ISO/IEC 18004 QR + TOTP verification. See [Native Studio & Interactive Wizard](Native-Studio-and-Wizard) for full details.
 
 ### Run a `.jds` Program
 ```bash
@@ -50,7 +66,7 @@ JDS
 # Output: 42
 ```
 
-### Compile a Protected ~15 KB Linux ELF64 or Windows PE32+ `.exe` (`--fir`)
+### 5-Target Cross-Compile (`--fir` / `--target`)
 ```bash
 # Linux ELF64
 ./judeccaFIR build hello.jds --fir -o hello_fir
@@ -62,6 +78,28 @@ JDS
 file hello.exe
 # hello.exe: PE32+ executable for MS Windows 6.00 (console), x86-64, 2 sections
 ```
+
+<details>
+<summary><strong>All 5 targets (bash &amp; fish recipes)</strong></summary>
+
+**bash**
+```bash
+./judeccaFIR build hello.jds --fir --target linux-x86_64   -o hello_linux
+./judeccaFIR build hello.jds --fir --target windows-x86_64 -o hello.exe
+./judeccaFIR build hello.jds --fir --target aarch64-linux  -o hello_arm64
+./judeccaFIR build hello.jds --fir --target aarch64-macos  -o hello_macos
+./judeccaFIR build hello.jds       --target wasm32         -o hello.wasm
+```
+
+**fish**
+```fish
+for t in linux-x86_64 windows-x86_64 aarch64-linux aarch64-macos
+    ./judeccaFIR build hello.jds --fir --target $t -o "hello_$t"
+end
+./judeccaFIR build hello.jds --target wasm32 -o hello.wasm
+```
+
+</details>
 
 ### Build a Zero-LLVM WebAssembly 1.0 (`.wasm`) Browser Bundle (`--target wasm32`)
 ```bash
@@ -84,7 +122,7 @@ make selfhost
 make test
 ```
 
-## 3. Practical End-to-End Recipes (`v1.3.2`)
+## 3. Practical End-to-End Recipes (`v1.3.9`)
 
 ### Recipe 1: Zero-Linkage Vulkan 3D App (`vk3d_light` + `vk3d_open` + `vk3d_key_down`)
 
@@ -174,7 +212,7 @@ KEY="$(openssl rand -hex 32)"
 
 # 3) Prepare a symbol dictionary and neutral license notice
 printf 'alpha\nbravo\ncharlie\ndelta\n' > words.txt
-printf 'License: Commercial; Build: v1.3.2\n' > NOTICE.txt
+printf 'License: Commercial; Build: v1.3.9\n' > NOTICE.txt
 
 # 4) Build the hardened native binary (add --target windows-x86_64 for PE32+ .exe)
 ./judeccaFIR build hello.jds --fir \
@@ -213,11 +251,14 @@ Configure your reverse proxy serving `dist_web/` with a strict CSP header (no `'
 Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://app.example.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'
 ```
 
-## CLI Command Reference (`judeccaFIR 1.3.2`)
+## CLI Command Reference (`judeccaFIR 1.3.9`)
 
 | Command | Description |
 |---|---|
-| `judeccaFIR --version` | Print standalone compiler version (`judeccaFIR 1.3.2`) |
+| `judeccaFIR` / `judeccaFIR wizard` | Auto-launches the interactive terminal wizard on a TTY (KO/EN/JA, `L` to switch); prints `Usage:` cleanly in non-TTY scripts |
+| `judeccaFIR gui [--size WxH] [--web [--port N]]` | Launch the built-in Native Compiler Studio (4 tabs, code editor, 5-target build, live 2FA, offline QR/TOTP; `--web` for headless servers; see [Native Studio & Interactive Wizard](Native-Studio-and-Wizard)) |
+| `judeccaFIR --help` / `-h` / `help` | Print full CLI usage and exit `0` |
+| `judeccaFIR --version` | Print standalone compiler version (`judeccaFIR 1.3.9`) |
 | `judeccaFIR init <dir>` | Scaffold a new `.jds` starter project |
 | `judeccaFIR styx <init\|add\|remove\|install\|list\|build\|run\|publish\|search>` | Zero-dependency package manager with `judecca.toml` / `judecca.lock` and default registry `https://jud.a2side.com` (alias `pkg`; see [Package Manager](Package-Manager)) |
 | `judeccaFIR lsp` | Built-in zero-Rust LSP 3.17 server over JSON-RPC 2.0 stdio (diagnostics `E1001`–`E1005`, hover, definition, completion, `documentSymbol`; see [Tools & IDE](Tools-and-IDE)) |

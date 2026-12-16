@@ -1,6 +1,21 @@
 [日本語](Tools-and-IDE-ja) · **English** · [한국어](Tools-and-IDE-ko)
 
-# Tools, IDE & Self-Hosting (`v1.3.2`)
+# Tools, IDE & Self-Hosting (`v1.3.9`)
+
+## Built-In Native Compiler Studio (`judeccaFIR gui`) & Interactive Wizard (`judeccaFIR`)
+
+Starting in `v1.3.3`–`v1.3.9`, `judeccaFIR` embeds a **Native OS Desktop Compiler Studio** and a **Beginner Interactive Terminal Wizard** directly inside the standalone binary — zero browser required and zero static GUI linkage (`ldd` still shows `libc.so.6` only; X11 + Cairo/PangoCairo are loaded via `dlopen` with bitmap fallback):
+
+```bash
+./judeccaFIR gui                # Native OS window (4 tabs: Workspace, Templates, 2FA, OTP & QR)
+./judeccaFIR gui --size 1200x760
+./judeccaFIR gui --web          # Localhost-only fallback for headless servers
+./judeccaFIR                    # Interactive TTY wizard (auto-opens on TTY; non-TTY prints Usage:)
+./judeccaFIR --help             # Full CLI help (-h / help)
+```
+
+> [!TIP]
+> See **[Native Studio & Interactive Wizard](Native-Studio-and-Wizard)** for editor shortcuts (`Ctrl+S`/`Ctrl+B`/`Ctrl+R`), 5-target cross-compilation, tiling WM responsiveness, and live 2FA/QR setup.
 
 ## Built-in Zero-Rust LSP 3.17 Server (`judeccaFIR lsp`)
 
@@ -63,24 +78,25 @@ python3 tools/fir-studio/studio.py
 
 ## 100% Rust-Free Self-Hosting (`compiler-self/`)
 
-As of `v1.3.2`, the `main` branch contains **0 Rust files**. The entire compiler is written in **20 pure `.jud` modules (860 compiled functions, 5 targets: Linux x86_64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, Apple Silicon ARM64 Mach-O, and WebAssembly 1.0 `.wasm`)** that rebuild themselves into a byte-identical standalone binary (`2.2 MB`, `libc.so.6` only):
+As of `v1.3.9`, the `main` branch contains **0 Rust files**. The entire compiler is written in **20 pure `.jud` modules (865 compiled functions, 5 targets: Linux x86_64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, Apple Silicon ARM64 Mach-O, and WebAssembly 1.0 `.wasm`)** that rebuild themselves into a byte-identical standalone binary (`libc.so.6` only):
 
-| Forensic Check | Verified Result (`v1.3.2`) |
+| Forensic Check | Verified Result (`v1.3.9`) |
 |---|---|
-| `ldd judeccaFIR` | `libc.so.6` only |
-| `nm -C` Rust symbols | **0** (`860` pure `judecca_fn_*` functions) |
+| `ldd judeccaFIR` | `libc.so.6` only (zero static GUI/crypto/LLVM linkage) |
+| `nm -C` Rust symbols | **0** (`865` pure `judecca_fn_*` functions) |
 | `strings` Rust artifacts | **0** |
-| Self-rebuild fixed point (`B1 == B2`) | `sha256(B1) == sha256(B2)` (`8db93567...`, bit-identical) |
+| Self-rebuild fixed point (`B1 == B2`) | `sha256(B1) == sha256(B2)` (bit-identical reproducible build) |
 | `rustc`/`cargo` trap test (`exit 99`) | **0 invocations** |
 
 ### Rebuilding the Compiler & Running the 8-Test Suite (Zero Rust)
 
 ```bash
-make download-seed   # fetches v1.3.2 judeccaFIR (2.2 MB)
+make download-seed   # fetches v1.3.9 judeccaFIR standalone binary
 make selfhost        # rebuilds ./judeccaFIR from compiler-self/*.jud
 make test            # runs tests/run_tests.sh (all 8 E2E tests in ~12s)
 ```
 
+> [!NOTE]
 > **Bootstrap Provenance:** The original Rust stage-0 compiler, independent semantic oracle (`oracle_run`), and 151 Cargo unit tests are preserved intact on the [`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) branch.
 
 ## License
