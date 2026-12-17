@@ -1,6 +1,6 @@
 [日本語](Native-Studio-and-Wizard-ja) · [English](Native-Studio-and-Wizard) · **한국어**
 
-# 네이티브 컴파일러 스튜디오 & 대화형 마법사 (`v1.4.4`)
+# 네이티브 컴파일러 스튜디오 & 대화형 마법사 (`v1.4.5`)
 
 `v1.3.3`~`v1.4.0`부터 `judeccaFIR` 단일 바이너리 안에 **네이티브 데스크톱 컴파일러 스튜디오(`judeccaFIR gui`)**와 **입문자용 대화형 터미널 마법사(`judeccaFIR`)**가 기본 내장됩니다. 브라우저도 필요 없고, GUI 라이브러리 정적 링크도 없습니다(`ldd judeccaFIR`는 여전히 `libc.so.6` 하나에만 의존합니다).
 
@@ -54,7 +54,7 @@ flowchart LR
 |---|---|
 | **`01 Workspace`** | 폴더 탐색기(`..`, 하위 디렉터리, `+ New File`), 64 KiB 코드 에디터(문법 강조, 자동 들여쓰기, 마우스 클릭 커서 이동, 휠 스크롤), **5대 타깃 크로스 컴파일**(`Linux x64`, `Windows .exe`, `ARM64`, `macOS`, `WASM`), 프리셋 3종 + 세부 보안 토글 5종(`--print-result`, `forge-bind`, `--enc-strings`, `--shield=max`, `--fir`), 출력 경로 편집, 원클릭 `Check` / `Build` / `Run` |
 | **`02 Templates`** | 바로 실행해 볼 수 있는 입문 템플릿과 퀵스타트 예제를 클릭 한 번으로 `01 Workspace` 에디터에 불러와 수정·빌드 |
-| **`03 2FA`** | `judeccaFIR build --2fa-discord 127.0.0.1:19455`와 연동되는 실시간 2FA 빌드 승인 대기열(원클릭 **승인 / 거부** + 테스트 요청) 및 **Forge 공유 시드 교체기(Seed Rotator)** |
+| **`03 2FA`** | `judeccaFIR build --2fa-discord 127.0.0.1:19455`와 연동되는 실시간 2FA 빌드 승인 대기열(원클릭 **승인 / 거부** + 테스트 요청) 및 **Forge 공유 시드 교체기(Seed Rotator)**. `v1.4.5`부터 기본 닫힘(`X-Request-Token` 및 요청별 128비트 `poll_secret` 필수, 아래 참고). |
 | **`04 OTP & QR`** | Google Authenticator / Authy / 1Password용 100% 오프라인 **ISO/IEC 18004 QR 코드** 생성, OTP 키 파일 경로·라벨·PIN 편집, **실시간 6자리 TOTP 검증기** |
 
 ### 에디터 단축키 (`01 Workspace`)
@@ -89,6 +89,9 @@ flowchart LR
 ```
 
 </details>
+
+> [!NOTE]
+> **2FA 승인 브리지 기본 닫힘 (`v1.4.5`):** 네이티브 `judeccaFIR gui`와 `fir_gui_server`(`--web`)는 기본으로 `POST /request`에 `X-Request-Token`(`JUDECCA_2FA_REQ_TOKEN` 또는 시작 시 생성되는 32자리 16진수 난수 토큰), `GET /poll`에 요청별 128비트 `poll_secret`을 요구합니다. 해제하려면 `--allow-open-requests`를 명시적으로 전달하세요.
 
 ---
 
@@ -151,6 +154,6 @@ flowchart LR
 
 ## 관련 문서
 
-- [시작하기 (Getting Started)](Getting-Started-ko) — `v1.4.4` 다운로드 및 60초 퀵스타트
+- [시작하기 (Getting Started)](Getting-Started-ko) — `v1.4.5` 다운로드 및 60초 퀵스타트
 - [FIR2 Shield 및 서버 리스](FIR2-Shield-and-Server-Lease-ko) — `--fir`, `--shield=max|stealth`, 오프라인 2FA, `firl-serve` 상세 가이드
 - [도구, IDE 및 셀프 호스팅](Tools-and-IDE-ko) — 내장 LSP 3.17 서버, `bindgen`, VS Code 확장, Rust 0% 자가 재빌드

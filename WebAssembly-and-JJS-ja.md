@@ -1,8 +1,8 @@
 **日本語** · [English](WebAssembly-and-JJS) · [한국어](WebAssembly-and-JJS-ko)
 
-# WebAssembly 1.0（`--target wasm32`）＆ `.jjs` Web フロントエンド（`v1.4.4`）
+# WebAssembly 1.0（`--target wasm32`）＆ `.jjs` Web フロントエンド（`v1.4.5`）
 
-`judeccaFIR 1.4.4` では、Linux x86-64 ELF64・Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O に続く **第 5 のネイティブターゲット** として **WebAssembly 1.0（`.wasm`）** をサポートし、JavaScript ライクな **`.jjs`** Web フロントエンド、ワンコマンドの **`--web-out <dir>`** バンドラ、さらに強化された **`--fir-shield` ＋ `firl-web-serve`** 保護を備えています。
+`judeccaFIR 1.4.5` では、Linux x86-64 ELF64・Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O に続く **第 5 のネイティブターゲット** として **WebAssembly 1.0（`.wasm`）** をサポートし、JavaScript ライクな **`.jjs`** Web フロントエンド、ワンコマンドの **`--web-out <dir>`** バンドラ、さらに強化された **`--fir-shield` ＋ `firl-web-serve`** 保護を備えています。
 
 ---
 
@@ -29,7 +29,7 @@ Judecca FIR は純粋な `.jud` コンパイラバックエンドから標準の
 
 ## 2. `.jjs` JS フレンドリー Web 構文
 
-`.jds` に加え、`judeccaFIR 1.4.4` は馴染みのある JavaScript 風の **`.jjs`** 構文をサポートし、そのまま WebAssembly 1.0 へコンパイルします。
+`.jds` に加え、`judeccaFIR 1.4.5` は馴染みのある JavaScript 風の **`.jjs`** 構文をサポートし、そのまま WebAssembly 1.0 へコンパイルします。
 
 - **宣言・関数**：`function name(a, b) { ... }`、`let x = ...;`、`const C = ...;`
 - **制御構文**：`if (...) { ... } else { ... }`、`while (...) { ... }`、`for (let i = 0; i < n; i = i + 1) { ... }`
@@ -161,7 +161,8 @@ KEY="$(printf '%02x' $(seq 1 32))"
 - **`--origin <origin>`**：厳格な CORS / `Origin` ヘッダ検証により未認可オリジンからのリース取得を拒否します。
 - **`--ttl <seconds>`**：短命のリース有効期限を設定します。
 - **`--rate-limit <req/min>`**：IP 単位のレート制限（HTTP `429` 応答）で自動取得を抑制します。
-- **防御機能（`v1.2.7–v1.4.4`）**：HTTP/FIRL リクエストスマグリング（`Transfer-Encoding` および重複 `Content-Length`）を拒否し、**Slowloris 5 秒デッドライン**、サーバーシークレット付き **HMAC-SHA256** `/lease` 証明（`FIRL_PROOF_SECRET` / `--proof-secret` / 一時 CSPRNG。`v1.4.4` 以降は未認証証明を拒否）、**OS CSPRNG IP 紐付けナンス**、ループバック上のプロキシ信頼を明示しない場合の偽装 `X-Forwarded-For` / `CF-Connecting-IP` 無視、および定数時間比較 **`fir_ct_eq`** を強制します。
+- **防御機能（`v1.2.7–v1.4.5`）**：HTTP/FIRL リクエストスマグリング（`Transfer-Encoding` および重複 `Content-Length`）を拒否し、**Slowloris 5 秒デッドライン**、サーバーシークレット付き **HMAC-SHA256** `/lease` 証明（`FIRL_PROOF_SECRET` / `--proof-secret` / 一時 CSPRNG。`v1.4.4` 以降は未認証証明を拒否）、**OS CSPRNG IP 紐付けナンス**、ループバック上のプロキシ信頼を明示しない場合の偽装 `X-Forwarded-For` / `CF-Connecting-IP` 無視、および定数時間比較 **`fir_ct_eq`** を強制します。
+- **バックエンド証明エンドポイント（`v1.4.5` `--web-out` `loader.js`）**：旧 `proofMix` を削除し、`loader.js` は `/api/lease-proof`（`window.__JUDECCA_LEASE_PROOF_URL__` で上書き可能、`credentials: 'include'`）から署名済み証明（またはプロキシ経由リース）を取得します。`FIRL_PROOF_SECRET` は必ず認証済みバックエンドにのみ保持し、ブラウザ JS には**決して**埋め込まないでください。
 - ネイティブ TCP リースでは `judeccaFIR firl-serve --require-nonce` によりセッションナンス検証を必須化できます（詳細：[FIR2 Shield & サーバーリース](FIR2-Shield-and-Server-Lease-ja)）。
 
 ---
@@ -293,7 +294,7 @@ python3 -m http.server -d dist_web 8080
 
 ## 関連ページ
 
-- [はじめに (Getting Started)](Getting-Started-ja) — `judeccaFIR 1.4.4` のダウンロードと最初のプログラム実行
+- [はじめに (Getting Started)](Getting-Started-ja) — `judeccaFIR 1.4.5` のダウンロードと最初のプログラム実行
 - [Personal Forge (FIRF1)](Personal-Forge-ja) — ビルダー固有 256 ビット識別子とサイレントデコイ保護
 - [FIR2 Shield & サーバーリース](FIR2-Shield-and-Server-Lease-ja) — Linux・Windows・ARM64 向けネイティブ実行ファイル保護
 - [ツール・IDE・セルフホスティング](Tools-and-IDE-ja) — VS Code 拡張機能、`check --json`、`fmt`、Rust 0% セルフ再ビルド

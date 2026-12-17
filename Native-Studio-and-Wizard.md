@@ -1,6 +1,6 @@
 [日本語](Native-Studio-and-Wizard-ja) · **English** · [한국어](Native-Studio-and-Wizard-ko)
 
-# Native Compiler Studio & Interactive Wizard (`v1.4.4`)
+# Native Compiler Studio & Interactive Wizard (`v1.4.5`)
 
 Starting in `v1.3.3`–`v1.4.0`, `judeccaFIR` ships both a **built-in native desktop Compiler Studio (`judeccaFIR gui`)** and a **beginner-friendly interactive terminal wizard (`judeccaFIR`)** inside the single standalone binary — with **zero browser required** and **zero static GUI library linkage** (`ldd judeccaFIR` still depends only on `libc.so.6`).
 
@@ -54,7 +54,7 @@ The native window handles `ConfigureNotify` resize events dynamically and scales
 |---|---|
 | **`01 Workspace`** | Interactive folder browser (`..`, subdirectories, `+ New File`), 64 KiB editable code editor with syntax highlighting, auto-indent, mouse click-to-cursor, and wheel scroll; **5-target cross-compile** (`Linux x64`, `Windows .exe`, `ARM64`, `macOS`, `WASM`); 3 presets + 5 granular security toggles (`--print-result`, `forge-bind`, `--enc-strings`, `--shield=max`, `--fir`); editable output path; 1-click `Check`, `Build`, and `Run`. |
 | **`02 Templates`** | Ready-to-run starter templates & Quick Start samples that load straight into the `01 Workspace` editor for immediate editing, building, and testing. |
-| **`03 2FA`** | Built-in live 2FA approval listener compatible with `judeccaFIR build --2fa-discord 127.0.0.1:19455` (1-click **Approve** / **Deny** + test request) and an **Active Forge Share Seed Rotator**. |
+| **`03 2FA`** | Built-in live 2FA approval listener compatible with `judeccaFIR build --2fa-discord 127.0.0.1:19455` (1-click **Approve** / **Deny** + test request) and an **Active Forge Share Seed Rotator**. Default-closed as of `v1.4.5` (requires `X-Request-Token` and per-request 128-bit `poll_secret`; see note below). |
 | **`04 OTP & QR`** | 100% offline **ISO/IEC 18004 QR code** generator for Google Authenticator / Authy / 1Password, editable OTP key path/label/PIN, and a **live 6-digit TOTP verifier**. |
 
 ### Editor Keyboard Shortcuts (`01 Workspace`)
@@ -89,6 +89,9 @@ The native window handles `ConfigureNotify` resize events dynamically and scales
 ```
 
 </details>
+
+> [!NOTE]
+> **Default-closed 2FA approval bridges (`v1.4.5`):** Both native `judeccaFIR gui` and `fir_gui_server` (`--web`) require `X-Request-Token` (set via `JUDECCA_2FA_REQ_TOKEN` or a startup-generated 32-hex random token) on `POST /request` and a per-request 128-bit `poll_secret` on `GET /poll` by default. Pass `--allow-open-requests` only if you explicitly want to opt out on a trusted host.
 
 ---
 
@@ -151,6 +154,6 @@ Both the Native Studio (`01 Workspace`) and the CLI (`--target <name>`) emit out
 
 ## Related Guides
 
-- [Getting Started](Getting-Started) — Download `v1.4.4` and run your first program in 60 seconds
+- [Getting Started](Getting-Started) — Download `v1.4.5` and run your first program in 60 seconds
 - [FIR2 Shield & Server Lease](FIR2-Shield-and-Server-Lease) — Deep dive on `--fir`, `--shield=max|stealth`, offline 2FA, and `firl-serve`
 - [Tools, IDE & Self-Hosting](Tools-and-IDE) — Built-in LSP 3.17 server, `bindgen`, VS Code extension, and 0%-Rust self-rebuild

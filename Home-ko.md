@@ -8,9 +8,9 @@
   </picture>
 </p>
 
-# Judecca FIR Wiki에 오신 것을 환영합니다 (`v1.4.4`)
+# Judecca FIR Wiki에 오신 것을 환영합니다 (`v1.4.5`)
 
-**Judecca FIR**는 MIT 라이선스로 배포되는 **Rust 0% 셀프 호스팅 시스템 프로그래밍 언어**입니다(재현 검증을 위해 모든 사용자에게 동일한 단독 릴리스 바이너리, 20개 `.jud` 모듈 / `865`개 함수, `B1 == B2` SHA-256 `9abef2725bc52aa39e4c0df6e4c2bd5541b39a662a1579d9fce3e68b4df90c60`, `libc.so.6` 단일 의존성, **컴파일러 코어 LLVM 미사용**). *(네이티브 Linux `--fir` 및 `--with-stdlib` 빌드는 코드를 임시 C(`0600`)로 내려보낸 뒤 시스템 `cc`로 컴파일합니다.)*
+**Judecca FIR**는 MIT 라이선스로 배포되는 **Rust 0% 셀프 호스팅 시스템 프로그래밍 언어**입니다(재현 검증을 위해 모든 사용자에게 동일한 단독 릴리스 바이너리, 20개 `.jud` 모듈 / `865`개 함수, `B1 == B2` SHA-256 `4faa7d22e03a9a4b473d15c2388bd5fa874e75ca84ca853d614aafbf0e97b62f`, `libc.so.6` 단일 의존성, **컴파일러 코어 LLVM 미사용**). *(네이티브 Linux `--fir` 및 `--with-stdlib` 빌드는 코드를 임시 C(`0600`)로 내려보낸 뒤 시스템 `cc`로 컴파일합니다.)*
 
 상호 변환 가능한 5가지 표층 문법, 256-bit `--seed` 기반 맞춤화(**Personal Forge**), 경량 실행 파일 보호(**FIR2 전체 블롭 컨테이너 + `--with-stdlib --shield=max` 46-핸들러 다형성 스택 VM + `FIRL:` 서버 리스 + 오프라인/Discord 2FA**), 런타임 검증이 완료된 **Linux x86-64** 및 **WebAssembly 1.0** 타깃(Windows x86-64, Linux ARM64, macOS ARM64용 실험적/스텁 컨테이너 출력 포함, `--allow-experimental-stub` 필요), 내장 **네이티브 컴파일러 스튜디오(`judeccaFIR gui`)** 및 **대화형 터미널 마법사(`judeccaFIR`)**, **패키지 매니저(`styx`)**, 그리고 네이티브 표준 라이브러리(동적 FFI · OpenGL 3D · 동적 Vulkan 1.x · 동시성 · JSON · HTTPS · 60 FPS GUI)를 바이너리 하나에 담았습니다.
 
@@ -20,7 +20,7 @@
 > - **FIR**: 공식 명칭은 **Forge-Isolated Release**, 비공식 명칭은 **F\*ck Illegal Reversers**입니다.
 
 > [!TIP]
-> **`v1.4.4` 주요 업데이트**: `firl-web-serve` `/lease` 증명에 키드 **HMAC-SHA256**(`FIRL_PROOF_SECRET` / `--proof-secret` / 임시 CSPRNG) 필수화, `firl-serve` 유휴 타임아웃 포함 논블로킹 동시 `poll()` 루프 도입, 비-Linux 네이티브 `--fir` 크로스 타깃 `--allow-experimental-stub` 미지정 시 기본 거부, 2FA OTP 키 파일 초기화(`forge-2fa-init`) 최소 **8자** PIN 강제, `styx` 레지스트리 동일 버전 덮어쓰기 차단(`HTTP 409 Conflict`) 및 slowloris 방어, 속도 제한 시 루프백 프록시 신뢰가 명시되지 않으면 위조된 `X-Forwarded-For` / `CF-Connecting-IP` 무시. *(이전 `v1.4.3`: `forge-seal` HMAC-SHA256 논스, `.j9` 자동 해제, `-fno-ident -Wl,--build-id=none`, 상대 파일명 `SHA256SUMS.txt`.)* 최신 구조와 위협 모델은 [FIR2 Shield 및 서버 리스](FIR2-Shield-and-Server-Lease-ko)를 참고하세요.
+> **`v1.4.5` 주요 업데이트**: `--web-out` `loader.js`에서 구형 `proofMix`를 제거하고 `/api/lease-proof`(`window.__JUDECCA_LEASE_PROOF_URL__`로 재정의 가능, `credentials: 'include'`)에서 서명된 증명(또는 프록시 리스)을 받아오도록 수정(`FIRL_PROOF_SECRET`은 인증된 백엔드에만 보관, 브라우저 JS 포함 금지), `firl-serve`에서 `--allow-legacy-lease` 제거(지정 시 종료 코드 `2`), `styx` 레지스트리에 추가 전용 `<name>.versions` 추적 도입(`0.1.0 → 0.1.1 → 0.1.0` 핑퐁 덮어쓰기 시 `HTTP 409 Conflict`) 및 최대 동시 워커 64개·IP당 상한 4개(`HTTP 429`), `forge-2fa-init` 반복·연속 PIN 거부 및 12자 이상 또는 2종 이상 문자 조합(최소 8자) 필수화(기존 8자 미만 OTP 키 파일 해제 시 경고 기록), 네이티브 `judeccaFIR gui` 및 `fir_gui_server` 2FA 승인 브리지 기본 닫힘(`POST /request`에 `X-Request-Token` — `JUDECCA_2FA_REQ_TOKEN` 또는 시작 시 생성된 32자리 16진수 토큰, `GET /poll`에 요청별 128비트 `poll_secret` 요구, `--allow-open-requests`로 해제). *(이전 `v1.4.4`: 키드 **HMAC-SHA256** `/lease` 증명, `firl-serve` 논블로킹 `poll()` 루프, 비-Linux `--fir` 크로스 타깃 `--allow-experimental-stub` 보호, 8자 최소 2FA PIN, `styx` 동일 버전 덮어쓰기 차단, 프록시 헤더 위조 방지.)* 최신 구조와 위협 모델은 [FIR2 Shield 및 서버 리스](FIR2-Shield-and-Server-Lease-ko)를 참고하세요.
 
 ## 컴파일 및 보호 파이프라인
 
@@ -32,7 +32,7 @@ flowchart LR
     SH --> OUT["검증 완료: Linux x64 · WASM32<br/>실험적 스텁: PE64 · ARM64 Linux/macOS"]
 ```
 
-## `v1.4.4` 한눈에 보기
+## `v1.4.5` 한눈에 보기
 
 | 기능 | 실행 명령 | 특징 |
 |---|---|---|
@@ -43,7 +43,7 @@ flowchart LR
 
 ## 시작하기 (입문 경로 — Rust 불필요)
 
-1. **[시작하기 (Getting Started)](Getting-Started-ko)** — `v1.4.4` `judeccaFIR` 바이너리를 내려받고 60초 만에 첫 프로그램을 실행합니다.
+1. **[시작하기 (Getting Started)](Getting-Started-ko)** — `v1.4.5` `judeccaFIR` 바이너리를 내려받고 60초 만에 첫 프로그램을 실행합니다.
 2. **[네이티브 스튜디오 & 대화형 마법사](Native-Studio-and-Wizard-ko)** — `judeccaFIR gui`(4개 탭, 단축키, 오프라인 QR/TOTP, 타일링 WM 지원)와 `judeccaFIR` 터미널 마법사 사용법.
 3. **[튜토리얼: 기초부터 게임 개발까지](Tutorials-Zero-to-Game-ko)** — 5줄짜리 계산기부터 25줄짜리 움직이는 GUI 앱까지 복사·붙여넣기로 따라 하는 4가지 튜토리얼.
 4. **[JDS 언어 레퍼런스](JDS-Language-Reference-ko)** — `.jds` 문법, 타입, 반복문, 구조체, 예약어 핵심 치트시트.
@@ -59,4 +59,4 @@ flowchart LR
 11. **[동적 FFI, OpenGL GPU 3D 및 네이티브 Vulkan 1.x](FFI-OpenGL-and-Vulkan-ko)** — 제로 정적 링크 아키텍처, Rust 스타일 동적 FFI(`ffi_*`), C 헤더 자동 `bindgen`, OpenGL 3D(`gl3d_*`), 동적 Vulkan 1.x(`vk_*` & `vk3d_*`).
 12. **[WebAssembly 1.0 (`--target wasm32`) 및 `.jjs` 웹 프론트엔드](WebAssembly-and-JJS-ko)** — Zero-LLVM / Zero-Emscripten `.wasm` 바이너리 에미터(약 455 B~955 B), JS 친화적 `.jjs` 문법, `--web-out <dir>` 번들러, Personal Forge 및 무음 도메인 디코이 게이트.
 13. **[패키지 매니저 (`styx`)](Package-Manager-ko)** — `judeccaFIR styx`(호환 별칭 `pkg`), `judecca.toml` / `judecca.lock`, 로컬 및 Git 의존성 관리, `E5001` / `E5002` 보안 검증.
-14. **[도구, IDE 및 셀프 호스팅](Tools-and-IDE-ko)** — 네이티브 스튜디오, 대화형 마법사, 내장 LSP 3.17 서버(`judeccaFIR lsp`), `bindgen`, VS Code 확장, Rust 0% `v1.4.4` 자가 재빌드(`B1 == B2` 고정점).
+14. **[도구, IDE 및 셀프 호스팅](Tools-and-IDE-ko)** — 네이티브 스튜디오, 대화형 마법사, 내장 LSP 3.17 서버(`judeccaFIR lsp`), `bindgen`, VS Code 확장, Rust 0% `v1.4.5` 자가 재빌드(`B1 == B2` 고정점).

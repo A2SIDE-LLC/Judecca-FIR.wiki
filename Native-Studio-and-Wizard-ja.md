@@ -1,6 +1,6 @@
 **日本語** · [English](Native-Studio-and-Wizard) · [한국어](Native-Studio-and-Wizard-ko)
 
-# ネイティブ・コンパイラ Studio & 対話型ウィザード (`v1.4.4`)
+# ネイティブ・コンパイラ Studio & 対話型ウィザード (`v1.4.5`)
 
 `v1.3.3`〜`v1.4.0` では、`judeccaFIR` の単体バイナリに **ネイティブデスクトップ・コンパイラ Studio（`judeccaFIR gui`）** と **初心者向け対話型ターミナルウィザード（`judeccaFIR`）** が標準搭載されました。ブラウザは不要で、GUI ライブラリへの静的リンクもゼロです（`ldd judeccaFIR` は変わらず `libc.so.6` のみに依存します）。
 
@@ -54,7 +54,7 @@ flowchart LR
 |---|---|
 | **`01 Workspace`** | フォルダブラウザ（`..`、サブディレクトリ、`+ New File`）、シンタックスハイライト・自動インデント・マウスクリック移動・ホイールスクロール対応の 64 KiB コードエディタ、**5 ターゲットのクロスコンパイル**（`Linux x64`、`Windows .exe`、`ARM64`、`macOS`、`WASM`）、プリセット 3 種＋個別セキュリティトグル 5 種（`--print-result`、`forge-bind`、`--enc-strings`、`--shield=max`、`--fir`）、出力パス編集、ワンクリック `Check` / `Build` / `Run` |
 | **`02 Templates`** | すぐに試せるスターターテンプレートとクイックスタート例をワンクリックで `01 Workspace` エディタへ読み込み、そのまま編集・ビルド |
-| **`03 2FA`** | `judeccaFIR build --2fa-discord 127.0.0.1:19455` 互換のリアルタイム 2FA 承認リスナー（ワンクリック **承認 / 拒否** ＋テストリクエスト送信）と **Forge 共有シード・ローテーター** |
+| **`03 2FA`** | `judeccaFIR build --2fa-discord 127.0.0.1:19455` 互換のリアルタイム 2FA 承認リスナー（ワンクリック **承認 / 拒否** ＋テストリクエスト送信）と **Forge 共有シード・ローテーター**。`v1.4.5` 以降は既定クローズ（`X-Request-Token` と 128 ビット `poll_secret` が必須。下記の注記を参照）。 |
 | **`04 OTP & QR`** | Google Authenticator / Authy / 1Password 向けの 100% オフライン **ISO/IEC 18004 QR コード**生成、OTP 鍵ファイルパス・ラベル・PIN 編集、**リアルタイム 6 桁 TOTP 検証機能** |
 
 ### エディタ・キーボードショートカット (`01 Workspace`)
@@ -89,6 +89,9 @@ flowchart LR
 ```
 
 </details>
+
+> [!NOTE]
+> **2FA 承認ブリッジの既定クローズ（`v1.4.5`）:** ネイティブ `judeccaFIR gui` と `fir_gui_server`（`--web`）は、既定で `POST /request` に `X-Request-Token`（`JUDECCA_2FA_REQ_TOKEN` または起動時生成の 32 桁 16 進ランダムトークン）、`GET /poll` にリクエスト単位の 128 ビット `poll_secret` を必須とします。無効化する場合は `--allow-open-requests` を明示的に指定してください。
 
 ---
 
@@ -151,6 +154,6 @@ flowchart LR
 
 ## 関連ガイド
 
-- [はじめに (Getting Started)](Getting-Started-ja) — `v1.4.4` のダウンロードと 60 秒クイックスタート
+- [はじめに (Getting Started)](Getting-Started-ja) — `v1.4.5` のダウンロードと 60 秒クイックスタート
 - [FIR2 Shield & サーバーリース](FIR2-Shield-and-Server-Lease-ja) — `--fir`、`--shield=max|stealth`、オフライン 2FA、`firl-serve` の詳細
 - [ツール・IDE・セルフホスティング](Tools-and-IDE-ja) — 内蔵 LSP 3.17 サーバー、`bindgen`、VS Code 拡張、Rust 0% 自己再ビルド

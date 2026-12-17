@@ -1,6 +1,6 @@
 [日本語](FIR2-Shield-and-Server-Lease-ja) · [English](FIR2-Shield-and-Server-Lease) · **한국어**
 
-# FIR2 Shield 및 서버 리스 (`FIRL:` — `v1.4.4`)
+# FIR2 Shield 및 서버 리스 (`FIRL:` — `v1.4.5`)
 
 `--fir`는 JUDECCA 프로그램을 **Linux x86-64 (ELF64)**용 보호된 단독 네이티브 실행 파일(및 WebAssembly용 `--target wasm32 --fir-shield`)로 컴파일합니다. 비-Linux 네이티브 타깃(**Windows x86-64 (PE32+ `.exe`)**, **AArch64 Linux (정적 ELF64)**, **Apple Silicon macOS (ARM64 Mach-O 64-bit)**)은 현재 유효한 컨테이너/파일 형식 출력을 생성하는 **실험적/스텁** 수준이며, `v1.4.4`부터 **`--allow-experimental-stub`을 명시하지 않으면 기본 거부**됩니다. 전체 런타임 검증은 Linux x86-64와 WASM32에 집중되어 있습니다. 컴파일러 코어는 **Rust 0% · LLVM 미사용**이며, 네이티브 Linux `--fir` 빌드는 코드를 임시 C 파일(`0600`)로 내려보낸 뒤 시스템 `cc`(GCC/Clang 등)로 `-fno-ident -Wl,--build-id=none` 옵션을 붙여 컴파일합니다(`v1.4.3` 기준).
 
@@ -22,7 +22,7 @@ flowchart TD
 3. **46-핸들러 다형성 스택 VM (`--with-stdlib --shield=max`)**: `--with-stdlib --shield=max` C 경로 **전용**(단독 `--fir`에서는 **미동작**). 대상 함수를 빌드마다 무작위화된 **46-핸들러 다형성 스택 VM**(`fir_poly_vm_build_map`을 통한 옵코드 순열화 + XOR 스트림 마스킹 바이트코드)으로 내리고, **MBA(Mixed Boolean-Arithmetic)** 및 `volatile` 분할 상수 인코딩을 적용해 원본 상수가 `.text`/`.rodata`에 평문 즉시값으로 노출되지 않게 합니다. 촘촘한 산술 루프에서 **약 21× 실행 시간 오버헤드**가 발생합니다(독립 `v1.4.3` 테스트 실측).
 4. **디코이 함수 풀**: 인자와 검사 결과에 의존하는 디코이 함수가 실제 코드와 교차 배치됩니다.
 
-## 크로스 플랫폼 실행 파일 빌드 (`judeccaFIR 1.4.4`)
+## 크로스 플랫폼 실행 파일 빌드 (`judeccaFIR 1.4.5`)
 
 | 타깃 | 별칭 | 출력 형식 | 상태 |
 |---|---|---|---|
@@ -62,7 +62,7 @@ file app_arm64_macos
 
 ## 실시간 서버 리스 바인딩 (`firl-serve` + `--fir-lease`)
 
-가벼운 오프라인 재사용을 막기 위해 빌드를 실시간 `FIRL:` TCP 리스 서버에 바인딩할 수 있습니다.
+가벼운 오프라인 재사용을 막기 위해 빌드를 실시간 `FIRL:` TCP 리스 서버(`firl-serve`; `v1.4.4`부터 유휴 타임아웃 포함 논블로킹 동시 `poll()` 루프로 유휴 연결 DoS 완화, `v1.4.5`에서 `--allow-legacy-lease` 제거되어 미인증 레거시 리스 차단 및 플래그 전달 시 종료 코드 `2` 반환)에 바인딩할 수 있습니다.
 
 ### 1단계: `FIRL:` 리스 서버 시작
 ```bash
@@ -117,6 +117,8 @@ KEY="$(printf '%02x' $(seq 1 32))"
   --rate-limit 30
 ```
 
+> **`v1.4.5` `--web-out` `loader.js` 안내**: 구형 `proofMix`가 제거되었습니다. 이제 `loader.js`는 `/api/lease-proof`(`window.__JUDECCA_LEASE_PROOF_URL__`로 재정의 가능, `credentials: 'include'`)에서 서명된 증명(또는 프록시 리스)을 받아옵니다. `FIRL_PROOF_SECRET`은 반드시 인증된 백엔드에만 보관하고 브라우저 JS에는 **절대** 포함하지 마세요.
+
 ## `v1.3.0` 옵트인 보호 스위트 (Opt-In Protection Suite)
 
 `judeccaFIR 1.3.0`은 `--fir`, Personal Forge, `FIRL:` 리스와 깔끔하게 결합되는 4가지 옵트인 보호 계층을 추가합니다.
@@ -133,7 +135,7 @@ KEY="$(printf '%02x' $(seq 1 32))"
 
 ### 2. 로컬 오프라인 2FA (`forge-2fa-init`, `--2fa-local`), Discord Bot 2FA 및 네이티브 스튜디오 (`--2fa-discord`)
 민감한 포지·빌드 작업에 완전 오프라인, 내장 **네이티브 스튜디오(`judeccaFIR gui`)**, 또는 Discord 대역 외(out-of-band) 2단계 인증을 적용할 수 있습니다.
-- **로컬 오프라인 2FA (`forge-2fa-init` + `--2fa-local`)**: **RFC 6238 TOTP**와 **10,000라운드 PIN HMAC-SHA256** 기반 OTP 키 파일을 결합한 오프라인 2FA 검증입니다(`v1.4.4`부터 PIN 최소 길이 **8자** 강제).
+- **로컬 오프라인 2FA (`forge-2fa-init` + `--2fa-local`)**: **RFC 6238 TOTP**와 **10,000라운드 PIN HMAC-SHA256** 기반 OTP 키 파일을 결합한 오프라인 2FA 검증입니다(`v1.4.4`부터 PIN 최소 길이 **8자** 강제; `v1.4.5`부터 반복·연속 PIN을 거부하고 12자 이상 또는 2종 이상 문자 조합을 요구하며, 기존 8자 미만 OTP 키 파일 해제 시 경고 기록).
   ```bash
   # 오프라인 TOTP + 10,000라운드 PIN HMAC-SHA256 기반 OTP 키 파일 초기화
   ./judeccaFIR forge-2fa-init
@@ -142,7 +144,7 @@ KEY="$(printf '%02x' $(seq 1 32))"
   ./judeccaFIR build app.jds --fir --2fa-local -o app_2fa
   ```
 - **네이티브 스튜디오 실시간 2FA & 오프라인 QR (`judeccaFIR gui`, `v1.3.3`~`v1.4.0`)**:
-  - **`03 2FA` 탭**: `--2fa-discord 127.0.0.1:19455`와 호환되는 실시간 승인 대기열(원클릭 **승인 / 거부** + Forge 공유 시드 교체기)을 지원합니다.
+  - **`03 2FA` 탭**: `--2fa-discord 127.0.0.1:19455`와 호환되는 실시간 승인 대기열(원클릭 **승인 / 거부** + Forge 공유 시드 교체기)을 지원합니다. `v1.4.5`부터 네이티브 `judeccaFIR gui`와 `fir_gui_server` 승인 브리지는 **기본 닫힘(default-closed)**으로 동작하며, `POST /request`에 `X-Request-Token`(`JUDECCA_2FA_REQ_TOKEN` 또는 시작 시 생성되는 32자리 16진수 난수 토큰), `GET /poll`에 요청별 128비트 `poll_secret`을 요구합니다(`--allow-open-requests`로 해제 가능).
   - **`04 OTP & QR` 탭**: Google Authenticator / Authy / 1Password용 100% 오프라인 **ISO/IEC 18004 QR 코드** 생성과 **실시간 6자리 TOTP 검증기**를 제공합니다.
 - **Discord Bot 2FA (`--2fa-discord` + `tools/judecca_discord_2fa_bot.py`)**: 기본 제공 컴패니언 봇(`tools/judecca_discord_2fa_bot.py`)과 연동해 Discord에서 대화형 승인을 받습니다.
   ```bash
@@ -204,6 +206,16 @@ Judecca FIR는 오프라인 정적 추출, 무단 재배포, 빌드 자산 유�
 | **소스 코드 + 컴파일러 바이너리 동시 유출** | **2FA 없이 차단 (Blocked without 2FA)** | `--2fa-local` (TOTP + PIN) / `--2fa-discord` (1회성 승인 + 알림) | 오프라인 RFC 6238 TOTP + 10,000라운드 PIN HMAC-SHA256(`--2fa-local`) 또는 대역 외 1회성 Discord 승인(`--2fa-discord`, 소유자 알림 포함)을 통과하지 못하면 보호 빌드가 fail-closed로 중단됩니다. |
 | **무단 웹 복제** (`wget`, 미러링, 크로스 오리진 임베딩) | **무음 디코이 (`4040`)** | `--fir-shield` + `firl-web-serve` + `ui.enc` + 엄격한 CSP | 오리진 고정 `firl-web-serve`가 비인가 `Origin`을 거부하며, `--fir-shield` / `fir_decoy_guard`는 `ui.enc`(AES-256-GCM)를 복호화하지 않고 조용히 디코이 코드 `4040`으로 분기합니다. 엄격한 CSP가 스크립트 주입을 제한합니다. |
 | **동적 분석 / 메모리 덤프 / 디버거를 보유한 숙련 공격자** | **분석 비용 증폭만 가능 (Cost-amplified only)** | `--fir-on-the-fly` + `--with-stdlib --shield=max` (`0xCC`/`TracerPid`) + `poly-vm` | **자체 포함된 오프라인 바이너리는 모두 사용자 공간에서 실행됩니다.** 동적 분석이나 메모리 덤프를 활용하는 공격자는 실행 중 동작을 여전히 관찰할 수 있으며, **오프라인 `--fir` 및 `--shield=max` 바이너리는 실행 없이도 정적으로 언팩·디버추얼라이즈할 수 있습니다**(키/마스크가 바이너리 내부에 있고 순열 알고리즘이 오픈소스이기 때문). `--shield=max`는 수학적으로 깨지지 않는 DRM이 아니라 가벼운 정적·자동 역공학 비용을 높이는 장치(촘촘한 산술 루프에서 **약 21× 실행 시간 오버헤드**, 독립 `v1.4.3` 테스트 실측)이므로, 대체 불가능한 비밀 키와 결제·권위 상태는 반드시 서버 측 API에 유지해야 합니다. |
+
+## `v1.4.5` 보안 강화 내역
+
+| 영역 | 강화 조치 |
+|---|---|
+| **`--web-out` `loader.js` & HMAC-SHA256** | 구형 `proofMix`를 제거하고, `loader.js`가 `/api/lease-proof`(`window.__JUDECCA_LEASE_PROOF_URL__`로 재정의 가능, `credentials: 'include'`)에서 서명된 증명(또는 프록시 리스)을 받아오도록 수정했습니다. `FIRL_PROOF_SECRET`은 반드시 인증된 백엔드에만 보관하고 브라우저 JS에 포함하지 마세요. |
+| **`firl-serve` 레거시 리스 제거** | `--allow-legacy-lease`를 제거했습니다. 미인증 레거시 리스는 허용하지 않으며, 해당 플래그를 전달하면 종료 코드 `2`를 반환합니다. |
+| **`styx` 레지스트리 강화** | 추가 전용 `<name>.versions` 추적을 도입해 버전 핑퐁 덮어쓰기(`0.1.0 → 0.1.1 → 0.1.0` 시 `HTTP 409 Conflict`)를 막고, 최대 동시 워커를 64개(IP당 상한 4개, 초과 시 `HTTP 429`)로 높였습니다. |
+| **2FA PIN 복잡도** | `forge-2fa-init`는 반복·연속 PIN을 거부하고 12자 이상 또는 2종 이상 문자 조합(최소 8자)을 요구합니다. 기존 8자 미만 OTP 키 파일을 열 때는 경고를 기록합니다. |
+| **2FA 승인 브리지 기본 닫힘** | 네이티브 `judeccaFIR gui`와 `fir_gui_server` 모두 기본으로 `POST /request`에 `X-Request-Token`(`JUDECCA_2FA_REQ_TOKEN` 또는 시작 시 생성되는 32자리 16진수 난수 토큰), `GET /poll`에 요청별 128비트 `poll_secret`을 요구합니다(`--allow-open-requests`로 해제 가능). |
 
 ## `v1.4.4` 보안 강화 내역
 

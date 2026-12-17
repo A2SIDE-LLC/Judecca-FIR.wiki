@@ -1,6 +1,6 @@
 **日本語** · [English](FIR2-Shield-and-Server-Lease) · [한국어](FIR2-Shield-and-Server-Lease-ko)
 
-# FIR2 Shield & サーバーリース (`FIRL:` — `v1.4.4`)
+# FIR2 Shield & サーバーリース (`FIRL:` — `v1.4.5`)
 
 `--fir` は JUDECCA プログラムを **Linux x86-64（ELF64）** 向けの保護されたスタンドアロンネイティブ実行ファイル（および WebAssembly 向けの `--target wasm32 --fir-shield`）へコンパイルします。非 Linux のネイティブターゲット（**Windows x86-64（PE32+ `.exe`）**、**AArch64 Linux（静的 ELF64）**、**Apple Silicon macOS（ARM64 Mach-O 64-bit）**）については、現時点では**実験的／スタブ**レベルの有効なコンテナ形式出力にとどまり、`v1.4.4` 以降は **`--allow-experimental-stub` を明示しない限り既定で拒否**されます。完全な実行検証は Linux x86-64 と WASM32 を対象としています。コンパイラコアは **Rust 0%・LLVM 不使用** ですが、ネイティブ Linux の `--fir` ビルドではコードを一時 C ファイル（`0600`）へローワリングし、システムの `cc`（GCC や Clang など）で `-fno-ident -Wl,--build-id=none` を付けてコンパイルします（`v1.4.3` 以降）。
 
@@ -22,7 +22,7 @@ flowchart TD
 3. **46 ハンドラ・ポリモーフィック・スタック VM（`--with-stdlib --shield=max`）**: `--with-stdlib --shield=max` の C パス**専用**（単独の `--fir` では**動作しません**）。対象関数をビルドごとにランダム化された **46 ハンドラのポリモーフィック・スタック VM**（`fir_poly_vm_build_map` によるオペコード順列化＋XOR ストリームマスク済みバイトコード）へローワリングし、**MBA（Mixed Boolean-Arithmetic）** と `volatile` 分割定数エンコーディングにより生の定数が `.text` / `.rodata` に平文イミディエイトとして現れないようにします。密な算術ループでは **約 21× の実行時間オーバーヘッド** を伴います（`v1.4.3` の独立テストによる実測）。
 4. **デコイ関数プール**: 引数や検査結果に依存するデコイ関数が本物のコードと織り交ぜて配置されます。
 
-## クロスプラットフォーム実行ファイルのビルド（`judeccaFIR 1.4.4`）
+## クロスプラットフォーム実行ファイルのビルド（`judeccaFIR 1.4.5`）
 
 | ターゲット | エイリアス | 出力形式 | ステータス |
 |---|---|---|---|
@@ -62,7 +62,7 @@ file app_arm64_macos
 
 ## ライブサーバーリース結合（`firl-serve` + `--fir-lease`）
 
-カジュアルなオフライン再利用を抑止するため、実行をライブの `FIRL:` TCP リースサーバー（`v1.4.4` 以降はアイドルタイムアウト付きノンブロッキング並行 `poll()` ループでアイドル接続 DoS を緩和）にバインドできます。
+カジュアルなオフライン再利用を抑止するため、実行をライブの `FIRL:` TCP リースサーバー（`v1.4.4` 以降はアイドルタイムアウト付きノンブロッキング並行 `poll()` ループでアイドル接続 DoS を緩和；`v1.4.5` で `--allow-legacy-lease` を削除し未認証の旧リースを不可としたため、指定時は終了コード `2` を返します）にバインドできます。
 
 ### ステップ 1：`FIRL:` リースサーバーを起動する
 ```bash
@@ -117,6 +117,8 @@ KEY="$(printf '%02x' $(seq 1 32))"
   --rate-limit 30
 ```
 
+> **`v1.4.5` `--web-out` `loader.js` の変更**: 旧 `proofMix` は削除されました。`loader.js` は `/api/lease-proof`（`window.__JUDECCA_LEASE_PROOF_URL__` で上書き可能、`credentials: 'include'`）から署名済み証明（またはプロキシ経由リース）を取得します。`FIRL_PROOF_SECRET` は必ず認証済みバックエンドにのみ保持し、ブラウザ JS には**決して**埋め込まないでください。
+
 ## `v1.3.0` オプトイン保護スイート
 
 `judeccaFIR 1.3.0` では、`--fir`・Personal Forge・`FIRL:` リースと組み合わせて使える 4 つのオプトイン保護レイヤーが追加されました。
@@ -133,7 +135,7 @@ KEY="$(printf '%02x' $(seq 1 32))"
 
 ### 2. ローカルオフライン 2FA（`forge-2fa-init`, `--2fa-local`）、Discord Bot 2FA & ネイティブ Studio（`--2fa-discord`）
 機密性の高いビルドやアンバインド操作に 2 要素認証（完全オフライン、内蔵 **ネイティブ Studio（`judeccaFIR gui`）**、または Discord 経由の帯域外承認）を要求できます。
-- **ローカルオフライン 2FA（`forge-2fa-init` + `--2fa-local`）**：**RFC 6238 TOTP** と **10,000 ラウンド PIN HMAC-SHA256** ベースの OTP 鍵ファイルを組み合わせたオフライン 2FA 保護です（`v1.4.4` 以降は PIN 最小長 **8 文字**を強制）。
+- **ローカルオフライン 2FA（`forge-2fa-init` + `--2fa-local`）**：**RFC 6238 TOTP** と **10,000 ラウンド PIN HMAC-SHA256** ベースの OTP 鍵ファイルを組み合わせたオフライン 2FA 保護です（`v1.4.4` 以降は PIN 最小長 **8 文字**を強制；`v1.4.5` 以降は反復・連番 PIN を拒否し、12 文字以上または 2 文字種以上を必須化。8 文字未満の既存 OTP 鍵ファイル開封時は警告を出力）。
   ```bash
   # オフライン TOTP + 10,000 ラウンド PIN HMAC-SHA256 ベースの OTP 鍵ファイルを初期化
   ./judeccaFIR forge-2fa-init
@@ -142,7 +144,7 @@ KEY="$(printf '%02x' $(seq 1 32))"
   ./judeccaFIR build app.jds --fir --2fa-local -o app_2fa
   ```
 - **ネイティブ Studio のライブ 2FA ＆ オフライン QR（`judeccaFIR gui`、`v1.3.3`〜`v1.4.0`）**：
-  - **`03 2FA` タブ**：`--2fa-discord 127.0.0.1:19455` 互換のリアルタイム承認リスナー（ワンクリック **承認 / 拒否** ＋ Forge 共有シード・ローテーター）を備えています。
+  - **`03 2FA` タブ**：`--2fa-discord 127.0.0.1:19455` 互換のリアルタイム承認リスナー（ワンクリック **承認 / 拒否** ＋ Forge 共有シード・ローテーター）を備えています。`v1.4.5` 以降、ネイティブ `judeccaFIR gui` と `fir_gui_server` の承認ブリッジは**既定でクローズ**されており、`POST /request` に `X-Request-Token`（`JUDECCA_2FA_REQ_TOKEN` または起動時生成の 32 桁 16 進ランダムトークン）、`GET /poll` にリクエスト単位の 128 ビット `poll_secret` が必須です（`--allow-open-requests` で無効化可能）。
   - **`04 OTP & QR` タブ**：Google Authenticator / Authy / 1Password 向けの 100% オフライン **ISO/IEC 18004 QR コード**生成と、**リアルタイム 6 桁 TOTP 検証機能**を利用できます。
 - **Discord Bot 2FA（`--2fa-discord` + `tools/judecca_discord_2fa_bot.py`）**：同梱のコンパニオン Bot（`tools/judecca_discord_2fa_bot.py`）と連携し、Discord 上での対話的な帯域外承認を要求します。
   ```bash
@@ -204,6 +206,16 @@ Judecca FIR は、静的な抜き取り・無断再配布・ビルド資産の�
 | **ソースコード＋コンパイラ本体の同時流出** | **2FA 無しで遮断（Blocked without 2FA）** | `--2fa-local`（TOTP + PIN） / `--2fa-discord`（1 回限りの承認＋通知） | オフラインの RFC 6238 TOTP + 10,000 ラウンド PIN HMAC-SHA256（`--2fa-local`）、または Discord 上の帯域外 1 回限り承認（`--2fa-discord`、所有者へ通知）を通過しない限り保護ビルドは fail-closed で停止します。 |
 | **Web サイトの無断クローン**（`wget` / ミラー / クロスオリジン埋め込み） | **サイレントデコイ `4040`** | `--fir-shield` + `firl-web-serve` + `ui.enc` + 厳格な CSP | オリジン固定の `firl-web-serve` が正規外 `Origin` を拒否し、`--fir-shield` / `fir_decoy_guard` が `ui.enc`（AES-256-GCM）を復号せず静かにデコイコード `4040` を返します。厳格な CSP によりスクリプト注入も抑止します。 |
 | **動的解析・メモリダンプ・デバッガを用いる熟練した攻撃者** | **解析コスト増幅のみ（Cost-amplified only）** | `--fir-on-the-fly` + `--with-stdlib --shield=max`（`0xCC` / `TracerPid`） + `poly-vm` | **自己完結型のオフラインバイナリはすべてユーザー空間で実行されます。** 動的解析やメモリダンプを行う熟練した攻撃者は実行時の挙動を観測でき、**オフラインの `--fir` および `--shield=max` バイナリは実行なしに静的にアンパック／デバーチャライズすることも可能**です（鍵・マスクがバイナリ内部に含まれ、順列アルゴリズムがオープンソースであるため）。`--shield=max` は数学的に破られない DRM ではなく簡易的な静的・自動解析コストを引き上げる仕組み（密な算術ループで **約 21× の実行時間オーバーヘッド**、`v1.4.3` 独立テスト実測）のため、代替不可能な秘密鍵や課金・権威状態は必ずサーバー側 API に置いてください。 |
+
+## `v1.4.5` セキュリティ強化項目
+
+| 領域 | 強化内容 |
+|---|---|
+| **`--web-out` `loader.js` & HMAC-SHA256** | 旧 `proofMix` を削除し、`loader.js` が `/api/lease-proof`（`window.__JUDECCA_LEASE_PROOF_URL__` で上書き可能、`credentials: 'include'`）から署名済み証明（またはプロキシ経由リース）を取得するよう更新しました。`FIRL_PROOF_SECRET` は必ず認証済みバックエンドにのみ保持し、ブラウザ JS には埋め込まないでください。 |
+| **`firl-serve` 旧リース廃止** | `--allow-legacy-lease` を削除しました。未認証の旧リースは許可されず、フラグ指定時は終了コード `2` を返します。 |
+| **`styx` レジストリ強化** | 追記専用 `<name>.versions` 追跡を追加してバージョンのピンポン上書き（`0.1.0 → 0.1.1 → 0.1.0` は `HTTP 409 Conflict`）を防止し、最大同時ワーカー数を 64・IP あたり上限 4（`HTTP 429`）へ引き上げました。 |
+| **2FA PIN 複雑性** | `forge-2fa-init` で反復・連番 PIN を拒否し、12 文字以上または 2 文字種以上（最小 8 文字）を必須化しました。8 文字未満の既存 OTP 鍵ファイル開封時は警告を出力します。 |
+| **2FA 承認ブリッジの既定クローズ** | ネイティブ `judeccaFIR gui` と `fir_gui_server` の双方で、既定で `POST /request` に `X-Request-Token`（`JUDECCA_2FA_REQ_TOKEN` または起動時生成の 32 桁 16 進ランダムトークン）、`GET /poll` にリクエスト単位の 128 ビット `poll_secret` を必須化しました（`--allow-open-requests` で無効化可能）。 |
 
 ## `v1.4.4` セキュリティ強化項目
 
