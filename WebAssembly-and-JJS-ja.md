@@ -1,8 +1,8 @@
 **日本語** · [English](WebAssembly-and-JJS) · [한국어](WebAssembly-and-JJS-ko)
 
-# WebAssembly 1.0（`--target wasm32`）＆ `.jjs` Web フロントエンド（`v1.4.1`）
+# WebAssembly 1.0（`--target wasm32`）＆ `.jjs` Web フロントエンド（`v1.4.2`）
 
-`judeccaFIR 1.4.1` では、Linux x86-64 ELF64・Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O に続く **第 5 のネイティブターゲット** として **WebAssembly 1.0（`.wasm`）** をサポートし、JavaScript ライクな **`.jjs`** Web フロントエンド、ワンコマンドの **`--web-out <dir>`** バンドラ、さらに強化された **`--fir-shield` ＋ `firl-web-serve`** 保護を備えています。
+`judeccaFIR 1.4.2` では、Linux x86-64 ELF64・Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O に続く **第 5 のネイティブターゲット** として **WebAssembly 1.0（`.wasm`）** をサポートし、JavaScript ライクな **`.jjs`** Web フロントエンド、ワンコマンドの **`--web-out <dir>`** バンドラ、さらに強化された **`--fir-shield` ＋ `firl-web-serve`** 保護を備えています。
 
 ---
 
@@ -29,7 +29,7 @@ Judecca FIR は純粋な `.jud` コンパイラバックエンドから標準の
 
 ## 2. `.jjs` JS フレンドリー Web 構文
 
-`.jds` に加え、`judeccaFIR 1.4.1` は馴染みのある JavaScript 風の **`.jjs`** 構文をサポートし、そのまま WebAssembly 1.0 へコンパイルします。
+`.jds` に加え、`judeccaFIR 1.4.2` は馴染みのある JavaScript 風の **`.jjs`** 構文をサポートし、そのまま WebAssembly 1.0 へコンパイルします。
 
 - **宣言・関数**：`function name(a, b) { ... }`、`let x = ...;`、`const C = ...;`
 - **制御構文**：`if (...) { ... } else { ... }`、`while (...) { ... }`、`for (let i = 0; i < n; i = i + 1) { ... }`
@@ -293,7 +293,7 @@ python3 -m http.server -d dist_web 8080
 
 ## 関連ページ
 
-- [はじめに (Getting Started)](Getting-Started-ja) — `judeccaFIR 1.4.1` のダウンロードと最初のプログラム実行
+- [はじめに (Getting Started)](Getting-Started-ja) — `judeccaFIR 1.4.2` のダウンロードと最初のプログラム実行
 - [Personal Forge (FIRF1)](Personal-Forge-ja) — ビルダー固有 256 ビット識別子とサイレントデコイ保護
 - [FIR2 Shield & サーバーリース](FIR2-Shield-and-Server-Lease-ja) — Linux・Windows・ARM64 向けネイティブ実行ファイル保護
 - [ツール・IDE・セルフホスティング](Tools-and-IDE-ja) — VS Code 拡張機能、`check --json`、`fmt`、Rust 0% セルフ再ビルド
