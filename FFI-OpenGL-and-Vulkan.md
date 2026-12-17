@@ -1,8 +1,8 @@
 [日本語](FFI-OpenGL-and-Vulkan-ja) · **English** · [한국어](FFI-OpenGL-and-Vulkan-ko)
 
-# Dynamic FFI, OpenGL GPU 3D & Native Vulkan 1.x (`v1.4.2`)
+# Dynamic FFI, OpenGL GPU 3D & Native Vulkan 1.x (`v1.4.3`)
 
-`judeccaFIR 1.4.2` brings **Rust-style dynamic FFI (`ffi_*`)**, **automatic C header binding generation (`bindgen`)**, **hardware-accelerated OpenGL 3D (`gl3d_*`)**, and **native dynamic Vulkan 1.x (`vk_*` & `vk3d_*`)** to pure `.jds` programs — with **0% Rust**, **0 lines of user C**, and **zero static linkage** to graphics or windowing libraries.
+`judeccaFIR 1.4.3` brings **Rust-style dynamic FFI (`ffi_*`)**, **automatic C header binding generation (`bindgen`)**, **hardware-accelerated OpenGL 3D (`gl3d_*`)**, and **native dynamic Vulkan 1.x (`vk_*` & `vk3d_*`)** to pure `.jds` programs — with **0% Rust**, **0 lines of user C**, and **zero static linkage** to graphics or windowing libraries.
 
 ---
 
@@ -127,7 +127,7 @@ The `gl3d_*` stdlib module dynamically loads `libSDL2-2.0.so.0`, `libGL.so.1`, a
 
 ### Pure `.jds` 3D Voxel World (`examples/judecca_craft_gpu3d.jds`) & `gl3d_showcase.jds`
 
-`examples/judecca_craft_gpu3d.jds` is a complete first-person 3D voxel world written **100% in `.jds`** (0 lines of C, 0% Rust), and `examples/gl3d_showcase.jds` demonstrates the full `v1.4.0` OpenGL 3D parity feature set:
+`examples/judecca_craft_gpu3d.jds` is a complete first-person 3D voxel world written **100% in `.jds`** (no hand-written C, 0% Rust), and `examples/gl3d_showcase.jds` demonstrates the full `v1.4.0` OpenGL 3D parity feature set:
 
 <details>
 <summary><strong>Build &amp; run recipes (bash &amp; fish) for <code>examples/gl3d_showcase.jds</code></strong></summary>
@@ -297,4 +297,4 @@ fn main() -> word {
 
 - [Stdlib: f64, FS, Sockets & GUI](Stdlib-f64-and-GUI) — 2D 60 FPS GUI (`gui_*`), `f64` math, filesystem, and TCP sockets
 - [Concurrency, JSON & HTTP/HTTPS (TLS)](Concurrency-JSON-and-HTTP) — Multithreading, atomics, channels, JSON, and `dlopen(libssl)` HTTPS
-- [Getting Started](Getting-Started) — Download `judeccaFIR 1.4.2` and run your first program
+- [Getting Started](Getting-Started) — Download `judeccaFIR 1.4.3` and run your first program

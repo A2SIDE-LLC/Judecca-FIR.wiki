@@ -1,6 +1,6 @@
 [日本語](Tools-and-IDE-ja) · [English](Tools-and-IDE) · **한국어**
 
-# 도구, IDE 및 셀프 호스팅 (`v1.4.2`)
+# 도구, IDE 및 셀프 호스팅 (`v1.4.3`)
 
 ## 내장 네이티브 컴파일러 스튜디오 (`judeccaFIR gui`) & 대화형 마법사 (`judeccaFIR`)
 
@@ -15,7 +15,7 @@
 ```
 
 > [!TIP]
-> 에디터 단축키(`Ctrl+S`/`Ctrl+B`/`Ctrl+R`), 5대 타깃 크로스 컴파일, 타일링 WM 반응형 레이아웃, 실시간 2FA 및 오프라인 QR/TOTP 검증은 **[네이티브 스튜디오 & 대화형 마법사](Native-Studio-and-Wizard-ko)**에서 자세히 확인할 수 있습니다.
+> 에디터 단축키(`Ctrl+S`/`Ctrl+B`/`Ctrl+R`), 타깃 선택, 타일링 WM 반응형 레이아웃, 실시간 2FA 및 오프라인 QR/TOTP 검증은 **[네이티브 스튜디오 & 대화형 마법사](Native-Studio-and-Wizard-ko)**에서 자세히 확인할 수 있습니다.
 
 ## 내장 Rust 0% LSP 3.17 서버 (`judeccaFIR lsp`)
 
@@ -78,20 +78,20 @@ python3 tools/fir-studio/studio.py
 
 ## 100% Rust-Free 셀프 호스팅 (`compiler-self/`)
 
-`v1.4.2` 기준으로 `main` 브랜치에는 **Rust 파일이 0개**입니다. 전체 컴파일러가 **20개의 순수 `.jud` 모듈(865개 컴파일 함수, 5대 타깃: Linux x86_64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, Apple Silicon ARM64 Mach-O, WebAssembly 1.0 `.wasm`)**로 작성되어, 바이트 단위로 동일한 단독 바이너리(`libc.so.6` 단일 의존성)로 스스로 재빌드할 수 있습니다.
+`v1.4.3` 기준으로 `main` 브랜치에는 **Rust 파일이 0개**이며 컴파일러 코어는 **LLVM 미사용**입니다. 전체 컴파일러가 **20개의 순수 `.jud` 모듈(865개 컴파일 함수; 런타임 검증이 완료된 Linux x86_64 ELF64 및 WebAssembly 1.0 `.wasm`, 그리고 Windows PE32+ `.exe`·ARM64 Linux ELF64·Apple Silicon ARM64 Mach-O용 실험적/스텁 컨테이너 출력)**로 작성되어, 바이트 단위로 동일한 단독 바이너리(`libc.so.6` 단일 의존성, 재현 가능한 SHA-256 검증을 위해 모든 사용자에게 동일)로 스스로 재빌드할 수 있습니다. *(참고: 네이티브 Linux `--fir` 및 `--with-stdlib` 빌드는 코드를 임시 C(`0600`)로 내려보낸 뒤 시스템 `cc`로 컴파일합니다.)*
 
-| 포렌식 검증 항목 | 검증 결과 (`v1.4.2`) |
+| 포렌식 검증 항목 | 검증 결과 (`v1.4.3`) |
 |---|---|
 | `ldd judeccaFIR` | `libc.so.6` 단일 의존성 (GUI·암호·LLVM 정적 링크 0) |
 | `nm -C` Rust 심볼 | **0** (순수 `judecca_fn_*` 함수 `865`개) |
 | `strings` Rust 흔적 | **0** |
-| 자가 재빌드 고정점 (`B1 == B2`) | `sha256(B1) == sha256(B2)` = `31f3e6845e454bd3f3615d696973e9acd08f27b8d67b89932e952e2eb25e3c29` (비트 단위 완전 일치 재현 빌드) |
+| 자가 재빌드 고정점 (`B1 == B2`) | `sha256(B1) == sha256(B2)` = `80a7ca711ee28b63f7ec9b241da292be859ef282cb3f84631283ece318968793` (비트 단위 완전 일치 재현 빌드) |
 | `rustc`/`cargo` 트랩 테스트 (`exit 99`) | **호출 0회** |
 
 ### 컴파일러 재빌드 및 전체 8개 테스트 스위트 실행 (Rust 0%)
 
 ```bash
-make download-seed   # v1.4.2 judeccaFIR 단독 바이너리 다운로드
+make download-seed   # v1.4.3 judeccaFIR 단독 바이너리 다운로드
 make selfhost        # compiler-self/*.jud에서 ./judeccaFIR 자가 재빌드
 make test            # tests/run_tests.sh 전체 8개 E2E 테스트 실행 (~12초)
 ```

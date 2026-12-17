@@ -1,6 +1,6 @@
 **日本語** · [English](Tools-and-IDE) · [한국어](Tools-and-IDE-ko)
 
-# ツール・IDE・セルフホスティング (`v1.4.2`)
+# ツール・IDE・セルフホスティング (`v1.4.3`)
 
 ## 内蔵ネイティブ・コンパイラ Studio (`judeccaFIR gui`) & 対話型ウィザード (`judeccaFIR`)
 
@@ -15,7 +15,7 @@
 ```
 
 > [!TIP]
-> エディタショートカット（`Ctrl+S`/`Ctrl+B`/`Ctrl+R`）、5 ターゲットのクロスコンパイル、タイリング WM 対応、ライブ 2FA 承認とオフライン QR/TOTP 検証の詳細は **[ネイティブ Studio & 対話型ウィザード](Native-Studio-and-Wizard-ja)** をご覧ください。
+> エディタショートカット（`Ctrl+S`/`Ctrl+B`/`Ctrl+R`）、ターゲット選択、タイリング WM 対応、ライブ 2FA 承認とオフライン QR/TOTP 検証の詳細は **[ネイティブ Studio & 対話型ウィザード](Native-Studio-and-Wizard-ja)** をご覧ください。
 
 ## 組み込み Rust 0% LSP 3.17 サーバー (`judeccaFIR lsp`)
 
@@ -78,20 +78,20 @@ python3 tools/fir-studio/studio.py
 
 ## 100% Rust フリーのセルフホスティング (`compiler-self/`)
 
-`v1.4.2` 時点で、`main` ブランチには **Rust ファイルが 0 個** です。コンパイラ全体が **20 個の純粋な `.jud` モジュール（865 個のコンパイル済み関数、5 ターゲット：Linux x86_64 ELF64・Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O・WebAssembly 1.0 `.wasm`）** で記述されており、ビット単位で同一のスタンドアロンバイナリ（`libc.so.6` のみ依存）へと自己再ビルドできます。
+`v1.4.3` 時点で、`main` ブランチには **Rust ファイルが 0 個** であり、コンパイラコアは **LLVM 不使用** です。コンパイラ全体が **20 個の純粋な `.jud` モジュール（865 個のコンパイル済み関数。実行検証済みの Linux x86_64 ELF64・WebAssembly 1.0 `.wasm` に加え、Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O 向けの実験的／スタブ出力）** で記述されており、ビット単位で同一のスタンドアロンバイナリ（`libc.so.6` のみ依存、再現可能な SHA-256 検証のため全ユーザーで同一）へと自己再ビルドできます。*（注：ネイティブ Linux の `--fir` および `--with-stdlib` ビルドは一時 C（`0600`）へローワリングし、システムの `cc` でコンパイルします。）*
 
-| フォレンジック検証項目 | 検証結果（`v1.4.2`） |
+| フォレンジック検証項目 | 検証結果（`v1.4.3`） |
 |---|---|
 | `ldd judeccaFIR` | `libc.so.6` のみ（GUI・暗号・LLVM の静的リンクゼロ） |
 | `nm -C` の Rust シンボル数 | **0**（純粋な `judecca_fn_*` 関数が `865` 個） |
 | `strings` の Rust 痕跡 | **0** |
-| セルフ再ビルド不動点（`B1 == B2`） | `sha256(B1) == sha256(B2)` = `31f3e6845e454bd3f3615d696973e9acd08f27b8d67b89932e952e2eb25e3c29`（ビット完全一致の再現ビルド） |
+| セルフ再ビルド不動点（`B1 == B2`） | `sha256(B1) == sha256(B2)` = `80a7ca711ee28b63f7ec9b241da292be859ef282cb3f84631283ece318968793`（ビット完全一致の再現ビルド） |
 | `rustc` / `cargo` トラップテスト（`exit 99`） | **呼び出し 0 回** |
 
 ### コンパイラの再ビルド & 全 8 件のテストスイート実行（Rust ゼロ）
 
 ```bash
-make download-seed   # v1.4.2 judeccaFIR スタンドアロンバイナリを取得
+make download-seed   # v1.4.3 judeccaFIR スタンドアロンバイナリを取得
 make selfhost        # compiler-self/*.jud から ./judeccaFIR を自己再ビルド
 make test            # tests/run_tests.sh（全 8 件の E2E テスト、約 12 秒）
 ```

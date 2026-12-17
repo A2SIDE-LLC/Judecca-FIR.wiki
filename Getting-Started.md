@@ -1,30 +1,32 @@
 [日本語](Getting-Started-ja) · **English** · [한국어](Getting-Started-ko)
 
-# Getting Started (`v1.4.2` — No Rust Required)
+# Getting Started (`v1.4.3` — No Rust Required)
 
 ## Prerequisites
 
 - **Required**:
-  - Linux x86-64 with a standard C linker (`cc` / `gcc` or `clang`) for linking native executables and self-rebuilds.
-  - **No Rust toolchain (`rustc` / `cargo`) and no LLVM required.**
+  - Linux x86-64 with a standard C compiler/linker (`cc` / `gcc` or `clang`). Native Linux `--fir` and `--with-stdlib` builds lower code to temporary C files (`0600`) and compile/link them with `cc`; self-rebuilds link the thin OS driver.
+  - **No Rust toolchain (`rustc` / `cargo`) and no LLVM required for the compiler core.**
 - **Optional**:
   - `libSDL2-2.0.so.0` (Linux) for live 60 FPS GUI windows (`examples/galaga.jds`, falls back automatically to headless PPM mode if absent).
 
-## 1. Download the `v1.4.2` Standalone Compiler
+## 1. Download the `v1.4.3` Standalone Compiler
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judeccaFIR --version
-# -> judeccaFIR 1.4.2
+# -> judeccaFIR 1.4.3
 ```
 
-Or download the standalone Linux x86-64 release archive directly (`libc.so.6` only, `0` Rust strings, `B1 == B2` SHA-256 `31f3e6845e454bd3f3615d696973e9acd08f27b8d67b89932e952e2eb25e3c29`):
+Or download the standalone Linux x86-64 release archive directly (identical for all users for reproducible verification; `libc.so.6` only, `0` Rust strings, `B1 == B2` SHA-256 `80a7ca711ee28b63f7ec9b241da292be859ef282cb3f84631283ece318968793`):
 
 ```bash
-curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.4.2/judeccaFIR-v1.4.2-linux-x86_64.tar.gz
-tar -xzf judeccaFIR-v1.4.2-linux-x86_64.tar.gz
+curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.4.3/judeccaFIR-v1.4.3-linux-x86_64.tar.gz
+curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.4.3/SHA256SUMS.txt
+sha256sum -c SHA256SUMS.txt --ignore-missing
+tar -xzf judeccaFIR-v1.4.3-linux-x86_64.tar.gz
 ```
 
 > [!NOTE]
@@ -32,7 +34,7 @@ tar -xzf judeccaFIR-v1.4.2-linux-x86_64.tar.gz
 
 ## 2. 60-Second Quickstart
 
-### Zero-CLI Start: Native Compiler Studio & Interactive Wizard (`v1.4.2`)
+### Zero-CLI Start: Native Compiler Studio & Interactive Wizard (`v1.4.3`)
 ```bash
 # Open the built-in native desktop Compiler Studio (zero browser, libc.so.6 only)
 ./judeccaFIR gui
@@ -45,7 +47,7 @@ tar -xzf judeccaFIR-v1.4.2-linux-x86_64.tar.gz
 ```
 
 > [!TIP]
-> The Native Studio includes a 64 KiB code editor (`Ctrl+S`/`Ctrl+B`/`Ctrl+R`), 5-target cross-compile buttons, live `--2fa-discord` approvals, and offline ISO/IEC 18004 QR + TOTP verification. See [Native Studio & Interactive Wizard](Native-Studio-and-Wizard) for full details.
+> The Native Studio includes a 64 KiB code editor (`Ctrl+S`/`Ctrl+B`/`Ctrl+R`), target selection (`linux-x86_64` and `wasm32` runtime-verified; non-Linux native targets experimental/stub), live `--2fa-discord` approvals, and offline ISO/IEC 18004 QR + TOTP verification. See [Native Studio & Interactive Wizard](Native-Studio-and-Wizard) for full details.
 
 ### Run a `.jds` Program
 ```bash
@@ -66,14 +68,14 @@ JDS
 # Output: 42
 ```
 
-### 5-Target Cross-Compile (`--fir` / `--target`)
+### Target Builds (`--fir` / `--target`)
 ```bash
-# Linux ELF64
+# Linux ELF64 (runtime-verified)
 ./judeccaFIR build hello.jds --fir -o hello_fir
 ./hello_fir; echo "exit=$?"
 # exit=42
 
-# Cross-compile Windows PE32+ (.exe) directly on Linux — no MinGW needed!
+# Windows PE32+ (.exe) container output (experimental/stub — not yet full runtime verified)
 ./judeccaFIR build hello.jds --fir --target windows-x86_64 -o hello.exe
 file hello.exe
 # hello.exe: PE32+ executable for MS Windows 6.00 (console), x86-64, 2 sections
@@ -110,7 +112,7 @@ end
 ./judeccaFIR build examples/web_demo.jjs --target wasm32 --web-out dist_web
 ```
 
-### Build & Play the 0-Line-C Pure `.jds` Galaga Arcade Game (~40 KB)
+### Build & Play the Pure `.jds` Galaga Arcade Game (No Hand-Written C, ~40 KB)
 ```bash
 make galaga
 ./galaga
@@ -122,7 +124,7 @@ make selfhost
 make test
 ```
 
-## 3. Practical End-to-End Recipes (`v1.4.2`)
+## 3. Practical End-to-End Recipes (`v1.4.3`)
 
 ### Recipe 1: Zero-Linkage Vulkan 3D App (`vk3d_light` + `vk3d_open` + `vk3d_key_down`)
 
@@ -207,12 +209,12 @@ KEY="$(openssl rand -hex 32)"
 # 1) Bind source literals per function with nonlinear SplitMix64
 ./judeccaFIR forge-bind hello.jds --key-hex "$KEY" -o hello.bound.jds
 
-# 2) Initialize the offline local 2FA vault (RFC 6238 TOTP + 10,000-round PIN HMAC-SHA256)
+# 2) Initialize the offline local OTP key file (RFC 6238 TOTP + 10,000-round PIN HMAC-SHA256)
 ./judeccaFIR forge-2fa-init
 
 # 3) Prepare a symbol dictionary and neutral license notice
 printf 'alpha\nbravo\ncharlie\ndelta\n' > words.txt
-printf 'License: Commercial; Build: v1.4.2\n' > NOTICE.txt
+printf 'License: Commercial; Build: v1.4.3\n' > NOTICE.txt
 
 # 4) Build the hardened native binary (add --target windows-x86_64 for PE32+ .exe)
 ./judeccaFIR build hello.jds --fir \
@@ -251,28 +253,28 @@ Configure your reverse proxy serving `dist_web/` with a strict CSP header (no `'
 Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://app.example.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'
 ```
 
-## CLI Command Reference (`judeccaFIR 1.4.2`)
+## CLI Command Reference (`judeccaFIR 1.4.3`)
 
 | Command | Description |
 |---|---|
 | `judeccaFIR` / `judeccaFIR wizard` | Auto-launches the interactive terminal wizard on a TTY (KO/EN/JA, `L` to switch); prints `Usage:` cleanly in non-TTY scripts |
 | `judeccaFIR gui [--size WxH] [--web [--port N]]` | Launch the built-in Native Compiler Studio (4 tabs, code editor, 5-target build, live 2FA, offline QR/TOTP; `--web` for headless servers; see [Native Studio & Interactive Wizard](Native-Studio-and-Wizard)) |
 | `judeccaFIR --help` / `-h` / `help` | Print full CLI usage and exit `0` |
-| `judeccaFIR --version` | Print standalone compiler version (`judeccaFIR 1.4.2`) |
+| `judeccaFIR --version` | Print standalone compiler version (`judeccaFIR 1.4.3`) |
 | `judeccaFIR init <dir>` | Scaffold a new `.jds` starter project |
 | `judeccaFIR styx <init\|add\|remove\|install\|list\|build\|run\|publish\|search>` | Zero-dependency package manager with `judecca.toml` / `judecca.lock` and default registry `https://jud.a2side.com` (alias `pkg`; see [Package Manager](Package-Manager)) |
 | `judeccaFIR lsp` | Built-in zero-Rust LSP 3.17 server over JSON-RPC 2.0 stdio (diagnostics `E1001`–`E1005`, hover, definition, completion, `documentSymbol`; see [Tools & IDE](Tools-and-IDE)) |
 | `judeccaFIR check <file> [--json]` | Validate syntax & emit structured JSON diagnostics for IDEs |
 | `judeccaFIR fmt <file> [-w\|--write]` | Canonical `.jds` formatter |
-| `judeccaFIR run <file> [--with-stdlib] [--function <name>] [--print-result]` | Compile & execute `.jds`/`.jai`/`.jud`/`.j9` |
+| `judeccaFIR run <file> [--with-stdlib] [--function <name>] [--print-result]` | Compile & execute `.jds`/`.jai`/`.jud`/`.j9` (auto-unseals `.j9` in `v1.4.3`, silently running the decoy if the seed is missing or wrong) |
 | `judeccaFIR build <file> [--with-stdlib] [--function <name>] [--embed-note <text>\|--embed-note-file <path>] [--sym-dict <file>] -o <out>` | Build native ELF64 executable (with optional stdlib runtime, `JNOTE1` metadata note, and 1:1 internal symbol dictionary remapping) |
-| `judeccaFIR build <file> --fir [--fir-on-the-fly] [--shield=max\|stealth] [--enc-strings] [--2fa-local\|--2fa-discord] [--target linux-x86_64\|windows-x86_64\|aarch64-linux\|aarch64-macos] [--fir-lease <host:port> --fir-key-hex <64-hex>] -o <out>` | Build FIR2 Speck128-protected Linux/Windows x86-64, AArch64 Linux ELF64, or Apple Silicon ARM64 Mach-O binary (`--fir-on-the-fly` enables native volatile wipe; `--shield=max\|stealth` adds compile-time XOR string encryption + runtime `0xCC`/INT3 & `TracerPid` silent-decoy guard; see [FIR2 Shield & Server Lease](FIR2-Shield-and-Server-Lease)) |
+| `judeccaFIR build <file> --fir [--fir-on-the-fly] [--shield=max\|stealth] [--enc-strings] [--2fa-local\|--2fa-discord] [--target linux-x86_64\|windows-x86_64\|aarch64-linux\|aarch64-macos] [--fir-lease <host:port> --fir-key-hex <64-hex>] -o <out>` | Build an encrypted whole-blob `FIR2` Linux x86-64 binary (non-Linux native targets emit experimental/stub containers; `--fir-on-the-fly` wipes the decoded buffer after execution; `--shield=max` adds the 46-handler polymorphic stack-VM + MBA + `volatile` split constants + `--enc-strings` + `0xCC`/INT3 & `TracerPid` decoy checks; see [FIR2 Shield & Server Lease](FIR2-Shield-and-Server-Lease)) |
 | `judeccaFIR build <file.jds\|file.jjs> --target wasm32 [--fir-shield] [-o <out.wasm> \| --web-out <dir>]` | Emit a Zero-LLVM WebAssembly 1.0 `.wasm` binary (~455 B–955 B) or full `app.wasm` + `loader.js` + `index.html` bundle (`--fir-shield` adds opt-in Speck128/128 on-the-fly decrypt + zero-wipe; see [WebAssembly 1.0 & `.jjs`](WebAssembly-and-JJS)) |
 | `judeccaFIR transpile <in> <jud\|j9\|ghost> <out>` | Losslessly convert between syntax tiers |
-| `judeccaFIR forge-seal <real> <decoy> <seed64hex> <out.j9>` | Seal real source invisibly inside a runnable decoy `.j9` |
+| `judeccaFIR forge-seal <real> <decoy> <seed64hex> <out.j9>` | Seal real source invisibly inside a runnable decoy `.j9` (keyed HMAC-SHA256 nonces as of `v1.4.3`) |
 | `judeccaFIR forge-unseal <sealed.j9> <seed64hex> <out>` | Unseal `.j9` (real source on owner seed, decoy on any other seed) |
 | `judeccaFIR forge-bind` / `forge-unbind` | (`v1.3.0`) Per-function, per-literal nonlinear `SplitMix64` source binding and restoration |
-| `judeccaFIR forge-2fa-init` | (`v1.3.0`) Initialize offline local 2FA vault (RFC 6238 TOTP + 10,000-round PIN HMAC-SHA256; pair with `--2fa-local` or Discord `--2fa-discord`) |
+| `judeccaFIR forge-2fa-init` | (`v1.3.0`) Initialize offline local OTP key file (RFC 6238 TOTP + 10,000-round PIN HMAC-SHA256; pair with `--2fa-local` or Discord `--2fa-discord`) |
 | `judeccaFIR poly-vm <seed-hex>` | (`v1.3.0`) Generate a 46-opcode Fisher-Yates polymorphic VM permutation from `<seed-hex>` |
 | `judeccaFIR bindgen <header.h> <libname> [-o out.jds]` | (`v1.3.0`) Automatically generate `.jds` dynamic FFI bindings from a C header file (see [Dynamic FFI, OpenGL 3D & Vulkan](FFI-OpenGL-and-Vulkan)) |
 | `judeccaFIR firl-serve --bind <addr:port> --key-hex <64-hex> [--require-nonce] [--max-requests N]` | Start the `FIRL:` 2-of-2 TCP lease server (`--require-nonce` enforces per-session nonces) |

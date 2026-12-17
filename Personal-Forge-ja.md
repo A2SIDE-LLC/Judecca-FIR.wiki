@@ -2,12 +2,15 @@
 
 # Personal Forge (`FIRF1`)
 
-**Personal Forge** は、封入された `.j9` ソースや `--with-stdlib` ホストコール配置を **256-bit 暗号シード（64桁の16進数）** に紐づける仕組みです（**Rust 0%** で完結）。
+**Personal Forge** は、封入された `.j9` ソース、暗号化バイトコード／MBA エンコーディング、およびオペコード／ホストコール順列を **256-bit 暗号シード `--seed`（64 桁の 16 進数）** に紐づける仕組みです（**Rust 0%** で完結）。
 
-## `judeccaFIR 1.0.0` における `FIRF1` の仕組み
+> [!NOTE]
+> 公開リリースバイナリ自体は、再現可能な SHA-256 を検証できるよう **全ユーザーで同一** です。固有性は各ユーザーが指定する 256-bit `--seed`（またはソースからのローカル再ビルド）によって得られます。
 
-純粋 JUDECCA（`compiler-self/fir_forge_self.jud`）で実装された **Speck128/128-CTR** + **SplitMix64** を使用します：
-1. **二重レイヤー `.j9` 封入（`forge-seal` / `forge-unseal`）**: 本物のソースを不可視の Unicode Variation Selectors（`U+FE00..U+FE0F`）内に 64-bit MAC 付きで暗号化封入し、表面には正常動作するデコイを残します。
+## `judeccaFIR 1.4.3` における `FIRF1` の仕組み
+
+純粋 JUDECCA（`compiler-self/fir_forge_self.jud`）で実装された **Speck128/128-CTR** + **鍵付き HMAC-SHA256** ナンス（`v1.4.3` で FNV-1a から置き換え）+ **SplitMix64** を使用します：
+1. **二重レイヤー `.j9` 封入（`forge-seal` / `forge-unseal`）**: 本物のソースを不可視の Unicode Variation Selectors（`U+FE00..U+FE0F`）内に 64-bit MAC 付きで暗号化封入し、表面には正常動作するデコイを残します。`v1.4.3` 以降、`build` と `run` は **`.j9` 入力を自動で開封** し、シードが欠如しているか誤っている場合は静かにデコイをコンパイルします。
 2. **シード別 Stdlib ホストコールシャッフル（`--seed`）**: 24 個の標準ライブラリホストコール（`f64`・FS・TCP・GUI）をシードごとに固有順へシャッフルします。
 3. **実行時オーバーヘッド 0%**: 復号は読み込み時の約 18 µs のみで、実行速度への追加コストはありません。
 

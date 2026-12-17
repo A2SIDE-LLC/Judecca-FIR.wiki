@@ -1,35 +1,35 @@
 [日本語](FIR2-Shield-and-Server-Lease-ja) · **English** · [한국어](FIR2-Shield-and-Server-Lease-ko)
 
-# FIR2 Shield & Server Lease (`FIRL:` — `v1.4.2`)
+# FIR2 Shield & Server Lease (`FIRL:` — `v1.4.3`)
 
-`--fir` compiles JUDECCA programs into standalone, protected native executables for **Linux x86-64 (ELF64)**, **Windows x86-64 (PE32+ `.exe`)**, **AArch64 Linux (static ELF64)**, and **Apple Silicon macOS (ARM64 Mach-O 64-bit)** (plus `--target wasm32 --fir-shield` for WebAssembly) — emitted directly by pure `.jud` modules with **0% Rust and no LLVM, MinGW, or Xcode required**.
+`--fir` compiles JUDECCA programs into standalone, protected native executables for **Linux x86-64 (ELF64)** (plus `--target wasm32 --fir-shield` for WebAssembly). For non-Linux native targets — **Windows x86-64 (PE32+ `.exe`)**, **AArch64 Linux (static ELF64)**, and **Apple Silicon macOS (ARM64 Mach-O 64-bit)** — the compiler currently emits valid container/file-format outputs at an **experimental/stub** level; full runtime verification is focused on Linux x86-64 and WASM32. The compiler core uses **0% Rust and 0 LLVM**; native Linux `--fir` builds lower code to temporary C (`0600`) and compile it using the system `cc` (e.g., GCC/Clang) with `-fno-ident -Wl,--build-id=none` (as of `v1.4.3`).
 
 ## FIR2 Protection Architecture
 
 ```mermaid
 flowchart TD
     SRC["Source (.jds / .j9) + forge-bind"] --> GATE["2FA Gate (--2fa-local TOTP+PIN / --2fa-discord / Studio 03 2FA)"]
-    GATE --> BUILD["FIR2 Compiler (Speck128/128-CTR + 4-Share Key + 46-Handler MBA VM)"]
+    GATE --> BUILD["FIR2 Container + --shield=max (46-Handler Poly-VM + MBA)"]
     BUILD --> BIN["Protected Binary (--shield=max|stealth + --enc-strings)"]
     BIN --> RUN{"Runtime Verification"}
-    RUN -- "Online Lease OK (--fir-lease)" --> EXEC["On-Demand Decrypt -> Execute -> Stack Wipe"]
+    RUN -- "Online Lease OK (--fir-lease)" --> EXEC["Decode Whole-Blob -> Execute -> Wipe"]
     RUN -- "Tamper / Debugger (0xCC / TracerPid)" --> DECOY["Silent Decoy Path"]
     RUN -- "Lease Missing / Expired" --> FAIL["Fail-Closed (exit 5)"]
 ```
 
-1. **Per-Function Encryption & Stack Wipe**: Every function payload is encrypted with **Speck128/128-CTR** and authenticated with a **64-bit Speck128 ARX MAC**. Functions are decrypted on demand into stack memory, executed, and wiped on return.
-2. **4-Share Algebraic Key Splitting**: The decryption key is never stored as a contiguous literal; it is reconstructed at runtime from 4 algebraic shares.
-3. **46-Handler Stateful MBA VM**: 23 VM operations × 2 polymorphic homophones = 46 shuffled handlers with `xorshift64*` rolling keystream state and Mixed Boolean-Arithmetic (MBA) expressions.
-4. **Decoy Vaults**: Argument-dependent decoy functions are interwoven with real code.
+1. **Encrypted Whole-Blob `FIR2` Container & Wipe**: `--fir` wraps the payload in an encrypted **whole-blob `FIR2` container** (decoded and wiped after execution; **not** yet per-function decryption).
+2. **4-Share Key Splitting**: The container key is split into 4 algebraic shares and reconstructed at runtime rather than stored as one contiguous literal.
+3. **46-Handler Polymorphic Stack-VM (`--shield=max`)**: Eligible functions are lowered into a per-build randomized **46-handler polymorphic stack-VM** (permuted opcodes + XOR-stream-masked bytecode via `fir_poly_vm_build_map`) with **MBA (Mixed Boolean-Arithmetic)** and `volatile` split-constant encoding so raw constants do not appear as plain immediates in `.text`/`.rodata`.
+4. **Decoy Paths**: Argument- and check-dependent decoy functions are interwoven with real code.
 
-## Building Cross-Platform Executables (`judeccaFIR 1.4.2`)
+## Building Cross-Platform Executables (`judeccaFIR 1.4.3`)
 
-| Target | Alias | Output Format |
-|---|---|---|
-| `linux-x86_64` (default) | — | Linux x86-64 ELF64 |
-| `windows-x86_64` | — | Windows x86-64 PE32+ (`.exe`) |
-| `aarch64-linux` | `linux-arm64` | AArch64 static Linux ELF64 (pure-JUDECCA ARM64 backend) |
-| `aarch64-macos` | `macos-arm64` | Apple Silicon ARM64 Mach-O 64-bit (pure-JUDECCA ARM64 backend) |
+| Target | Alias | Output Format | Status |
+|---|---|---|---|
+| `linux-x86_64` (default) | — | Linux x86-64 ELF64 | Runtime-verified |
+| `windows-x86_64` | — | Windows x86-64 PE32+ (`.exe`) | Experimental / stub container output |
+| `aarch64-linux` | `linux-arm64` | AArch64 static Linux ELF64 | Experimental / stub container output |
+| `aarch64-macos` | `macos-arm64` | Apple Silicon ARM64 Mach-O 64-bit | Experimental / stub container output |
 
 ### Linux x86-64 ELF64
 ```bash
@@ -37,7 +37,7 @@ flowchart TD
 ./app_linux
 ```
 
-### Windows PE32+ `.exe` (Direct Cross-Compile on Linux — No MinGW Required)
+### Windows PE32+ `.exe` (Experimental / Stub Container Output)
 ```bash
 ./judeccaFIR build app.jds --fir --target windows-x86_64 -o app.exe
 file app.exe
@@ -60,9 +60,9 @@ file app_arm64_macos
 # app_arm64_macos: Mach-O 64-bit arm64 executable
 ```
 
-## 2-of-2 Live Server Lease Binding (`firl-serve` + `--fir-lease`)
+## Live Server Lease Binding (`firl-serve` + `--fir-lease`)
 
-For online or licensed software where offline execution must be cryptographically impossible, bind the build to a live `FIRL:` TCP lease server:
+To gate execution on a live `FIRL:` TCP lease server (protecting against casual offline reuse), bind the build to `firl-serve`:
 
 ### Step 1: Start the `FIRL:` Lease Server
 ```bash
@@ -86,12 +86,12 @@ KEY="$(printf '%02x' $(seq 1 32))"
 ```
 
 - **Protocol Format**: `FIRL:` + 44-byte binary payload (`version`, `expires_at_unix`, `session_nonce`, `key_share`, `Speck128-MAC64`) hex-encoded.
-- **Security Property**: Without a live, valid `FIRL:` response from the server holding the master key, the second key share does not exist anywhere in the binary.
+- **Deployment & Scope Note**: The current protocol targets **loopback / TLS-proxy deployment** and protects against casual offline reuse (offline or expired runs fail closed with exit code `5`). It does **not** by itself prevent an attacker who captures a valid lease or dumps memory during an authorized run; a future redesign (user-bound authentication + non-static key shares) is planned for stronger online-only guarantees.
 
 ## On-the-Fly Wipe & Hardened Lease Options
 
 ### Native Volatile Wipe (`--fir-on-the-fly`) & WASM Shield (`--fir-shield`)
-- **`--fir-on-the-fly`** (native `FIR2`): Enables strict on-the-fly decryption with volatile memory zero-wipe (`fir_secure_zero`) immediately after function execution.
+- **`--fir-on-the-fly`** (native `FIR2`): Wipes the decoded whole-blob buffer with volatile zero-wipe (`fir_secure_zero`) immediately after execution (note: `FIR2` is currently a whole-blob container, not yet per-function decryption).
   ```bash
   ./judeccaFIR build app.jds --fir --fir-on-the-fly -o app_otf
   ```
@@ -156,7 +156,7 @@ Gate sensitive forge and build operations with two-factor authentication — eit
 ### 3. Shield Profiles (`--shield=max` / `--shield=stealth`) & String Encryption (`--enc-strings`)
 Opt-in compile-time and runtime hardening profiles for native protected binaries:
 - **`--enc-strings`**: Encrypts string literals at compile time with XOR masking so plaintext strings are not exposed statically in the output binary.
-- **`--shield=max` / `--shield=stealth`**: Combines `--enc-strings` with a runtime **`0xCC` (INT3) breakpoint** and Linux **`TracerPid`** debugger guard. When active inspection or patching is detected, execution silently diverts into a **silent decoy** path instead of printing a diagnostic banner.
+- **`--shield=max` / `--shield=stealth`**: Lowers eligible functions into the per-build randomized **46-handler polymorphic stack-VM** (permuted opcodes + XOR-stream-masked bytecode via `fir_poly_vm_build_map`) with **MBA (Mixed Boolean-Arithmetic)** and `volatile` split-constant encoding, combined with `--enc-strings` and runtime **`0xCC` (INT3) breakpoint** / Linux **`TracerPid`** checks. When active inspection or patching is detected, execution silently diverts into a decoy path.
 ```bash
 ./judeccaFIR build app.jds --fir --shield=max -o app_max
 ./judeccaFIR build app.jds --fir --shield=stealth -o app_stealth
@@ -199,11 +199,20 @@ Judecca FIR is designed to eliminate low-effort static extraction, unauthorized 
 
 | Threat Scenario | Outcome | Active Controls | Operational Guidance |
 |---|---|---|---|
-| **Offline static analysis** (IDA, Ghidra, `strings`, generic unpackers) | **Blocked** | `--fir` + `--shield=max` + `FIRL:` 2-of-2 | Per-function Speck128/128-CTR encryption, 4-share key splitting, 46-handler MBA VM, XOR-encrypted strings (`--enc-strings`), and a server-held second key share prevent offline static recovery. |
-| **Source code theft without personal compiler seed** | **Silent decoy** | `forge-bind` + Personal Forge `.j9` | Without the owner's 256-bit forge key/seed, nonlinear `SplitMix64` bindings and sealed `.j9` artifacts execute or unseal into plausible decoy logic with no diagnostic warning. |
-| **Source + compiler binary theft** | **Blocked without 2FA** | `--2fa-local` (TOTP + PIN) / `--2fa-discord` (1-time 2-of-2 approval + alert) | Protected builds fail closed unless verified via offline RFC 6238 TOTP + 10,000-round PIN HMAC-SHA256 (`--2fa-local`) or interactive out-of-band Discord approval (`--2fa-discord`, which alerts the owner). |
+| **Offline static analysis** (IDA, Ghidra, `strings`, automated scanners) | **Cost-raised (static) / Gated with lease** | `--fir` + `--shield=max` + `FIRL:` lease | Encrypted whole-blob `FIR2` container, 4-share key splitting, 46-handler polymorphic stack-VM (`fir_poly_vm_build_map`), MBA + `volatile` split constants, and XOR-encrypted strings (`--enc-strings`) raise static/automated reversing cost so raw constants do not appear as plain immediates in `.text`/`.rodata`. |
+| **Source code theft without 256-bit `--seed`** | **Silent decoy** | `forge-bind` + Personal Forge `.j9` | The published release binary is identical for all users; uniqueness comes from the 256-bit `--seed` (or a local rebuild). Without the matching seed, sealed `.j9` files (using HMAC-SHA256 nonces in `v1.4.3`) silently compile/unseal into the decoy logic during `build`/`run`. |
+| **Source + compiler binary theft** | **Blocked without 2FA** | `--2fa-local` (TOTP + PIN) / `--2fa-discord` (1-time approval + alert) | Protected builds fail closed unless verified via offline RFC 6238 TOTP + 10,000-round PIN HMAC-SHA256 (`--2fa-local`) or interactive out-of-band Discord approval (`--2fa-discord`, which alerts the owner). |
 | **Unauthorized web cloning** (`wget`, mirror, cross-origin embed) | **Silent decoy (`4040`)** | `--fir-shield` + `firl-web-serve` + `ui.enc` + strict CSP | Origin-pinned `firl-web-serve` rejects foreign `Origin` headers; `--fir-shield` / `fir_decoy_guard` silently diverts clones to decoy code `4040` without decrypting `ui.enc` (AES-256-GCM); strict CSP blocks script injection. |
-| **Authorized user with kernel / hypervisor / hardware debugger** | **Cost-amplified only** | `--fir-on-the-fly` + `--shield=max` (`0xCC`/`TracerPid`) + `poly-vm` | **Never assume 100% mathematical impossibility on a client CPU.** These layers raise reverse-engineering effort and shorten plaintext residency, but irreplaceable secrets, billing logic, and authoritative state must remain on a server-side API. |
+| **Determined attacker with dynamic analysis / memory dumping / debugger** | **Cost-amplified only** | `--fir-on-the-fly` + `--shield=max` (`0xCC`/`TracerPid`) + `poly-vm` | **Any self-contained offline binary executes in user space.** Determined attackers with dynamic analysis or memory dumping can still inspect runtime behavior. `--shield=max` raises static/automated reversing cost rather than providing mathematically unbreakable DRM; keep irreplaceable secrets, billing logic, and authoritative state on a server-side API. |
+
+## `v1.4.3` Security Hardening
+
+| Area | Hardening Measure |
+|---|---|
+| **`forge-seal` Nonce** | Replaced FNV-1a with keyed **HMAC-SHA256** nonces when sealing `.j9` files. |
+| **Automatic `.j9` Unsealing** | `build` and `run` automatically unseal `.j9` inputs, silently compiling the decoy when the seed is missing or wrong. |
+| **`--fir` Metadata Hygiene** | Native `--fir` `cc` invocations emit `-fno-ident -Wl,--build-id=none` and use `0600` temporary C files. |
+| **Release Checksums** | `SHA256SUMS.txt` uses relative filenames so `sha256sum -c` works directly. |
 
 ## `v1.4.0` Security Hardening
 

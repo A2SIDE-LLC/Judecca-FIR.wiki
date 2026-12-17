@@ -1,35 +1,35 @@
 **日本語** · [English](FIR2-Shield-and-Server-Lease) · [한국어](FIR2-Shield-and-Server-Lease-ko)
 
-# FIR2 Shield & サーバーリース (`FIRL:` — `v1.4.2`)
+# FIR2 Shield & サーバーリース (`FIRL:` — `v1.4.3`)
 
-`--fir` は JUDECCA プログラムを **Linux x86-64（ELF64）**、**Windows x86-64（PE32+ `.exe`）**、**AArch64 Linux（ELF64）**、および **Apple Silicon macOS（ARM64 Mach-O 64-bit）** 向けの保護されたスタンドアロンネイティブ実行ファイルへとコンパイルします。これらは純粋な `.jud` モジュールから直接出力され、**Rust 0%、LLVM・MinGW・Xcode 一切不要**です。
+`--fir` は JUDECCA プログラムを **Linux x86-64（ELF64）** 向けの保護されたスタンドアロンネイティブ実行ファイル（および WebAssembly 向けの `--target wasm32 --fir-shield`）へコンパイルします。非 Linux のネイティブターゲット（**Windows x86-64（PE32+ `.exe`）**、**AArch64 Linux（静的 ELF64）**、**Apple Silicon macOS（ARM64 Mach-O 64-bit）**）については、現時点では**実験的／スタブ**レベルの有効なコンテナ形式出力にとどまり、完全な実行検証は Linux x86-64 と WASM32 を対象としています。コンパイラコアは **Rust 0%・LLVM 不使用** ですが、ネイティブ Linux の `--fir` ビルドではコードを一時 C ファイル（`0600`）へローワリングし、システムの `cc`（GCC や Clang など）で `-fno-ident -Wl,--build-id=none` を付けてコンパイルします（`v1.4.3` 以降）。
 
 ## FIR2 保護アーキテクチャ
 
 ```mermaid
 flowchart TD
     SRC["ソース (.jds / .j9) + forge-bind"] --> GATE["2FA ゲート (--2fa-local TOTP+PIN / --2fa-discord / Studio 03 2FA)"]
-    GATE --> BUILD["FIR2 コンパイラ (Speck128/128-CTR + 4 分割鍵 + 46 ハンドラ MBA VM)"]
+    GATE --> BUILD["FIR2 コンテナ + --shield=max (46 ハンドラ Poly-VM + MBA)"]
     BUILD --> BIN["保護バイナリ (--shield=max|stealth + --enc-strings)"]
     BIN --> RUN{"実行時検証"}
-    RUN -- "オンラインリース有効 (--fir-lease)" --> EXEC["オンデマンド復号 -> 実行 -> スタック消去"]
+    RUN -- "オンラインリース有効 (--fir-lease)" --> EXEC["ホールブロブ復号 -> 実行 -> 消去"]
     RUN -- "改ざん / デバッガ検知 (0xCC / TracerPid)" --> DECOY["サイレントデコイ経路"]
     RUN -- "リース無し / 期限切れ" --> FAIL["フェイルクローズ (exit 5)"]
 ```
 
-1. **関数単位の暗号化とスタック消去**: 各関数ペイロードは **Speck128/128-CTR** で暗号化され、**64 ビット Speck128 ARX MAC** で認証されます。関数は呼び出し時にオンデマンドでスタックメモリへ復号・実行され、リターン時に即座に消去されます。
-2. **4 シェア代数的鍵分割**: 復号鍵は連続したリテラルとして保存されず、実行時に 4 つの代数的シェアから再構築されます。
-3. **46 ハンドラ状態付き MBA VM**: 23 種類の VM 命令 × 2 種類の多態ホモフォン = 46 個のシャッフルされたハンドラと、`xorshift64*` ローリング鍵ストリーム状態および混合ブール算術（MBA）式を備えます。
-4. **デコイ関数プール**: 引数依存のデコイ関数が本物のコードと織り交ぜて配置されます。
+1. **暗号化ホールブロブ `FIR2` コンテナと消去**: `--fir` はペイロード全体を暗号化された **ホールブロブ `FIR2` コンテナ** に包みます（実行時に復号し、実行後に消去します。関数単位の個別復号には**まだ**対応していません）。
+2. **4 シェア鍵分割**: コンテナ鍵は連続したリテラルとして保存せず、4 つの代数的シェアに分割して実行時に再構築します。
+3. **46 ハンドラ・ポリモーフィック・スタック VM（`--shield=max`）**: 対象関数をビルドごとにランダム化された **46 ハンドラのポリモーフィック・スタック VM**（`fir_poly_vm_build_map` によるオペコード順列化＋XOR ストリームマスク済みバイトコード）へローワリングし、**MBA（Mixed Boolean-Arithmetic）** と `volatile` 分割定数エンコーディングにより生の定数が `.text` / `.rodata` に平文イミディエイトとして現れないようにします。
+4. **デコイ関数プール**: 引数や検査結果に依存するデコイ関数が本物のコードと織り交ぜて配置されます。
 
-## クロスプラットフォーム実行ファイルのビルド（`judeccaFIR 1.4.2`）
+## クロスプラットフォーム実行ファイルのビルド（`judeccaFIR 1.4.3`）
 
-| ターゲット | エイリアス | 出力形式 |
-|---|---|---|
-| `linux-x86_64`（既定） | — | Linux x86-64 ELF64 |
-| `windows-x86_64` | — | Windows x86-64 PE32+ (`.exe`) |
-| `aarch64-linux` | `linux-arm64` | AArch64 静的 Linux ELF64（純粋 JUDECCA ARM64 バックエンド） |
-| `aarch64-macos` | `macos-arm64` | Apple Silicon ARM64 Mach-O 64-bit（純粋 JUDECCA ARM64 バックエンド） |
+| ターゲット | エイリアス | 出力形式 | ステータス |
+|---|---|---|---|
+| `linux-x86_64`（既定） | — | Linux x86-64 ELF64 | 実行検証済み |
+| `windows-x86_64` | — | Windows x86-64 PE32+ (`.exe`) | 実験的／スタブのコンテナ出力 |
+| `aarch64-linux` | `linux-arm64` | AArch64 静的 Linux ELF64 | 実験的／スタブのコンテナ出力 |
+| `aarch64-macos` | `macos-arm64` | Apple Silicon ARM64 Mach-O 64-bit | 実験的／スタブのコンテナ出力 |
 
 ### Linux x86-64 ELF64
 ```bash
@@ -37,7 +37,7 @@ flowchart TD
 ./app_linux
 ```
 
-### Windows PE32+ `.exe`（Linux 上で直接クロスコンパイル — MinGW 不要）
+### Windows PE32+ `.exe`（実験的／スタブのコンテナ出力）
 ```bash
 ./judeccaFIR build app.jds --fir --target windows-x86_64 -o app.exe
 file app.exe
@@ -60,9 +60,9 @@ file app_arm64_macos
 # app_arm64_macos: Mach-O 64-bit arm64 executable
 ```
 
-## 2-of-2 ライブサーバーリース結合（`firl-serve` + `--fir-lease`）
+## ライブサーバーリース結合（`firl-serve` + `--fir-lease`）
 
-オフライン実行を暗号学的に不可能にしたいオンライン専用ソフトやライセンス管理対象ソフトでは、ビルドをライブの `FIRL:` TCP リースサーバーにバインドできます。
+カジュアルなオフライン再利用を抑止するため、実行をライブの `FIRL:` TCP リースサーバーにバインドできます。
 
 ### ステップ 1：`FIRL:` リースサーバーを起動する
 ```bash
@@ -86,12 +86,12 @@ KEY="$(printf '%02x' $(seq 1 32))"
 ```
 
 - **プロトコル形式**: `FIRL:` + 44 バイトのバイナリペイロード（`version`, `expires_at_unix`, `session_nonce`, `key_share`, `Speck128-MAC64`）の 16 進エンコード。
-- **セキュリティ特性**: マスター鍵を保持するサーバーからの有効なライブ `FIRL:` 応答がなければ、第 2 鍵シェアはバイナリ内のどこにも存在しません。
+- **配備と適用範囲の注意**: 現行プロトコルは **ループバック／TLS プロキシ構成** を想定しており、カジュアルなオフライン再利用を抑止します（オフラインや期限切れ時は終了コード `5` でフェイルクローズ）。有効なリースを取得した正規実行中のメモリダンプなどを単独で防ぐものではなく、より強いオンライン専用保証（ユーザー紐づけ認証＋非静的鍵シェア）は今後の再設計で予定しています。
 
 ## オンザフライ消去 & 強化リース機能
 
 ### ネイティブ揮発ワイプ（`--fir-on-the-fly`）＆ WASM Shield（`--fir-shield`）
-- **`--fir-on-the-fly`**（ネイティブ `FIR2`）：関数実行直後に揮発メモリを `fir_secure_zero` で確実にゼロ消去する厳格なオンザフライ復号モードを有効化します。
+- **`--fir-on-the-fly`**（ネイティブ `FIR2`）：実行直後に復号済みホールブロブのバッファを `fir_secure_zero` で揮発ゼロ消去します（注：現行の `FIR2` はホールブロブ・コンテナであり、関数単位の個別復号ではありません）。
   ```bash
   ./judeccaFIR build app.jds --fir --fir-on-the-fly -o app_otf
   ```
@@ -156,7 +156,7 @@ KEY="$(printf '%02x' $(seq 1 32))"
 ### 3. Shield プロファイル（`--shield=max` / `--shield=stealth`）＆ 文字列暗号化（`--enc-strings`）
 ネイティブ保護バイナリ向けのオプトイン強化プロファイルです。
 - **`--enc-strings`**：コンパイル時に文字列リテラルを XOR 暗号化し、バイナリ内に平文文字列を残しません。
-- **`--shield=max` / `--shield=stealth`**：`--enc-strings` に加え、実行時の **`0xCC`（INT3）ソフトウェアブレークポイント検知** および Linux **`TracerPid` 検知** を有効化します。デバッガや改ざんを検知した場合、エラーメッセージを出さずに **サイレントデコイ** 経路へ静かに分岐します。
+- **`--shield=max` / `--shield=stealth`**：対象関数をビルドごとにランダム化された **46 ハンドラのポリモーフィック・スタック VM**（`fir_poly_vm_build_map` によるオペコード順列化＋XOR ストリームマスク済みバイトコード）へローワリングし、**MBA（Mixed Boolean-Arithmetic）** と `volatile` 分割定数エンコーディングを適用します。さらに `--enc-strings` と実行時の **`0xCC`（INT3）ソフトウェアブレークポイント検知**／Linux **`TracerPid` 検知** を組み合わせ、デバッガや改ざんを検知した場合は静かにデコイ経路へ分岐します。
 ```bash
 ./judeccaFIR build app.jds --fir --shield=max -o app_max
 ./judeccaFIR build app.jds --fir --shield=stealth -o app_stealth
@@ -199,11 +199,20 @@ Judecca FIR は、静的な抜き取り・無断再配布・ビルド資産の�
 
 | 脅威シナリオ | 到達結果 | 有効な保護機能 | 運用上の指針 |
 |---|---|---|---|
-| **オフライン静的解析**（IDA / Ghidra / `strings` / 汎用アンパッカ） | **遮断（Blocked）** | `--fir` + `--shield=max` + `FIRL:` 2-of-2 | 関数単位の Speck128/128-CTR 暗号化、4 シェア鍵分割、46 ハンドラ MBA VM、XOR 文字列暗号化（`--enc-strings`）、およびサーバー側第 2 鍵シェアによりオフラインでの静的復元を遮断します。 |
-| **個人コンパイラシード無しのソースコード流出** | **サイレントデコイ（Silent decoy）** | `forge-bind` + Personal Forge `.j9` | 所有者の 256 ビット鍵・シードが無い場合、非線形 `SplitMix64` バインドや封印 `.j9` は警告を出さずに自然なデコイ挙動へ分岐・展開されます。 |
-| **ソースコード＋コンパイラ本体の同時流出** | **2FA 無しで遮断（Blocked without 2FA）** | `--2fa-local`（TOTP + PIN） / `--2fa-discord`（1 回限りの 2-of-2 承認＋通知） | オフラインの RFC 6238 TOTP + 10,000 ラウンド PIN HMAC-SHA256（`--2fa-local`）、または Discord 上の帯域外 1 回限り承認（`--2fa-discord`、所有者へ通知）を通過しない限り保護ビルドは fail-closed で停止します。 |
+| **オフライン静的解析**（IDA / Ghidra / `strings` / 自動スキャナ） | **静的コスト増大 / リース必須化** | `--fir` + `--shield=max` + `FIRL:` リース | 暗号化ホールブロブ `FIR2` コンテナ、4 シェア鍵分割、46 ハンドラ・ポリモーフィック・スタック VM（`fir_poly_vm_build_map`）、MBA + `volatile` 分割定数、XOR 文字列暗号化（`--enc-strings`）により、生の定数を `.text` / `.rodata` に平文イミディエイトとして出さず静的・自動解析コストを引き上げます。 |
+| **256-bit `--seed` 無しのソースコード流出** | **サイレントデコイ（Silent decoy）** | `forge-bind` + Personal Forge `.j9` | 公開リリースバイナリは全ユーザーで同一であり、固有性は 256-bit `--seed`（またはローカル再ビルド）から得られます。一致するシードが無い場合、封印済み `.j9`（`v1.4.3` では HMAC-SHA256 ナンス）は `build`/`run` 時に静かにデコイへコンパイル・展開されます。 |
+| **ソースコード＋コンパイラ本体の同時流出** | **2FA 無しで遮断（Blocked without 2FA）** | `--2fa-local`（TOTP + PIN） / `--2fa-discord`（1 回限りの承認＋通知） | オフラインの RFC 6238 TOTP + 10,000 ラウンド PIN HMAC-SHA256（`--2fa-local`）、または Discord 上の帯域外 1 回限り承認（`--2fa-discord`、所有者へ通知）を通過しない限り保護ビルドは fail-closed で停止します。 |
 | **Web サイトの無断クローン**（`wget` / ミラー / クロスオリジン埋め込み） | **サイレントデコイ `4040`** | `--fir-shield` + `firl-web-serve` + `ui.enc` + 厳格な CSP | オリジン固定の `firl-web-serve` が正規外 `Origin` を拒否し、`--fir-shield` / `fir_decoy_guard` が `ui.enc`（AES-256-GCM）を復号せず静かにデコイコード `4040` を返します。厳格な CSP によりスクリプト注入も抑止します。 |
-| **カーネル／ハイパーバイザ／ハードウェアデバッガを持つ正規利用者** | **解析コスト増幅のみ（Cost-amplified only）** | `--fir-on-the-fly` + `--shield=max`（`0xCC` / `TracerPid`） + `poly-vm` | **クライアント CPU 上での 100% 数学的な解析不能性は主張しません。** これらは解析コストを引き上げ平文滞在時間を縮めますが、代替不可能な秘密鍵や課金・権威状態は必ずサーバー側 API に置いてください。 |
+| **動的解析・メモリダンプ・デバッガを用いる熟練した攻撃者** | **解析コスト増幅のみ（Cost-amplified only）** | `--fir-on-the-fly` + `--shield=max`（`0xCC` / `TracerPid`） + `poly-vm` | **自己完結型のオフラインバイナリはすべてユーザー空間で実行されます。** 動的解析やメモリダンプを行う熟練した攻撃者は実行時の挙動を観測できます。`--shield=max` は数学的に破られない DRM ではなく静的・自動解析コストを引き上げる仕組みのため、代替不可能な秘密鍵や課金・権威状態は必ずサーバー側 API に置いてください。 |
+
+## `v1.4.3` セキュリティ強化項目
+
+| 領域 | 強化内容 |
+|---|---|
+| **`forge-seal` ナンス** | `.j9` 封印時のナンス生成を FNV-1a から鍵付き **HMAC-SHA256** へ置き換えました。 |
+| **`.j9` 自動開封** | `build` と `run` が `.j9` 入力を自動で開封し、シード欠如または不一致時は静かにデコイをコンパイルします。 |
+| **`--fir` メタデータ衛生** | ネイティブ `--fir` の `cc` 呼び出しで `-fno-ident -Wl,--build-id=none` を付与し、一時 C ファイルは `0600` で作成します。 |
+| **リリースチェックサム** | `SHA256SUMS.txt` に相対ファイル名を採用し、`sha256sum -c` がそのまま通るようにしました。 |
 
 ## `v1.4.0` セキュリティ強化項目
 

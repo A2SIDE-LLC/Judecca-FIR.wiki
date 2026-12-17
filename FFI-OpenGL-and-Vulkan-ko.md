@@ -1,8 +1,8 @@
 [日本語](FFI-OpenGL-and-Vulkan-ja) · [English](FFI-OpenGL-and-Vulkan) · **한국어**
 
-# 동적 FFI, OpenGL GPU 3D 및 네이티브 Vulkan 1.x (`v1.4.2`)
+# 동적 FFI, OpenGL GPU 3D 및 네이티브 Vulkan 1.x (`v1.4.3`)
 
-`judeccaFIR 1.4.2`는 순수 `.jds` 프로그램에서 **Rust 스타일 동적 FFI(`ffi_*`)**, **C 헤더 자동 바인딩 생성기(`bindgen`)**, **하드웨어 가속 OpenGL 3D(`gl3d_*`)**, 그리고 **네이티브 동적 Vulkan 1.x(`vk_*` & `vk3d_*`)**를 지원합니다. **Rust 0%**, **사용자 C 코드 0줄**, 그리고 그래픽스/윈도잉 라이브러리에 대한 **정적 링크 제로**로 동작합니다.
+`judeccaFIR 1.4.3`는 순수 `.jds` 프로그램에서 **Rust 스타일 동적 FFI(`ffi_*`)**, **C 헤더 자동 바인딩 생성기(`bindgen`)**, **하드웨어 가속 OpenGL 3D(`gl3d_*`)**, 그리고 **네이티브 동적 Vulkan 1.x(`vk_*` & `vk3d_*`)**를 지원합니다. **Rust 0%**, **사용자 직접 작성한 C 없음**, 그리고 그래픽스/윈도잉 라이브러리에 대한 **정적 링크 제로**로 동작합니다.
 
 ---
 
@@ -127,7 +127,7 @@ fn main() -> word {
 
 ### 순수 `.jds` 3D 복셀 월드 (`examples/judecca_craft_gpu3d.jds`) 및 `gl3d_showcase.jds`
 
-`examples/judecca_craft_gpu3d.jds`는 **100% `.jds`만으로** 작성된(C 코드 0줄, Rust 0%) 1인칭 3D 복셀 월드이며, `examples/gl3d_showcase.jds`는 `v1.4.0` OpenGL 3D 동등 API 전체 기능을 한 번에 보여줍니다.
+`examples/judecca_craft_gpu3d.jds`는 **100% `.jds`만으로** 작성된(직접 작성한 C 없음, Rust 0%) 1인칭 3D 복셀 월드이며, `examples/gl3d_showcase.jds`는 `v1.4.0` OpenGL 3D 동등 API 전체 기능을 한 번에 보여줍니다.
 
 <details>
 <summary><strong><code>examples/gl3d_showcase.jds</code> 빌드 및 실행 레시피 (bash &amp; fish)</strong></summary>
@@ -297,4 +297,4 @@ fn main() -> word {
 
 - [표준 라이브러리: f64, FS, 소켓, GUI](Stdlib-f64-and-GUI-ko) — 2D 60 FPS GUI(`gui_*`), `f64` 수학 연산, 파일시스템, TCP 소켓
 - [동시성, JSON 및 HTTP/HTTPS (TLS)](Concurrency-JSON-and-HTTP-ko) — 멀티스레딩, 원자적 연산, 채널, JSON, `dlopen(libssl)` HTTPS
-- [시작하기 (Getting Started)](Getting-Started-ko) — `judeccaFIR 1.4.2` 다운로드 및 첫 프로그램 실행
+- [시작하기 (Getting Started)](Getting-Started-ko) — `judeccaFIR 1.4.3` 다운로드 및 첫 프로그램 실행

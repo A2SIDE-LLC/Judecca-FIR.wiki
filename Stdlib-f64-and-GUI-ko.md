@@ -20,7 +20,7 @@ Judecca FIR는 **Personal Forge로 셔플된 호스트콜 ID**(`FIR_HOSTCALL`)�
 | `gui_sleep` | `gui_sleep(ms)` | `ms` 밀리초 동안 대기합니다 |
 | `gui_close` | `gui_close()` | 창을 닫고 프레임버퍼 리소스를 해제합니다 |
 
-### 순수 `.jds` Galaga 예제 (C 코드 0줄)
+### 순수 `.jds` Galaga 예제 (직접 작성한 C 없음)
 
 `examples/galaga.jds`는 100% `.jds`만으로 작성된 완전한 60 FPS Galaga 아케이드 게임입니다.
 

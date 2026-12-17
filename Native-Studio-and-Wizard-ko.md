@@ -1,6 +1,6 @@
 [日本語](Native-Studio-and-Wizard-ja) · [English](Native-Studio-and-Wizard) · **한국어**
 
-# 네이티브 컴파일러 스튜디오 & 대화형 마법사 (`v1.4.2`)
+# 네이티브 컴파일러 스튜디오 & 대화형 마법사 (`v1.4.3`)
 
 `v1.3.3`~`v1.4.0`부터 `judeccaFIR` 단일 바이너리 안에 **네이티브 데스크톱 컴파일러 스튜디오(`judeccaFIR gui`)**와 **입문자용 대화형 터미널 마법사(`judeccaFIR`)**가 기본 내장됩니다. 브라우저도 필요 없고, GUI 라이브러리 정적 링크도 없습니다(`ldd judeccaFIR`는 여전히 `libc.so.6` 하나에만 의존합니다).
 
@@ -121,17 +121,17 @@ flowchart LR
 
 ---
 
-## 3. 5대 타깃 크로스 컴파일 지원 표
+## 3. 타깃 출력 지원 표
 
-네이티브 스튜디오(`01 Workspace`)와 CLI(`--target <이름>`) 모두 리눅스 x86-64 `judeccaFIR` 바이너리 하나로 5개 타깃을 직접 빌드합니다. **LLVM, MinGW, Emscripten이 필요 없습니다.**
+네이티브 스튜디오(`01 Workspace`)와 CLI(`--target <이름>`) 모두 리눅스 x86-64 `judeccaFIR` 바이너리 하나로 아래 타깃을 출력합니다(컴파일러 코어 LLVM 미사용, 네이티브 Linux `--fir` / `--with-stdlib` 빌드는 임시 C `0600`을 시스템 `cc`로 컴파일).
 
-| 타깃 옵션 | 출력 형식 | 특징 |
+| 타깃 옵션 | 출력 형식 | 상태 및 특징 |
 |---|---|---|
-| `linux-x86_64` | Linux ELF64 | 기본 네이티브 타깃 (`--fir` 적용 시 약 15~18 KB) |
-| `windows-x86_64` | Windows PE32+ `.exe` | MinGW 없이 리눅스에서 직접 크로스 컴파일 |
-| `aarch64-linux` | ARM64 Linux ELF64 | ARM64 서버·SBC·컨테이너용 직접 빌드 |
-| `aarch64-macos` | Apple Silicon ARM64 Mach-O | Apple Silicon Mac용 직접 빌드 |
-| `wasm32` | WebAssembly 1.0 `.wasm` | 약 455 B~955 B 바이너리 또는 `--web-out <dir>` 웹 번들 (`.jds` / `.jjs`) |
+| `linux-x86_64` | Linux ELF64 | **런타임 검증 완료** 기본 네이티브 타깃 (`--fir` 적용 시 약 15~18 KB) |
+| `windows-x86_64` | Windows PE32+ `.exe` | **실험적 / 스텁** 컨테이너 출력 (유효한 PE64 형식, 전체 런타임 검증 미완료) |
+| `aarch64-linux` | ARM64 Linux ELF64 | **실험적 / 스텁** 컨테이너 출력 (유효한 ELF64 형식, 전체 런타임 검증 미완료) |
+| `aarch64-macos` | Apple Silicon ARM64 Mach-O | **실험적 / 스텁** 컨테이너 출력 (유효한 Mach-O 형식, 전체 런타임 검증 미완료) |
+| `wasm32` | WebAssembly 1.0 `.wasm` | **런타임 검증 완료** (약 455 B~955 B 바이너리 또는 `--web-out <dir>` 웹 번들) |
 
 ---
 
@@ -151,6 +151,6 @@ flowchart LR
 
 ## 관련 문서
 
-- [시작하기 (Getting Started)](Getting-Started-ko) — `v1.4.2` 다운로드 및 60초 퀵스타트
+- [시작하기 (Getting Started)](Getting-Started-ko) — `v1.4.3` 다운로드 및 60초 퀵스타트
 - [FIR2 Shield 및 서버 리스](FIR2-Shield-and-Server-Lease-ko) — `--fir`, `--shield=max|stealth`, 오프라인 2FA, `firl-serve` 상세 가이드
 - [도구, IDE 및 셀프 호스팅](Tools-and-IDE-ko) — 내장 LSP 3.17 서버, `bindgen`, VS Code 확장, Rust 0% 자가 재빌드

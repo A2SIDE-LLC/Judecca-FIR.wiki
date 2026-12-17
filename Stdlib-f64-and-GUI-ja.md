@@ -20,7 +20,7 @@ Judecca FIR には、**Personal Forge によってシャッフルされたホス
 | `gui_sleep` | `gui_sleep(ms)` | `ms` ミリ秒スリープする |
 | `gui_close` | `gui_close()` | ウィンドウを閉じてフレームバッファリソースを解放する |
 
-### 純粋 `.jds` Galaga サンプル（C コード 0 行）
+### 純粋 `.jds` Galaga サンプル（手書き C 不要）
 
 `examples/galaga.jds` は 100% `.jds` のみで書かれた完全な 60 FPS Galaga アーケードゲームです。
 

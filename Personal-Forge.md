@@ -2,19 +2,22 @@
 
 # Personal Forge (`FIRF1`)
 
-**Personal Forge** binds your sealed `.j9` source files and `--with-stdlib` hostcall layouts to a **256-bit cryptographic seed** (`64` hex characters) — with **0% Rust** required.
+**Personal Forge** binds your sealed `.j9` source files, encrypted bytecode/MBA encodings, and opcode/hostcall permutations to a **256-bit cryptographic `--seed`** (`64` hex characters) — with **0% Rust** required.
 
-## How `FIRF1` Works in `judeccaFIR 1.0.0`
+> [!NOTE]
+> The published release binary is **identical for all users** so anyone can verify its reproducible SHA-256 digest. Uniqueness comes from each user's 256-bit `--seed` (or from rebuilding the compiler locally from source).
 
-Using **Speck128/128-CTR** + **SplitMix64** (implemented in pure JUDECCA inside `compiler-self/fir_forge_self.jud`):
-1. **Dual-Layer `.j9` Sealing (`forge-seal` / `forge-unseal`)**: Encrypts your real source inside invisible Unicode Variation Selectors (`U+FE00..U+FE0F`) authenticated by a 64-bit MAC, while leaving a valid runnable decoy on the surface.
+## How `FIRF1` Works in `judeccaFIR 1.4.3`
+
+Using **Speck128/128-CTR** + **keyed HMAC-SHA256** nonces (introduced in `v1.4.3`, replacing FNV-1a) + **SplitMix64** (implemented in pure JUDECCA inside `compiler-self/fir_forge_self.jud`):
+1. **Dual-Layer `.j9` Sealing (`forge-seal` / `forge-unseal`)**: Encrypts your real source inside invisible Unicode Variation Selectors (`U+FE00..U+FE0F`) authenticated by a 64-bit MAC, while leaving a valid runnable decoy on the surface. As of `v1.4.3`, `build` and `run` **automatically unseal `.j9` inputs** — silently compiling the decoy when the seed is missing or wrong.
 2. **Per-Seed Stdlib Hostcall Shuffling (`--seed`)**: Permutes the 24 stdlib hostcalls (`f64`, FS, TCP, GUI) uniquely for your seed.
 3. **Zero Runtime Overhead**: Unsealing adds ~18 µs at compile/load time and **0%** at runtime.
 
 ## Generating a 256-bit Team / Personal Forge Seed
 
 ```bash
-# Generate a random 256-bit (64-hex) seed and keep it private (e.g. .fir_forge.key)
+# Generate a random 256-bit (64-hex) seed and keep it secret (e.g. .fir_forge.key)
 openssl rand -hex 32 > .fir_forge.key
 SEED="$(cat .fir_forge.key)"
 ```

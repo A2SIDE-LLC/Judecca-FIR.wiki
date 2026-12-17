@@ -1,8 +1,8 @@
 **日本語** · [English](FFI-OpenGL-and-Vulkan) · [한국어](FFI-OpenGL-and-Vulkan-ko)
 
-# 動的 FFI・OpenGL GPU 3D・ネイティブ Vulkan 1.x（`v1.4.2`）
+# 動的 FFI・OpenGL GPU 3D・ネイティブ Vulkan 1.x（`v1.4.3`）
 
-`judeccaFIR 1.4.2` では、純粋な `.jds` プログラムから **Rust 風の動的 FFI（`ffi_*`）**、**C ヘッダ自動バインディング生成（`bindgen`）**、**ハードウェアアクセラレーション対応 OpenGL 3D（`gl3d_*`）**、および **ネイティブ動的 Vulkan 1.x（`vk_*` & `vk3d_*`）** を利用できます。**Rust 0%**、**ユーザー側 C コード 0 行**、そしてグラフィックス／ウィンドウライブラリへの **静的リンクゼロ** で動作します。
+`judeccaFIR 1.4.3` では、純粋な `.jds` プログラムから **Rust 風の動的 FFI（`ffi_*`）**、**C ヘッダ自動バインディング生成（`bindgen`）**、**ハードウェアアクセラレーション対応 OpenGL 3D（`gl3d_*`）**、および **ネイティブ動的 Vulkan 1.x（`vk_*` & `vk3d_*`）** を利用できます。**Rust 0%**、**ユーザー側 手書き C なし**、そしてグラフィックス／ウィンドウライブラリへの **静的リンクゼロ** で動作します。
 
 ---
 
@@ -127,7 +127,7 @@ fn main() -> word {
 
 ### 純粋 `.jds` 3D ボクセルワールド（`examples/judecca_craft_gpu3d.jds`）& `gl3d_showcase.jds`
 
-`examples/judecca_craft_gpu3d.jds` は **100% `.jds` のみ**（C コード 0 行、Rust 0%）で書かれた一人称 3D ボクセルワールドであり、`examples/gl3d_showcase.jds` では `v1.4.0` OpenGL 3D パリティ機能をまとめて試せます。
+`examples/judecca_craft_gpu3d.jds` は **100% `.jds` のみ**（手書き C なし、Rust 0%）で書かれた一人称 3D ボクセルワールドであり、`examples/gl3d_showcase.jds` では `v1.4.0` OpenGL 3D パリティ機能をまとめて試せます。
 
 <details>
 <summary><strong><code>examples/gl3d_showcase.jds</code> のビルド＆実行レシピ（bash &amp; fish）</strong></summary>
@@ -297,4 +297,4 @@ fn main() -> word {
 
 - [標準ライブラリ：f64・FS・ソケット・GUI](Stdlib-f64-and-GUI-ja) — 2D 60 FPS GUI（`gui_*`）、`f64` 数値計算、ファイル操作、TCP ソケット
 - [並行処理・JSON・HTTP/HTTPS (TLS)](Concurrency-JSON-and-HTTP-ja) — マルチスレッド、アトミック、チャネル、JSON、`dlopen(libssl)` HTTPS
-- [はじめに (Getting Started)](Getting-Started-ja) — `judeccaFIR 1.4.2` のダウンロードと最初のプログラム実行
+- [はじめに (Getting Started)](Getting-Started-ja) — `judeccaFIR 1.4.3` のダウンロードと最初のプログラム実行

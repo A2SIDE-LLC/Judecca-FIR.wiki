@@ -1,6 +1,6 @@
 [日本語](Tools-and-IDE-ja) · **English** · [한국어](Tools-and-IDE-ko)
 
-# Tools, IDE & Self-Hosting (`v1.4.2`)
+# Tools, IDE & Self-Hosting (`v1.4.3`)
 
 ## Built-In Native Compiler Studio (`judeccaFIR gui`) & Interactive Wizard (`judeccaFIR`)
 
@@ -15,7 +15,7 @@ Starting in `v1.3.3`–`v1.4.0`, `judeccaFIR` embeds a **Native OS Desktop Compi
 ```
 
 > [!TIP]
-> See **[Native Studio & Interactive Wizard](Native-Studio-and-Wizard)** for editor shortcuts (`Ctrl+S`/`Ctrl+B`/`Ctrl+R`), 5-target cross-compilation, tiling WM responsiveness, and live 2FA/QR setup.
+> See **[Native Studio & Interactive Wizard](Native-Studio-and-Wizard)** for editor shortcuts (`Ctrl+S`/`Ctrl+B`/`Ctrl+R`), target selection, tiling WM responsiveness, and live 2FA/QR setup.
 
 ## Built-in Zero-Rust LSP 3.17 Server (`judeccaFIR lsp`)
 
@@ -78,20 +78,20 @@ python3 tools/fir-studio/studio.py
 
 ## 100% Rust-Free Self-Hosting (`compiler-self/`)
 
-As of `v1.4.2`, the `main` branch contains **0 Rust files**. The entire compiler is written in **20 pure `.jud` modules (865 compiled functions, 5 targets: Linux x86_64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, Apple Silicon ARM64 Mach-O, and WebAssembly 1.0 `.wasm`)** that rebuild themselves into a byte-identical standalone binary (`libc.so.6` only):
+As of `v1.4.3`, the `main` branch contains **0 Rust files** and the compiler core uses **0 LLVM**. The entire compiler is written in **20 pure `.jud` modules (865 compiled functions; runtime-verified Linux x86_64 ELF64 and WebAssembly 1.0 `.wasm`, plus experimental/stub container emitters for Windows PE32+ `.exe`, ARM64 Linux ELF64, and Apple Silicon ARM64 Mach-O)** that rebuild themselves into a byte-identical standalone binary (`libc.so.6` only, identical for all users for reproducible SHA-256 verification). *(Note: native Linux `--fir` and `--with-stdlib` builds lower code to temporary C (`0600`) and compile it using the system `cc`.)*
 
-| Forensic Check | Verified Result (`v1.4.2`) |
+| Forensic Check | Verified Result (`v1.4.3`) |
 |---|---|
 | `ldd judeccaFIR` | `libc.so.6` only (zero static GUI/crypto/LLVM linkage) |
 | `nm -C` Rust symbols | **0** (`865` pure `judecca_fn_*` functions) |
 | `strings` Rust artifacts | **0** |
-| Self-rebuild fixed point (`B1 == B2`) | `sha256(B1) == sha256(B2)` = `31f3e6845e454bd3f3615d696973e9acd08f27b8d67b89932e952e2eb25e3c29` (bit-identical reproducible build) |
+| Self-rebuild fixed point (`B1 == B2`) | `sha256(B1) == sha256(B2)` = `80a7ca711ee28b63f7ec9b241da292be859ef282cb3f84631283ece318968793` (bit-identical reproducible build) |
 | `rustc`/`cargo` trap test (`exit 99`) | **0 invocations** |
 
 ### Rebuilding the Compiler & Running the 8-Test Suite (Zero Rust)
 
 ```bash
-make download-seed   # fetches v1.4.2 judeccaFIR standalone binary
+make download-seed   # fetches v1.4.3 judeccaFIR standalone binary
 make selfhost        # rebuilds ./judeccaFIR from compiler-self/*.jud
 make test            # runs tests/run_tests.sh (all 8 E2E tests in ~12s)
 ```

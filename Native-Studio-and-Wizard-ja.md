@@ -1,6 +1,6 @@
 **日本語** · [English](Native-Studio-and-Wizard) · [한국어](Native-Studio-and-Wizard-ko)
 
-# ネイティブ・コンパイラ Studio & 対話型ウィザード (`v1.4.2`)
+# ネイティブ・コンパイラ Studio & 対話型ウィザード (`v1.4.3`)
 
 `v1.3.3`〜`v1.4.0` では、`judeccaFIR` の単体バイナリに **ネイティブデスクトップ・コンパイラ Studio（`judeccaFIR gui`）** と **初心者向け対話型ターミナルウィザード（`judeccaFIR`）** が標準搭載されました。ブラウザは不要で、GUI ライブラリへの静的リンクもゼロです（`ldd judeccaFIR` は変わらず `libc.so.6` のみに依存します）。
 
@@ -121,17 +121,17 @@ flowchart LR
 
 ---
 
-## 3. 5 ターゲット・クロスコンパイル一覧
+## 3. ターゲット出力一覧
 
-ネイティブ Studio（`01 Workspace`）でも CLI（`--target <名前>`）でも、Linux x86-64 上の `judeccaFIR` 単体から 5 ターゲットすべてを直接出力できます。**LLVM・MinGW・Emscripten は不要です。**
+ネイティブ Studio（`01 Workspace`）でも CLI（`--target <名前>`）でも、Linux x86-64 上の `judeccaFIR` 単体から以下のターゲットを出力できます（コンパイラコアは LLVM 不使用。ネイティブ Linux の `--fir` / `--with-stdlib` は一時 C `0600` をシステム `cc` でコンパイルします）。
 
-| ターゲット指定 | 出力形式 | 補足 |
+| ターゲット指定 | 出力形式 | ステータス・補足 |
 |---|---|---|
-| `linux-x86_64` | Linux ELF64 | 標準ネイティブターゲット（`--fir` 適用時は約 15〜18 KB） |
-| `windows-x86_64` | Windows PE32+ `.exe` | MinGW 不要で Linux から直接クロスコンパイル |
-| `aarch64-linux` | ARM64 Linux ELF64 | ARM64 サーバー・SBC・コンテナ向け直接出力 |
-| `aarch64-macos` | Apple Silicon ARM64 Mach-O | Apple Silicon Mac 向け直接出力 |
-| `wasm32` | WebAssembly 1.0 `.wasm` | 約 455 B〜955 B バイナリ、または `--web-out <dir>` ブラウザバンドル（`.jds` / `.jjs`） |
+| `linux-x86_64` | Linux ELF64 | **実行検証済み**の標準ネイティブターゲット（`--fir` 適用時は約 15〜18 KB） |
+| `windows-x86_64` | Windows PE32+ `.exe` | **実験的／スタブ**のコンテナ出力（有効な PE64 形式、完全な実行検証は未完了） |
+| `aarch64-linux` | ARM64 Linux ELF64 | **実験的／スタブ**のコンテナ出力（有効な ELF64 形式、完全な実行検証は未完了） |
+| `aarch64-macos` | Apple Silicon ARM64 Mach-O | **実験的／スタブ**のコンテナ出力（有効な Mach-O 形式、完全な実行検証は未完了） |
+| `wasm32` | WebAssembly 1.0 `.wasm` | **実行検証済み**（約 455 B〜955 B バイナリ、または `--web-out <dir>` バンドル） |
 
 ---
 
@@ -151,6 +151,6 @@ flowchart LR
 
 ## 関連ガイド
 
-- [はじめに (Getting Started)](Getting-Started-ja) — `v1.4.2` のダウンロードと 60 秒クイックスタート
+- [はじめに (Getting Started)](Getting-Started-ja) — `v1.4.3` のダウンロードと 60 秒クイックスタート
 - [FIR2 Shield & サーバーリース](FIR2-Shield-and-Server-Lease-ja) — `--fir`、`--shield=max|stealth`、オフライン 2FA、`firl-serve` の詳細
 - [ツール・IDE・セルフホスティング](Tools-and-IDE-ja) — 内蔵 LSP 3.17 サーバー、`bindgen`、VS Code 拡張、Rust 0% 自己再ビルド

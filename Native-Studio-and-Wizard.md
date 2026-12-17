@@ -1,6 +1,6 @@
 [日本語](Native-Studio-and-Wizard-ja) · **English** · [한국어](Native-Studio-and-Wizard-ko)
 
-# Native Compiler Studio & Interactive Wizard (`v1.4.2`)
+# Native Compiler Studio & Interactive Wizard (`v1.4.3`)
 
 Starting in `v1.3.3`–`v1.4.0`, `judeccaFIR` ships both a **built-in native desktop Compiler Studio (`judeccaFIR gui`)** and a **beginner-friendly interactive terminal wizard (`judeccaFIR`)** inside the single standalone binary — with **zero browser required** and **zero static GUI library linkage** (`ldd judeccaFIR` still depends only on `libc.so.6`).
 
@@ -121,17 +121,17 @@ Running `./judeccaFIR` with no arguments inside an interactive terminal (TTY) au
 
 ---
 
-## 3. 5-Target Cross-Compilation Matrix
+## 3. Target Output Matrix
 
-Both the Native Studio (`01 Workspace`) and the CLI (`--target <name>`) compile directly to all 5 native targets from a single Linux x86-64 `judeccaFIR` binary — **no LLVM, no MinGW, no Emscripten**:
+Both the Native Studio (`01 Workspace`) and the CLI (`--target <name>`) emit outputs for these targets from the single Linux x86-64 `judeccaFIR` binary (no LLVM in the compiler core; native Linux `--fir` / `--with-stdlib` builds lower to temporary C `0600` compiled by system `cc`):
 
-| Target Flag | Output Format | Notes |
+| Target Flag | Output Format | Status & Notes |
 |---|---|---|
-| `linux-x86_64` | Linux ELF64 | Default native target (`~15–18 KB` with `--fir`) |
-| `windows-x86_64` | Windows PE32+ `.exe` | Direct cross-compile on Linux, no MinGW required |
-| `aarch64-linux` | ARM64 Linux ELF64 | Direct cross-compile for servers, SBCs, and ARM64 containers |
-| `aarch64-macos` | Apple Silicon ARM64 Mach-O | Direct cross-compile for Apple Silicon Macs |
-| `wasm32` | WebAssembly 1.0 `.wasm` | `~455 B–955 B` binary or `--web-out <dir>` browser bundle (`.jds` / `.jjs`) |
+| `linux-x86_64` | Linux ELF64 | **Runtime-verified** default native target (`~15–18 KB` with `--fir`) |
+| `windows-x86_64` | Windows PE32+ `.exe` | **Experimental / stub** container output (valid PE64 format; not yet full runtime verified) |
+| `aarch64-linux` | ARM64 Linux ELF64 | **Experimental / stub** container output (valid ELF64 format; not yet full runtime verified) |
+| `aarch64-macos` | Apple Silicon ARM64 Mach-O | **Experimental / stub** container output (valid Mach-O format; not yet full runtime verified) |
+| `wasm32` | WebAssembly 1.0 `.wasm` | **Runtime-verified** (`~455 B–955 B` binary or `--web-out <dir>` browser bundle) |
 
 ---
 
@@ -151,6 +151,6 @@ Both the Native Studio (`01 Workspace`) and the CLI (`--target <name>`) compile 
 
 ## Related Guides
 
-- [Getting Started](Getting-Started) — Download `v1.4.2` and run your first program in 60 seconds
+- [Getting Started](Getting-Started) — Download `v1.4.3` and run your first program in 60 seconds
 - [FIR2 Shield & Server Lease](FIR2-Shield-and-Server-Lease) — Deep dive on `--fir`, `--shield=max|stealth`, offline 2FA, and `firl-serve`
 - [Tools, IDE & Self-Hosting](Tools-and-IDE) — Built-in LSP 3.17 server, `bindgen`, VS Code extension, and 0%-Rust self-rebuild

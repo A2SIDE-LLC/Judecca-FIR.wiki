@@ -1,30 +1,32 @@
 [日本語](Getting-Started-ja) · [English](Getting-Started) · **한국어**
 
-# 시작하기 (`v1.4.2` — Rust 불필요)
+# 시작하기 (`v1.4.3` — Rust 불필요)
 
 ## 사전 요구 사항
 
 - **필수**:
-  - 네이티브 실행 파일 링크 및 자가 재빌드를 위한 표준 C 링커(`cc` / `gcc` 또는 `clang`)가 설치된 Linux x86-64 환경.
-  - **Rust 툴체인(`rustc` / `cargo`)과 LLVM은 필요하지 않습니다.**
+  - 표준 C 컴파일러/링커(`cc` / `gcc` 또는 `clang`)가 설치된 Linux x86-64 환경. 네이티브 Linux `--fir` 및 `--with-stdlib` 빌드는 코드를 임시 C 파일(`0600`)로 내려보낸 뒤 `cc`로 컴파일·링크합니다.
+  - **컴파일러 코어에는 Rust 툴체인(`rustc` / `cargo`)과 LLVM이 필요하지 않습니다.**
 - **선택**:
   - `libSDL2-2.0.so.0` (Linux): 실시간 60 FPS GUI 창 출력용(`examples/galaga.jds`, 미설치 시 헤드리스 PPM 모드로 자동 전환).
 
-## 1. `v1.4.2` 단독 컴파일러 다운로드
+## 1. `v1.4.3` 단독 컴파일러 다운로드
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judeccaFIR --version
-# -> judeccaFIR 1.4.2
+# -> judeccaFIR 1.4.3
 ```
 
-또는 Linux x86-64 릴리스 아카이브를 직접 내려받을 수 있습니다(`libc.so.6` 단일 의존성, Rust 문자열 `0`, `B1 == B2` SHA-256 `31f3e6845e454bd3f3615d696973e9acd08f27b8d67b89932e952e2eb25e3c29`):
+또는 Linux x86-64 릴리스 아카이브를 직접 내려받을 수 있습니다(재현 검증을 위해 모든 사용자에게 동일, `libc.so.6` 단일 의존성, Rust 문자열 `0`, `B1 == B2` SHA-256 `80a7ca711ee28b63f7ec9b241da292be859ef282cb3f84631283ece318968793`):
 
 ```bash
-curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.4.2/judeccaFIR-v1.4.2-linux-x86_64.tar.gz
-tar -xzf judeccaFIR-v1.4.2-linux-x86_64.tar.gz
+curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.4.3/judeccaFIR-v1.4.3-linux-x86_64.tar.gz
+curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.4.3/SHA256SUMS.txt
+sha256sum -c SHA256SUMS.txt --ignore-missing
+tar -xzf judeccaFIR-v1.4.3-linux-x86_64.tar.gz
 ```
 
 > [!NOTE]
@@ -32,7 +34,7 @@ tar -xzf judeccaFIR-v1.4.2-linux-x86_64.tar.gz
 
 ## 2. 60초 퀵스타트
 
-### CLI 없이 바로 시작하기: 네이티브 스튜디오 & 대화형 마법사 (`v1.4.2`)
+### CLI 없이 바로 시작하기: 네이티브 스튜디오 & 대화형 마법사 (`v1.4.3`)
 ```bash
 # 내장 네이티브 데스크톱 컴파일러 스튜디오 실행 (브라우저 불필요, libc.so.6 단일 링크)
 ./judeccaFIR gui
@@ -45,7 +47,7 @@ tar -xzf judeccaFIR-v1.4.2-linux-x86_64.tar.gz
 ```
 
 > [!TIP]
-> 네이티브 스튜디오에는 64 KiB 코드 에디터(`Ctrl+S`/`Ctrl+B`/`Ctrl+R`), 5대 타깃 크로스 컴파일, 실시간 `--2fa-discord` 승인, 오프라인 ISO/IEC 18004 QR 및 TOTP 검증기가 모두 들어 있습니다. 자세한 내용은 [네이티브 스튜디오 & 대화형 마법사](Native-Studio-and-Wizard-ko)를 참고하세요.
+> 네이티브 스튜디오에는 64 KiB 코드 에디터(`Ctrl+S`/`Ctrl+B`/`Ctrl+R`), 타깃 선택(`linux-x86_64`와 `wasm32`는 런타임 검증 완료, 비-Linux 네이티브 타깃은 실험적/스텁), 실시간 `--2fa-discord` 승인, 오프라인 ISO/IEC 18004 QR 및 TOTP 검증기가 모두 들어 있습니다. 자세한 내용은 [네이티브 스튜디오 & 대화형 마법사](Native-Studio-and-Wizard-ko)를 참고하세요.
 
 ### `.jds` 프로그램 실행하기
 ```bash
@@ -66,14 +68,14 @@ JDS
 # Output: 42
 ```
 
-### 5대 타깃 크로스 컴파일 (`--fir` / `--target`)
+### 타깃별 빌드 (`--fir` / `--target`)
 ```bash
-# Linux ELF64
+# Linux ELF64 (런타임 검증 완료)
 ./judeccaFIR build hello.jds --fir -o hello_fir
 ./hello_fir; echo "exit=$?"
 # exit=42
 
-# MinGW 없이 리눅스에서 Windows PE32+ (.exe) 직접 크로스 컴파일
+# Windows PE32+ (.exe) 컨테이너 출력 (실험적/스텁 — 전체 런타임 검증 미완료)
 ./judeccaFIR build hello.jds --fir --target windows-x86_64 -o hello.exe
 file hello.exe
 # hello.exe: PE32+ executable for MS Windows 6.00 (console), x86-64, 2 sections
@@ -110,7 +112,7 @@ end
 ./judeccaFIR build examples/web_demo.jjs --target wasm32 --web-out dist_web
 ```
 
-### C 코드 0줄 순수 `.jds` Galaga 아케이드 게임 빌드 및 실행 (약 40 KB)
+### 순수 `.jds` Galaga 아케이드 게임 빌드 및 실행 (직접 작성한 C 없음, 약 40 KB)
 ```bash
 make galaga
 ./galaga
@@ -122,7 +124,7 @@ make selfhost
 make test
 ```
 
-## 3. 실전 엔드투엔드 레시피 (`v1.4.2`)
+## 3. 실전 엔드투엔드 레시피 (`v1.4.3`)
 
 ### 레시피 1: 제로 정적 링크 Vulkan 3D 앱 (`vk3d_light` + `vk3d_open` + `vk3d_key_down`)
 
@@ -212,7 +214,7 @@ KEY="$(openssl rand -hex 32)"
 
 # 3) 심볼 사전 및 라이선스 고지 파일 준비
 printf 'alpha\nbravo\ncharlie\ndelta\n' > words.txt
-printf 'License: Commercial; Build: v1.4.2\n' > NOTICE.txt
+printf 'License: Commercial; Build: v1.4.3\n' > NOTICE.txt
 
 # 4) 보호된 네이티브 바이너리 빌드 (Windows PE32+ .exe는 --target windows-x86_64 추가)
 ./judeccaFIR build hello.jds --fir \
@@ -251,25 +253,25 @@ KEY="$(openssl rand -hex 32)"
 Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://app.example.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'
 ```
 
-## CLI 명령어 레퍼런스 (`judeccaFIR 1.4.2`)
+## CLI 명령어 레퍼런스 (`judeccaFIR 1.4.3`)
 
 | 명령어 | 설명 |
 |---|---|
 | `judeccaFIR` / `judeccaFIR wizard` | TTY에서 인자 없이 실행하면 대화형 터미널 마법사 자동 실행 (KO/EN/JA, `L` 전환; 비-TTY 스크립트에서는 `Usage:`만 출력) |
 | `judeccaFIR gui [--size WxH] [--web [--port N]]` | 내장 네이티브 컴파일러 스튜디오 실행 (4개 탭, 코드 에디터, 5대 타깃 빌드, 실시간 2FA, 오프라인 QR/TOTP; 헤드리스 서버는 `--web`; 상세: [네이티브 스튜디오 & 대화형 마법사](Native-Studio-and-Wizard-ko)) |
 | `judeccaFIR --help` / `-h` / `help` | 전체 CLI 사용법 출력 후 종료 코드 `0` 반환 |
-| `judeccaFIR --version` | 단독 컴파일러 버전 출력 (`judeccaFIR 1.4.2`) |
+| `judeccaFIR --version` | 단독 컴파일러 버전 출력 (`judeccaFIR 1.4.3`) |
 | `judeccaFIR init <dir>` | 새 `.jds` 스타터 프로젝트 스캐폴딩 생성 |
 | `judeccaFIR styx <init\|add\|remove\|install\|list\|build\|run\|publish\|search>` | `judecca.toml` / `judecca.lock` 및 기본 레지스트리 `https://jud.a2side.com` 지원 제로 의존성 패키지 매니저 (호환 별칭 `pkg`, 상세: [패키지 매니저](Package-Manager-ko)) |
 | `judeccaFIR lsp` | JSON-RPC 2.0 stdio 기반 Rust 0% 내장 LSP 3.17 서버 (진단 `E1001`–`E1005`, 호버, 정의 이동, 자동 완성, `documentSymbol`, 상세: [도구 및 IDE](Tools-and-IDE-ko)) |
 | `judeccaFIR check <file> [--json]` | 문법 검사 및 IDE용 구조화 JSON 진단 정보 출력 |
 | `judeccaFIR fmt <file> [-w\|--write]` | 표준 `.jds` 포매터 |
-| `judeccaFIR run <file> [--with-stdlib] [--function <name>] [--print-result]` | `.jds` / `.jai` / `.jud` / `.j9` 컴파일 및 실행 |
+| `judeccaFIR run <file> [--with-stdlib] [--function <name>] [--print-result]` | `.jds` / `.jai` / `.jud` / `.j9` 컴파일 및 실행 (`v1.4.3`에서 `.j9` 자동 해제, 시드가 없거나 틀리면 조용히 디코이 실행) |
 | `judeccaFIR build <file> [--with-stdlib] [--function <name>] [--embed-note <text>\|--embed-note-file <path>] [--sym-dict <file>] -o <out>` | 네이티브 ELF64 실행 파일 빌드 (선택적으로 표준 라이브러리 런타임, `JNOTE1` 메타데이터 노트, 1:1 내부 심볼 사전 리매핑 적용) |
-| `judeccaFIR build <file> --fir [--fir-on-the-fly] [--shield=max\|stealth] [--enc-strings] [--2fa-local\|--2fa-discord] [--target linux-x86_64\|windows-x86_64\|aarch64-linux\|aarch64-macos] [--fir-lease <host:port> --fir-key-hex <64-hex>] -o <out>` | FIR2 Speck128으로 보호된 Linux/Windows x86-64, AArch64 Linux ELF64 또는 Apple Silicon ARM64 Mach-O 바이너리 빌드 (`--fir-on-the-fly`로 네이티브 휘발 소거, `--shield=max\|stealth`로 컴파일 타임 XOR 문자열 암호화 + 런타임 `0xCC`/INT3·`TracerPid` 무음 디코이 가드 활성화, 상세: [FIR2 Shield 및 서버 리스](FIR2-Shield-and-Server-Lease-ko)) |
+| `judeccaFIR build <file> --fir [--fir-on-the-fly] [--shield=max\|stealth] [--enc-strings] [--2fa-local\|--2fa-discord] [--target linux-x86_64\|windows-x86_64\|aarch64-linux\|aarch64-macos] [--fir-lease <host:port> --fir-key-hex <64-hex>] -o <out>` | 암호화된 전체 블롭 `FIR2` Linux x86-64 바이너리 빌드 (비-Linux 네이티브 타깃은 실험적/스텁 출력; `--fir-on-the-fly`는 실행 후 복호화 버퍼 소거; `--shield=max`는 46-핸들러 다형성 스택 VM + MBA + `volatile` 분할 상수 + `--enc-strings` + `0xCC`/INT3·`TracerPid` 디코이 가드 추가; 상세: [FIR2 Shield 및 서버 리스](FIR2-Shield-and-Server-Lease-ko)) |
 | `judeccaFIR build <file.jds\|file.jjs> --target wasm32 [--fir-shield] [-o <out.wasm> \| --web-out <dir>]` | Zero-LLVM WebAssembly 1.0 `.wasm` 바이너리(약 455 B–955 B) 또는 `app.wasm` + `loader.js` + `index.html` 번들 생성 (`--fir-shield`로 옵트인 Speck128/128 온더플라이 복호화 + 제로 와이프 활성화, 상세: [WebAssembly 1.0 및 `.jjs`](WebAssembly-and-JJS-ko)) |
 | `judeccaFIR transpile <in> <jud\|j9\|ghost> <out>` | 문법 계층 간 무손실 변환 |
-| `judeccaFIR forge-seal <real> <decoy> <seed64hex> <out.j9>` | 실행 가능한 디코이 `.j9` 내부에 실제 소스를 비가시적으로 봉인 |
+| `judeccaFIR forge-seal <real> <decoy> <seed64hex> <out.j9>` | 실행 가능한 디코이 `.j9` 내부에 실제 소스를 비가시적으로 봉인 (`v1.4.3`부터 키 기반 HMAC-SHA256 논스 사용) |
 | `judeccaFIR forge-unseal <sealed.j9> <seed64hex> <out>` | `.j9` 봉인 해제 (소유자 시드일 경우 실제 소스, 그 외에는 디코이 복원) |
 | `judeccaFIR forge-bind` / `forge-unbind` | (`v1.3.0`) 함수·리터럴 단위 비선형 `SplitMix64` 소스 바인딩 및 복원 |
 | `judeccaFIR forge-2fa-init` | (`v1.3.0`) 오프라인 로컬 OTP 키 파일 초기화 (RFC 6238 TOTP + 10,000라운드 PIN HMAC-SHA256; `--2fa-local` 또는 Discord `--2fa-discord`와 함께 사용) |
