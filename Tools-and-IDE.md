@@ -1,6 +1,6 @@
 [日本語](Tools-and-IDE-ja) · **English** · [한국어](Tools-and-IDE-ko)
 
-# Tools, IDE & Self-Hosting (`v1.4.0`)
+# Tools, IDE & Self-Hosting (`v1.4.1`)
 
 ## Built-In Native Compiler Studio (`judeccaFIR gui`) & Interactive Wizard (`judeccaFIR`)
 
@@ -78,20 +78,20 @@ python3 tools/fir-studio/studio.py
 
 ## 100% Rust-Free Self-Hosting (`compiler-self/`)
 
-As of `v1.4.0`, the `main` branch contains **0 Rust files**. The entire compiler is written in **20 pure `.jud` modules (865 compiled functions, 5 targets: Linux x86_64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, Apple Silicon ARM64 Mach-O, and WebAssembly 1.0 `.wasm`)** that rebuild themselves into a byte-identical standalone binary (`libc.so.6` only):
+As of `v1.4.1`, the `main` branch contains **0 Rust files**. The entire compiler is written in **20 pure `.jud` modules (865 compiled functions, 5 targets: Linux x86_64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, Apple Silicon ARM64 Mach-O, and WebAssembly 1.0 `.wasm`)** that rebuild themselves into a byte-identical standalone binary (`libc.so.6` only):
 
-| Forensic Check | Verified Result (`v1.4.0`) |
+| Forensic Check | Verified Result (`v1.4.1`) |
 |---|---|
 | `ldd judeccaFIR` | `libc.so.6` only (zero static GUI/crypto/LLVM linkage) |
 | `nm -C` Rust symbols | **0** (`865` pure `judecca_fn_*` functions) |
 | `strings` Rust artifacts | **0** |
-| Self-rebuild fixed point (`B1 == B2`) | `sha256(B1) == sha256(B2)` = `77907b52de2a8c7714715375e6ba44f7aacd47b07958ca60bf72ee65941321a9` (bit-identical reproducible build) |
+| Self-rebuild fixed point (`B1 == B2`) | `sha256(B1) == sha256(B2)` = `f41db11cf70529b6de3d828d6661f084ec7279c1a813e32ca0d91050b26dc494` (bit-identical reproducible build) |
 | `rustc`/`cargo` trap test (`exit 99`) | **0 invocations** |
 
 ### Rebuilding the Compiler & Running the 8-Test Suite (Zero Rust)
 
 ```bash
-make download-seed   # fetches v1.4.0 judeccaFIR standalone binary
+make download-seed   # fetches v1.4.1 judeccaFIR standalone binary
 make selfhost        # rebuilds ./judeccaFIR from compiler-self/*.jud
 make test            # runs tests/run_tests.sh (all 8 E2E tests in ~12s)
 ```

@@ -1,6 +1,6 @@
 [日本語](FIR2-Shield-and-Server-Lease-ja) · [English](FIR2-Shield-and-Server-Lease) · **한국어**
 
-# FIR2 Shield 및 서버 리스 (`FIRL:` — `v1.4.0`)
+# FIR2 Shield 및 서버 리스 (`FIRL:` — `v1.4.1`)
 
 `--fir`는 JUDECCA 프로그램을 **Linux x86-64 (ELF64)**, **Windows x86-64 (PE32+ `.exe`)**, **AArch64 Linux (정적 ELF64)**, 그리고 **Apple Silicon macOS (ARM64 Mach-O 64-bit)**용 보호된 단독 네이티브 실행 파일로 컴파일합니다. 순수 `.jud` 모듈에서 직접 생성되며 **Rust 0%, LLVM·MinGW·Xcode가 전혀 필요하지 않습니다**.
 
@@ -22,7 +22,7 @@ flowchart TD
 3. **46-핸들러 상태 기반 MBA VM**: 23개 VM 연산 × 2개 다형성 호모폰 = 46개의 셔플된 핸들러와 `xorshift64*` 롤링 키스트림 상태 및 혼합 부울-산술(MBA) 수식을 갖추고 있습니다.
 4. **디코이 함수 풀**: 인자 의존형 디코이 함수가 실제 코드와 교차 배치됩니다.
 
-## 크로스 플랫폼 실행 파일 빌드 (`judeccaFIR 1.4.0`)
+## 크로스 플랫폼 실행 파일 빌드 (`judeccaFIR 1.4.1`)
 
 | 타깃 | 별칭 | 출력 형식 |
 |---|---|---|

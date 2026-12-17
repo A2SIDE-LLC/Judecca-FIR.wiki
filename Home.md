@@ -8,9 +8,9 @@
   </picture>
 </p>
 
-# Judecca FIR Wiki へようこそ (`v1.4.0`)
+# Judecca FIR Wiki へようこそ (`v1.4.1`)
 
-**Judecca FIR** は MIT ライセンスの **Rust 0% セルフホスティング・システムプログラミング言語**です（スタンドアロンバイナリ、20 個の `.jud` モジュール／`865` 関数、`B1 == B2` SHA-256 `77907b52de2a8c7714715375e6ba44f7aacd47b07958ca60bf72ee65941321a9`、`libc.so.6` のみ依存、**LLVM 不使用**）。
+**Judecca FIR** は MIT ライセンスの **Rust 0% セルフホスティング・システムプログラミング言語**です（スタンドアロンバイナリ、20 個の `.jud` モジュール／`865` 関数、`B1 == B2` SHA-256 `f41db11cf70529b6de3d828d6661f084ec7279c1a813e32ca0d91050b26dc494`、`libc.so.6` のみ依存、**LLVM 不使用**）。
 
 相互変換可能な 5 種類の表層構文、ビルダーごとの暗号学的パーソナライズ（**Personal Forge**）、軽量な実行ファイル保護（**FIR2 Shield + `FIRL:` 2-of-2 サーバーリース + オフライン／Discord 2FA**）、**5 ターゲットの直接クロスコンパイル**（Linux/Windows x86-64・ARM64 Linux/macOS・WebAssembly 1.0）、内蔵の **ネイティブ・コンパイラ Studio（`judeccaFIR gui`）** と **対話型ターミナルウィザード（`judeccaFIR`）**、さらに **パッケージマネージャ（`styx`）** とネイティブ標準ライブラリ（動的 FFI・OpenGL 3D・動的 Vulkan 1.x・並行処理・JSON・HTTPS・60 FPS GUI）を単一バイナリに統合しています。
 
@@ -32,7 +32,7 @@ flowchart LR
     SH --> OUT["5 ターゲット出力: Linux x64 · Windows .exe · ARM64 Linux · ARM64 macOS · WASM"]
 ```
 
-## `v1.4.0` クイック一覧
+## `v1.4.1` クイック一覧
 
 | 機能 | 起動コマンド | 特徴 |
 |---|---|---|
@@ -43,7 +43,7 @@ flowchart LR
 
 ## はじめに（初心者向けパス — Rust 不要）
 
-1. **[はじめに (Getting Started)](Getting-Started-ja)** — `v1.4.0` の `judeccaFIR` バイナリをダウンロードし、60 秒で最初のプログラムを実行します。
+1. **[はじめに (Getting Started)](Getting-Started-ja)** — `v1.4.1` の `judeccaFIR` バイナリをダウンロードし、60 秒で最初のプログラムを実行します。
 2. **[ネイティブ Studio & 対話型ウィザード](Native-Studio-and-Wizard-ja)** — `judeccaFIR gui`（4 タブ・エディタショートカット・オフライン QR/TOTP・タイリング WM 対応）と `judeccaFIR` 対話型ウィザードの使い方。
 3. **[チュートリアル：ゼロからゲーム開発まで](Tutorials-Zero-to-Game-ja)** — 5 行の計算機から 25 行の動く GUI アプリまで、コピペで試せる 4 つのチュートリアル。
 4. **[JDS 言語リファレンス](JDS-Language-Reference-ja)** — `.jds` の構文、型、ループ、構造体、予約語の完全チートシート。
@@ -59,4 +59,4 @@ flowchart LR
 11. **[動的 FFI・OpenGL GPU 3D・ネイティブ Vulkan 1.x](FFI-OpenGL-and-Vulkan-ja)** — ゼロ静的リンク設計、Rust 風動的 FFI（`ffi_*`）、C ヘッダ自動バインディング生成（`bindgen`）、OpenGL 3D（`gl3d_*`）、動的 Vulkan 1.x（`vk_*` & `vk3d_*`）。
 12. **[WebAssembly 1.0 (`--target wasm32`) & `.jjs` Web フロントエンド](WebAssembly-and-JJS-ja)** — Zero-LLVM / Zero-Emscripten の `.wasm` 直接出力（約 455 B〜955 B）、JS 風 `.jjs` 構文、`--web-out <dir>` バンドラ、Personal Forge & サイレントデコイゲート。
 13. **[パッケージマネージャ (`styx`)](Package-Manager-ja)** — `judeccaFIR styx`（互換エイリアス `pkg`）、`judecca.toml` / `judecca.lock`、ローカル＆Git 依存管理、`E5001` / `E5002` 改ざん検知。
-14. **[ツール・IDE・セルフホスティング](Tools-and-IDE-ja)** — ネイティブ Studio、対話型ウィザード、組み込み LSP 3.17 サーバー（`judeccaFIR lsp`）、`bindgen`、VS Code 拡張、および Rust 0% の `v1.4.0` 自己再ビルド（`B1 == B2` 不動点）。
+14. **[ツール・IDE・セルフホスティング](Tools-and-IDE-ja)** — ネイティブ Studio、対話型ウィザード、組み込み LSP 3.17 サーバー（`judeccaFIR lsp`）、`bindgen`、VS Code 拡張、および Rust 0% の `v1.4.1` 自己再ビルド（`B1 == B2` 不動点）。
