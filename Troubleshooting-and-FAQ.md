@@ -33,7 +33,7 @@
 - **Minimal Linux without Cairo/PangoCairo:** `judeccaFIR gui` automatically falls back to its built-in 8×8 bitmap renderer.
 
 ### Windows `.exe` cross-compile on Linux
-- **Direct `--fir --target windows-x86_64`:** Emits Windows PE32+ `.exe` directly on Linux with **zero MinGW required** (`./judeccaFIR build app.jds --fir --target windows-x86_64 -o app.exe`).
+- **Direct `--fir --target windows-x86_64`:** Emits Windows PE32+ `.exe` directly on Linux with **zero MinGW required** (`./judeccaFIR build app.jds --fir --target windows-x86_64 --allow-experimental-stub -o app.exe`).
 - **Non-`--fir` C-linked builds:** Only required if manually cross-linking C runtime code with `x86_64-w64-mingw32-gcc`.
 
 ---
@@ -50,7 +50,7 @@ By design (`v1.3.4`+), `./judeccaFIR` with no arguments detects whether stdin/st
 Because **Personal Forge (`FIRF1`)** seals `.j9` payloads to a specific 256-bit seed. To share the same unseal/build identity across a team or CI, store one 64-hex seed in `.fir_forge.key` and pass it to `./judeccaFIR forge-seal` / `forge-unseal` (or `--seed`).
 
 ### Does Judecca FIR have any external Rust crate dependencies?
-**Zero.** On `main` (`v1.4.3`), there are **0 Rust files** and **0 external crates**. Download the standalone `judeccaFIR` binary (`make download-seed`, `libc.so.6` only, `0` Rust strings, `B1 == B2` fixed-point verified) and rebuild offline with `make selfhost` using only your system C linker (`cc`).
+**Zero.** On `main` (`v1.4.4`), there are **0 Rust files** and **0 external crates**. Download the standalone `judeccaFIR` binary (`make download-seed`, `libc.so.6` only, `0` Rust strings, `B1 == B2` fixed-point verified) and rebuild offline with `make selfhost` using only your system C linker (`cc`).
 
 ### Is Judecca FIR truly free for commercial use?
 **Yes.** Judecca FIR is licensed under the **MIT License**.

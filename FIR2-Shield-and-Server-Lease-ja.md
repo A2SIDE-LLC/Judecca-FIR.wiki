@@ -1,8 +1,8 @@
 **日本語** · [English](FIR2-Shield-and-Server-Lease) · [한국어](FIR2-Shield-and-Server-Lease-ko)
 
-# FIR2 Shield & サーバーリース (`FIRL:` — `v1.4.3`)
+# FIR2 Shield & サーバーリース (`FIRL:` — `v1.4.4`)
 
-`--fir` は JUDECCA プログラムを **Linux x86-64（ELF64）** 向けの保護されたスタンドアロンネイティブ実行ファイル（および WebAssembly 向けの `--target wasm32 --fir-shield`）へコンパイルします。非 Linux のネイティブターゲット（**Windows x86-64（PE32+ `.exe`）**、**AArch64 Linux（静的 ELF64）**、**Apple Silicon macOS（ARM64 Mach-O 64-bit）**）については、現時点では**実験的／スタブ**レベルの有効なコンテナ形式出力にとどまり、完全な実行検証は Linux x86-64 と WASM32 を対象としています。コンパイラコアは **Rust 0%・LLVM 不使用** ですが、ネイティブ Linux の `--fir` ビルドではコードを一時 C ファイル（`0600`）へローワリングし、システムの `cc`（GCC や Clang など）で `-fno-ident -Wl,--build-id=none` を付けてコンパイルします（`v1.4.3` 以降）。
+`--fir` は JUDECCA プログラムを **Linux x86-64（ELF64）** 向けの保護されたスタンドアロンネイティブ実行ファイル（および WebAssembly 向けの `--target wasm32 --fir-shield`）へコンパイルします。非 Linux のネイティブターゲット（**Windows x86-64（PE32+ `.exe`）**、**AArch64 Linux（静的 ELF64）**、**Apple Silicon macOS（ARM64 Mach-O 64-bit）**）については、現時点では**実験的／スタブ**レベルの有効なコンテナ形式出力にとどまり、`v1.4.4` 以降は **`--allow-experimental-stub` を明示しない限り既定で拒否**されます。完全な実行検証は Linux x86-64 と WASM32 を対象としています。コンパイラコアは **Rust 0%・LLVM 不使用** ですが、ネイティブ Linux の `--fir` ビルドではコードを一時 C ファイル（`0600`）へローワリングし、システムの `cc`（GCC や Clang など）で `-fno-ident -Wl,--build-id=none` を付けてコンパイルします（`v1.4.3` 以降）。
 
 ## FIR2 保護アーキテクチャ
 
@@ -19,17 +19,17 @@ flowchart TD
 
 1. **暗号化ホールブロブ `FIR2` コンテナと消去**: `--fir` はペイロード全体を暗号化された **ホールブロブ `FIR2` コンテナ** に包みます（実行時に復号し、実行後に消去します。関数単位の個別復号には**まだ**対応していません）。
 2. **4 シェア鍵分割**: コンテナ鍵は連続したリテラルとして保存せず、4 つの代数的シェアに分割して実行時に再構築します。
-3. **46 ハンドラ・ポリモーフィック・スタック VM（`--shield=max`）**: 対象関数をビルドごとにランダム化された **46 ハンドラのポリモーフィック・スタック VM**（`fir_poly_vm_build_map` によるオペコード順列化＋XOR ストリームマスク済みバイトコード）へローワリングし、**MBA（Mixed Boolean-Arithmetic）** と `volatile` 分割定数エンコーディングにより生の定数が `.text` / `.rodata` に平文イミディエイトとして現れないようにします。
+3. **46 ハンドラ・ポリモーフィック・スタック VM（`--with-stdlib --shield=max`）**: `--with-stdlib --shield=max` の C パス**専用**（単独の `--fir` では**動作しません**）。対象関数をビルドごとにランダム化された **46 ハンドラのポリモーフィック・スタック VM**（`fir_poly_vm_build_map` によるオペコード順列化＋XOR ストリームマスク済みバイトコード）へローワリングし、**MBA（Mixed Boolean-Arithmetic）** と `volatile` 分割定数エンコーディングにより生の定数が `.text` / `.rodata` に平文イミディエイトとして現れないようにします。密な算術ループでは **約 21× の実行時間オーバーヘッド** を伴います（`v1.4.3` の独立テストによる実測）。
 4. **デコイ関数プール**: 引数や検査結果に依存するデコイ関数が本物のコードと織り交ぜて配置されます。
 
-## クロスプラットフォーム実行ファイルのビルド（`judeccaFIR 1.4.3`）
+## クロスプラットフォーム実行ファイルのビルド（`judeccaFIR 1.4.4`）
 
 | ターゲット | エイリアス | 出力形式 | ステータス |
 |---|---|---|---|
 | `linux-x86_64`（既定） | — | Linux x86-64 ELF64 | 実行検証済み |
-| `windows-x86_64` | — | Windows x86-64 PE32+ (`.exe`) | 実験的／スタブのコンテナ出力 |
-| `aarch64-linux` | `linux-arm64` | AArch64 静的 Linux ELF64 | 実験的／スタブのコンテナ出力 |
-| `aarch64-macos` | `macos-arm64` | Apple Silicon ARM64 Mach-O 64-bit | 実験的／スタブのコンテナ出力 |
+| `windows-x86_64` | — | Windows x86-64 PE32+ (`.exe`) | 実験的／スタブ（`--allow-experimental-stub` が必要） |
+| `aarch64-linux` | `linux-arm64` | AArch64 静的 Linux ELF64 | 実験的／スタブ（`--allow-experimental-stub` が必要） |
+| `aarch64-macos` | `macos-arm64` | Apple Silicon ARM64 Mach-O 64-bit | 実験的／スタブ（`--allow-experimental-stub` が必要） |
 
 ### Linux x86-64 ELF64
 ```bash
@@ -39,14 +39,14 @@ flowchart TD
 
 ### Windows PE32+ `.exe`（実験的／スタブのコンテナ出力）
 ```bash
-./judeccaFIR build app.jds --fir --target windows-x86_64 -o app.exe
+./judeccaFIR build app.jds --fir --target windows-x86_64 --allow-experimental-stub -o app.exe
 file app.exe
 # app.exe: PE32+ executable for MS Windows 6.00 (console), x86-64, 2 sections
 ```
 
 ### AArch64 Linux 静的 ELF64（`--target aarch64-linux` / `linux-arm64`）
 ```bash
-./judeccaFIR build app.jds --fir --target aarch64-linux -o app_arm64_linux
+./judeccaFIR build app.jds --fir --target aarch64-linux --allow-experimental-stub -o app_arm64_linux
 # エイリアス: --target linux-arm64
 file app_arm64_linux
 # app_arm64_linux: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked
@@ -54,7 +54,7 @@ file app_arm64_linux
 
 ### Apple Silicon macOS ARM64 Mach-O 64-bit（`--target aarch64-macos` / `macos-arm64`）
 ```bash
-./judeccaFIR build app.jds --fir --target aarch64-macos -o app_arm64_macos
+./judeccaFIR build app.jds --fir --target aarch64-macos --allow-experimental-stub -o app_arm64_macos
 # エイリアス: --target macos-arm64
 file app_arm64_macos
 # app_arm64_macos: Mach-O 64-bit arm64 executable
@@ -62,7 +62,7 @@ file app_arm64_macos
 
 ## ライブサーバーリース結合（`firl-serve` + `--fir-lease`）
 
-カジュアルなオフライン再利用を抑止するため、実行をライブの `FIRL:` TCP リースサーバーにバインドできます。
+カジュアルなオフライン再利用を抑止するため、実行をライブの `FIRL:` TCP リースサーバー（`v1.4.4` 以降はアイドルタイムアウト付きノンブロッキング並行 `poll()` ループでアイドル接続 DoS を緩和）にバインドできます。
 
 ### ステップ 1：`FIRL:` リースサーバーを起動する
 ```bash
@@ -107,7 +107,7 @@ KEY="$(printf '%02x' $(seq 1 32))"
 ```
 
 ### ブラウザ向け Web リースサーバー（`firl-web-serve`）
-`--fir-shield` 付き WebAssembly アプリ向けに、SplitMix64 証明検証・OS CSPRNG IP 紐付けナンス・HTTP/FIRL スマグリング拒否・定数時間 `fir_ct_eq`・IP 単位レート制限（HTTP `429`）・Slowloris 5 秒デッドラインを備えたオリジン限定 `FIRL:` リースを配信します。
+`--fir-shield` 付き WebAssembly アプリ向けに、サーバーシークレット付き **HMAC-SHA256** による `/lease` 証明検証（`FIRL_PROOF_SECRET` / `--proof-secret` / 一時 CSPRNG。`v1.4.4` 以降は未認証証明を拒否）・OS CSPRNG IP 紐付けナンス・HTTP/FIRL スマグリング拒否・定数時間 `fir_ct_eq`・IP 単位レート制限（HTTP `429`。ループバック上でプロキシ信頼を明示しない限り偽装された `X-Forwarded-For` / `CF-Connecting-IP` を無視）・Slowloris 5 秒デッドラインを備えたオリジン限定 `FIRL:` リースを配信します。
 ```bash
 ./judeccaFIR firl-web-serve \
   --bind 127.0.0.1:9444 \
@@ -133,7 +133,7 @@ KEY="$(printf '%02x' $(seq 1 32))"
 
 ### 2. ローカルオフライン 2FA（`forge-2fa-init`, `--2fa-local`）、Discord Bot 2FA & ネイティブ Studio（`--2fa-discord`）
 機密性の高いビルドやアンバインド操作に 2 要素認証（完全オフライン、内蔵 **ネイティブ Studio（`judeccaFIR gui`）**、または Discord 経由の帯域外承認）を要求できます。
-- **ローカルオフライン 2FA（`forge-2fa-init` + `--2fa-local`）**：**RFC 6238 TOTP** と **10,000 ラウンド PIN HMAC-SHA256** ベースの OTP 鍵ファイルを組み合わせたオフライン 2FA 保護です。
+- **ローカルオフライン 2FA（`forge-2fa-init` + `--2fa-local`）**：**RFC 6238 TOTP** と **10,000 ラウンド PIN HMAC-SHA256** ベースの OTP 鍵ファイルを組み合わせたオフライン 2FA 保護です（`v1.4.4` 以降は PIN 最小長 **8 文字**を強制）。
   ```bash
   # オフライン TOTP + 10,000 ラウンド PIN HMAC-SHA256 ベースの OTP 鍵ファイルを初期化
   ./judeccaFIR forge-2fa-init
@@ -156,9 +156,9 @@ KEY="$(printf '%02x' $(seq 1 32))"
 ### 3. Shield プロファイル（`--shield=max` / `--shield=stealth`）＆ 文字列暗号化（`--enc-strings`）
 ネイティブ保護バイナリ向けのオプトイン強化プロファイルです。
 - **`--enc-strings`**：コンパイル時に文字列リテラルを XOR 暗号化し、バイナリ内に平文文字列を残しません。
-- **`--shield=max` / `--shield=stealth`**：対象関数をビルドごとにランダム化された **46 ハンドラのポリモーフィック・スタック VM**（`fir_poly_vm_build_map` によるオペコード順列化＋XOR ストリームマスク済みバイトコード）へローワリングし、**MBA（Mixed Boolean-Arithmetic）** と `volatile` 分割定数エンコーディングを適用します。さらに `--enc-strings` と実行時の **`0xCC`（INT3）ソフトウェアブレークポイント検知**／Linux **`TracerPid` 検知** を組み合わせ、デバッガや改ざんを検知した場合は静かにデコイ経路へ分岐します。
+- **`--shield=max` / `--shield=stealth`**：`--with-stdlib` の C パス**専用**（単独 `--fir` では**動作しません**）。対象関数をビルドごとにランダム化された **46 ハンドラのポリモーフィック・スタック VM**（`fir_poly_vm_build_map` によるオペコード順列化＋XOR ストリームマスク済みバイトコード）へローワリングし、**MBA（Mixed Boolean-Arithmetic）** と `volatile` 分割定数エンコーディングを適用します。さらに `--enc-strings` と実行時の **`0xCC`（INT3）ソフトウェアブレークポイント検知**／Linux **`TracerPid` 検知** を組み合わせ、デバッガや改ざんを検知した場合は静かにデコイ経路へ分岐します。密な算術ループで **約 21× の実行時間オーバーヘッド** を伴います（`v1.4.3` の独立テストによる実測）。
 ```bash
-./judeccaFIR build app.jds --fir --shield=max -o app_max
+./judeccaFIR build app.jds --with-stdlib --shield=max -o app_max
 ./judeccaFIR build app.jds --fir --shield=stealth -o app_stealth
 ```
 
@@ -199,11 +199,22 @@ Judecca FIR は、静的な抜き取り・無断再配布・ビルド資産の�
 
 | 脅威シナリオ | 到達結果 | 有効な保護機能 | 運用上の指針 |
 |---|---|---|---|
-| **オフライン静的解析**（IDA / Ghidra / `strings` / 自動スキャナ） | **静的コスト増大 / リース必須化** | `--fir` + `--shield=max` + `FIRL:` リース | 暗号化ホールブロブ `FIR2` コンテナ、4 シェア鍵分割、46 ハンドラ・ポリモーフィック・スタック VM（`fir_poly_vm_build_map`）、MBA + `volatile` 分割定数、XOR 文字列暗号化（`--enc-strings`）により、生の定数を `.text` / `.rodata` に平文イミディエイトとして出さず静的・自動解析コストを引き上げます。 |
+| **オフライン静的解析**（IDA / Ghidra / `strings` / 自動スキャナ） | **静的コスト増大 / リース必須化** | `--fir` / `--with-stdlib --shield=max` + `FIRL:` リース | 暗号化ホールブロブ `FIR2` コンテナ、4 シェア鍵分割、46 ハンドラ・ポリモーフィック・スタック VM（`fir_poly_vm_build_map`、`--with-stdlib --shield=max` のみ）、MBA + `volatile` 分割定数、XOR 文字列暗号化（`--enc-strings`）により、生の定数を `.text` / `.rodata` に平文イミディエイトとして出さず簡易的な静的・自動解析コストを引き上げます。なお、**オフラインの `--fir` および `--shield=max` バイナリは実行なしに静的にアンパック／デバーチャライズすることも可能**です（復号鍵・マスクがバイナリ内部に含まれ、順列アルゴリズムがオープンソースであるため）。 |
 | **256-bit `--seed` 無しのソースコード流出** | **サイレントデコイ（Silent decoy）** | `forge-bind` + Personal Forge `.j9` | 公開リリースバイナリは全ユーザーで同一であり、固有性は 256-bit `--seed`（またはローカル再ビルド）から得られます。一致するシードが無い場合、封印済み `.j9`（`v1.4.3` では HMAC-SHA256 ナンス）は `build`/`run` 時に静かにデコイへコンパイル・展開されます。 |
 | **ソースコード＋コンパイラ本体の同時流出** | **2FA 無しで遮断（Blocked without 2FA）** | `--2fa-local`（TOTP + PIN） / `--2fa-discord`（1 回限りの承認＋通知） | オフラインの RFC 6238 TOTP + 10,000 ラウンド PIN HMAC-SHA256（`--2fa-local`）、または Discord 上の帯域外 1 回限り承認（`--2fa-discord`、所有者へ通知）を通過しない限り保護ビルドは fail-closed で停止します。 |
 | **Web サイトの無断クローン**（`wget` / ミラー / クロスオリジン埋め込み） | **サイレントデコイ `4040`** | `--fir-shield` + `firl-web-serve` + `ui.enc` + 厳格な CSP | オリジン固定の `firl-web-serve` が正規外 `Origin` を拒否し、`--fir-shield` / `fir_decoy_guard` が `ui.enc`（AES-256-GCM）を復号せず静かにデコイコード `4040` を返します。厳格な CSP によりスクリプト注入も抑止します。 |
-| **動的解析・メモリダンプ・デバッガを用いる熟練した攻撃者** | **解析コスト増幅のみ（Cost-amplified only）** | `--fir-on-the-fly` + `--shield=max`（`0xCC` / `TracerPid`） + `poly-vm` | **自己完結型のオフラインバイナリはすべてユーザー空間で実行されます。** 動的解析やメモリダンプを行う熟練した攻撃者は実行時の挙動を観測できます。`--shield=max` は数学的に破られない DRM ではなく静的・自動解析コストを引き上げる仕組みのため、代替不可能な秘密鍵や課金・権威状態は必ずサーバー側 API に置いてください。 |
+| **動的解析・メモリダンプ・デバッガを用いる熟練した攻撃者** | **解析コスト増幅のみ（Cost-amplified only）** | `--fir-on-the-fly` + `--with-stdlib --shield=max`（`0xCC` / `TracerPid`） + `poly-vm` | **自己完結型のオフラインバイナリはすべてユーザー空間で実行されます。** 動的解析やメモリダンプを行う熟練した攻撃者は実行時の挙動を観測でき、**オフラインの `--fir` および `--shield=max` バイナリは実行なしに静的にアンパック／デバーチャライズすることも可能**です（鍵・マスクがバイナリ内部に含まれ、順列アルゴリズムがオープンソースであるため）。`--shield=max` は数学的に破られない DRM ではなく簡易的な静的・自動解析コストを引き上げる仕組み（密な算術ループで **約 21× の実行時間オーバーヘッド**、`v1.4.3` 独立テスト実測）のため、代替不可能な秘密鍵や課金・権威状態は必ずサーバー側 API に置いてください。 |
+
+## `v1.4.4` セキュリティ強化項目
+
+| 領域 | 強化内容 |
+|---|---|
+| **`firl-web-serve` `/lease` 証明** | サーバーシークレット付き **HMAC-SHA256**（`FIRL_PROOF_SECRET` / `--proof-secret` / 一時 CSPRNG）を必須化し、未認証の証明を拒否します。 |
+| **`firl-serve` 並行処理** | アイドルタイムアウト付きのノンブロッキング並行 `poll()` ループを採用し、アイドル接続 DoS を緩和しました。 |
+| **実験的クロスターゲット** | 非 Linux ネイティブ `--fir` クロスターゲット（`windows-x86_64`、`aarch64-linux`、`aarch64-macos`）は、`--allow-experimental-stub` を明示しない限り既定で拒否されます。 |
+| **2FA PIN 長** | 2FA OTP 鍵ファイル初期化（`forge-2fa-init`）で PIN 最小長 **8 文字**を強制します。 |
+| **`styx` レジストリ強化** | 同一バージョンのパッケージ上書きをブロック（`HTTP 409 Conflict`）し、slowloris アイドル停滞への耐性を強化しました。 |
+| **レート制限のヘッダー信頼** | ループバック上でプロキシ信頼を明示的に有効化しない限り、偽装された `X-Forwarded-For` / `CF-Connecting-IP` ヘッダーを無視します。 |
 
 ## `v1.4.3` セキュリティ強化項目
 

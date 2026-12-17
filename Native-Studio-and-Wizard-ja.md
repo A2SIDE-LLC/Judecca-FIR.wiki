@@ -1,6 +1,6 @@
 **日本語** · [English](Native-Studio-and-Wizard) · [한국어](Native-Studio-and-Wizard-ko)
 
-# ネイティブ・コンパイラ Studio & 対話型ウィザード (`v1.4.3`)
+# ネイティブ・コンパイラ Studio & 対話型ウィザード (`v1.4.4`)
 
 `v1.3.3`〜`v1.4.0` では、`judeccaFIR` の単体バイナリに **ネイティブデスクトップ・コンパイラ Studio（`judeccaFIR gui`）** と **初心者向け対話型ターミナルウィザード（`judeccaFIR`）** が標準搭載されました。ブラウザは不要で、GUI ライブラリへの静的リンクもゼロです（`ldd judeccaFIR` は変わらず `libc.so.6` のみに依存します）。
 
@@ -151,6 +151,6 @@ flowchart LR
 
 ## 関連ガイド
 
-- [はじめに (Getting Started)](Getting-Started-ja) — `v1.4.3` のダウンロードと 60 秒クイックスタート
+- [はじめに (Getting Started)](Getting-Started-ja) — `v1.4.4` のダウンロードと 60 秒クイックスタート
 - [FIR2 Shield & サーバーリース](FIR2-Shield-and-Server-Lease-ja) — `--fir`、`--shield=max|stealth`、オフライン 2FA、`firl-serve` の詳細
 - [ツール・IDE・セルフホスティング](Tools-and-IDE-ja) — 内蔵 LSP 3.17 サーバー、`bindgen`、VS Code 拡張、Rust 0% 自己再ビルド

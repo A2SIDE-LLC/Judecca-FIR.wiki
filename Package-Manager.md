@@ -1,8 +1,8 @@
 [日本語](Package-Manager-ja) · **English** · [한국어](Package-Manager-ko)
 
-# Package Manager (`styx` — `v1.4.3`)
+# Package Manager (`styx` — `v1.4.4`)
 
-`judeccaFIR 1.4.3` ships with **`styx`** (with `pkg` kept as a backwards-compatible alias), a zero-dependency package manager written in pure `.jud`. It handles local path, Git URL, and official registry (`https://jud.a2side.com`) dependencies, `judecca.toml` manifests, tamper-evident `judecca.lock` lockfiles, and project-wide builds and execution from a single CLI.
+`judeccaFIR 1.4.4` ships with **`styx`** (with `pkg` kept as a backwards-compatible alias), a zero-dependency package manager written in pure `.jud`. It handles local path, Git URL, and official registry (`https://jud.a2side.com`) dependencies, `judecca.toml` manifests, tamper-evident `judecca.lock` lockfiles, and project-wide builds and execution from a single CLI.
 
 ## Subcommand Reference
 
@@ -55,6 +55,7 @@ To protect against supply-chain tampering, archive extraction escapes, and unsaf
 | **`E5001`** | Path-traversal & Zip Slip rejection | Rejects package names or entry paths containing `..` traversal segments or unsafe absolute escapes, and pre-validates tarball entries with `tar -tvzf` before extraction to block Zip Slip archives. |
 | **`E5002`** | Lockfile digest tamper rejection | Fails immediately if a dependency's on-disk contents do not match the digest pinned in `judecca.lock`. Run `styx install --update-lock` explicitly to accept intentional changes. |
 | **Safe `git clone --`** | Git URL option injection | Passes `--` before repository URLs when invoking `git clone` so malicious URLs starting with `-` cannot inject Git CLI flags. |
+| **Registry overwrite & slowloris (`v1.4.4`)** | Same-version publish / idle stalls | Blocks same-version package overwrites (`HTTP 409 Conflict`) and hardens the `styx` registry against slowloris idle stalls. Rate limiting ignores spoofed `X-Forwarded-For` / `CF-Connecting-IP` unless proxy trust is explicitly enabled on loopback. |
 
 ## Copy-Paste Walkthrough: `mymath` + `myapp`
 

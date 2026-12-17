@@ -1,8 +1,8 @@
 [日本語](FIR2-Shield-and-Server-Lease-ja) · [English](FIR2-Shield-and-Server-Lease) · **한국어**
 
-# FIR2 Shield 및 서버 리스 (`FIRL:` — `v1.4.3`)
+# FIR2 Shield 및 서버 리스 (`FIRL:` — `v1.4.4`)
 
-`--fir`는 JUDECCA 프로그램을 **Linux x86-64 (ELF64)**용 보호된 단독 네이티브 실행 파일(및 WebAssembly용 `--target wasm32 --fir-shield`)로 컴파일합니다. 비-Linux 네이티브 타깃(**Windows x86-64 (PE32+ `.exe`)**, **AArch64 Linux (정적 ELF64)**, **Apple Silicon macOS (ARM64 Mach-O 64-bit)**)은 현재 유효한 컨테이너/파일 형식 출력을 생성하는 **실험적/스텁** 수준이며, 전체 런타임 검증은 Linux x86-64와 WASM32에 집중되어 있습니다. 컴파일러 코어는 **Rust 0% · LLVM 미사용**이며, 네이티브 Linux `--fir` 빌드는 코드를 임시 C 파일(`0600`)로 내려보낸 뒤 시스템 `cc`(GCC/Clang 등)로 `-fno-ident -Wl,--build-id=none` 옵션을 붙여 컴파일합니다(`v1.4.3` 기준).
+`--fir`는 JUDECCA 프로그램을 **Linux x86-64 (ELF64)**용 보호된 단독 네이티브 실행 파일(및 WebAssembly용 `--target wasm32 --fir-shield`)로 컴파일합니다. 비-Linux 네이티브 타깃(**Windows x86-64 (PE32+ `.exe`)**, **AArch64 Linux (정적 ELF64)**, **Apple Silicon macOS (ARM64 Mach-O 64-bit)**)은 현재 유효한 컨테이너/파일 형식 출력을 생성하는 **실험적/스텁** 수준이며, `v1.4.4`부터 **`--allow-experimental-stub`을 명시하지 않으면 기본 거부**됩니다. 전체 런타임 검증은 Linux x86-64와 WASM32에 집중되어 있습니다. 컴파일러 코어는 **Rust 0% · LLVM 미사용**이며, 네이티브 Linux `--fir` 빌드는 코드를 임시 C 파일(`0600`)로 내려보낸 뒤 시스템 `cc`(GCC/Clang 등)로 `-fno-ident -Wl,--build-id=none` 옵션을 붙여 컴파일합니다(`v1.4.3` 기준).
 
 ## FIR2 보호 아키텍처
 
@@ -19,17 +19,17 @@ flowchart TD
 
 1. **암호화된 전체 블롭 `FIR2` 컨테이너 및 소거**: `--fir`는 페이로드를 암호화된 **전체 블롭(whole-blob) `FIR2` 컨테이너**로 감쌉니다(실행 시 복호화하고 종료 후 소거하며, **아직** 함수별 개별 복호화는 지원하지 않습니다).
 2. **4-셰어 키 분할**: 컨테이너 키는 연속된 리터럴로 저장하지 않고 4개의 대수적 셰어로 나누어 런타임에 재구성합니다.
-3. **46-핸들러 다형성 스택 VM (`--shield=max`)**: 대상 함수를 빌드마다 무작위화된 **46-핸들러 다형성 스택 VM**(`fir_poly_vm_build_map`을 통한 옵코드 순열화 + XOR 스트림 마스킹 바이트코드)으로 내리고, **MBA(Mixed Boolean-Arithmetic)** 및 `volatile` 분할 상수 인코딩을 적용해 원본 상수가 `.text`/`.rodata`에 평문 즉시값으로 노출되지 않게 합니다.
+3. **46-핸들러 다형성 스택 VM (`--with-stdlib --shield=max`)**: `--with-stdlib --shield=max` C 경로 **전용**(단독 `--fir`에서는 **미동작**). 대상 함수를 빌드마다 무작위화된 **46-핸들러 다형성 스택 VM**(`fir_poly_vm_build_map`을 통한 옵코드 순열화 + XOR 스트림 마스킹 바이트코드)으로 내리고, **MBA(Mixed Boolean-Arithmetic)** 및 `volatile` 분할 상수 인코딩을 적용해 원본 상수가 `.text`/`.rodata`에 평문 즉시값으로 노출되지 않게 합니다. 촘촘한 산술 루프에서 **약 21× 실행 시간 오버헤드**가 발생합니다(독립 `v1.4.3` 테스트 실측).
 4. **디코이 함수 풀**: 인자와 검사 결과에 의존하는 디코이 함수가 실제 코드와 교차 배치됩니다.
 
-## 크로스 플랫폼 실행 파일 빌드 (`judeccaFIR 1.4.3`)
+## 크로스 플랫폼 실행 파일 빌드 (`judeccaFIR 1.4.4`)
 
 | 타깃 | 별칭 | 출력 형식 | 상태 |
 |---|---|---|---|
 | `linux-x86_64` (기본값) | — | Linux x86-64 ELF64 | 런타임 검증 완료 |
-| `windows-x86_64` | — | Windows x86-64 PE32+ (`.exe`) | 실험적 / 스텁 컨테이너 출력 |
-| `aarch64-linux` | `linux-arm64` | AArch64 정적 Linux ELF64 | 실험적 / 스텁 컨테이너 출력 |
-| `aarch64-macos` | `macos-arm64` | Apple Silicon ARM64 Mach-O 64-bit | 실험적 / 스텁 컨테이너 출력 |
+| `windows-x86_64` | — | Windows x86-64 PE32+ (`.exe`) | 실험적 / 스텁 (`--allow-experimental-stub` 필요) |
+| `aarch64-linux` | `linux-arm64` | AArch64 정적 Linux ELF64 | 실험적 / 스텁 (`--allow-experimental-stub` 필요) |
+| `aarch64-macos` | `macos-arm64` | Apple Silicon ARM64 Mach-O 64-bit | 실험적 / 스텁 (`--allow-experimental-stub` 필요) |
 
 ### Linux x86-64 ELF64
 ```bash
@@ -39,14 +39,14 @@ flowchart TD
 
 ### Windows PE32+ `.exe` (실험적 / 스텁 컨테이너 출력)
 ```bash
-./judeccaFIR build app.jds --fir --target windows-x86_64 -o app.exe
+./judeccaFIR build app.jds --fir --target windows-x86_64 --allow-experimental-stub -o app.exe
 file app.exe
 # app.exe: PE32+ executable for MS Windows 6.00 (console), x86-64, 2 sections
 ```
 
 ### AArch64 정적 Linux ELF64 (`--target aarch64-linux` / `linux-arm64`)
 ```bash
-./judeccaFIR build app.jds --fir --target aarch64-linux -o app_arm64_linux
+./judeccaFIR build app.jds --fir --target aarch64-linux --allow-experimental-stub -o app_arm64_linux
 # 별칭: --target linux-arm64
 file app_arm64_linux
 # app_arm64_linux: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked
@@ -54,7 +54,7 @@ file app_arm64_linux
 
 ### Apple Silicon ARM64 Mach-O 64-bit (`--target aarch64-macos` / `macos-arm64`)
 ```bash
-./judeccaFIR build app.jds --fir --target aarch64-macos -o app_arm64_macos
+./judeccaFIR build app.jds --fir --target aarch64-macos --allow-experimental-stub -o app_arm64_macos
 # 별칭: --target macos-arm64
 file app_arm64_macos
 # app_arm64_macos: Mach-O 64-bit arm64 executable
@@ -107,7 +107,7 @@ KEY="$(printf '%02x' $(seq 1 32))"
 ```
 
 ### 브라우저용 웹 리스 서버 (`firl-web-serve`)
-`--fir-shield` WebAssembly 앱을 위해 SplitMix64 증명 검증, OS CSPRNG IP 바인딩 난스, HTTP/FIRL 스머글링 차단, 상수 시간 `fir_ct_eq`, IP별 속도 제한(HTTP `429`), 5초 Slowloris 데드라인을 갖춘 오리진 고정 `FIRL:` 리스를 발급합니다.
+`--fir-shield` WebAssembly 앱을 위해 서버 비밀 기반 키드 **HMAC-SHA256** `/lease` 증명 검증(`FIRL_PROOF_SECRET` / `--proof-secret` / 임시 CSPRNG; `v1.4.4`부터 미인증 증명 거부), OS CSPRNG IP 바인딩 난스, HTTP/FIRL 스머글링 차단, 상수 시간 `fir_ct_eq`, IP별 속도 제한(HTTP `429`; 루프백에서 프록시 신뢰를 명시하지 않는 한 위조된 `X-Forwarded-For` / `CF-Connecting-IP` 무시), 5초 Slowloris 데드라인을 갖춘 오리진 고정 `FIRL:` 리스를 발급합니다.
 ```bash
 ./judeccaFIR firl-web-serve \
   --bind 127.0.0.1:9444 \
@@ -133,7 +133,7 @@ KEY="$(printf '%02x' $(seq 1 32))"
 
 ### 2. 로컬 오프라인 2FA (`forge-2fa-init`, `--2fa-local`), Discord Bot 2FA 및 네이티브 스튜디오 (`--2fa-discord`)
 민감한 포지·빌드 작업에 완전 오프라인, 내장 **네이티브 스튜디오(`judeccaFIR gui`)**, 또는 Discord 대역 외(out-of-band) 2단계 인증을 적용할 수 있습니다.
-- **로컬 오프라인 2FA (`forge-2fa-init` + `--2fa-local`)**: **RFC 6238 TOTP**와 **10,000라운드 PIN HMAC-SHA256** 기반 OTP 키 파일을 결합한 오프라인 2FA 검증입니다.
+- **로컬 오프라인 2FA (`forge-2fa-init` + `--2fa-local`)**: **RFC 6238 TOTP**와 **10,000라운드 PIN HMAC-SHA256** 기반 OTP 키 파일을 결합한 오프라인 2FA 검증입니다(`v1.4.4`부터 PIN 최소 길이 **8자** 강제).
   ```bash
   # 오프라인 TOTP + 10,000라운드 PIN HMAC-SHA256 기반 OTP 키 파일 초기화
   ./judeccaFIR forge-2fa-init
@@ -156,9 +156,9 @@ KEY="$(printf '%02x' $(seq 1 32))"
 ### 3. Shield 프로파일 (`--shield=max` / `--shield=stealth`) 및 문자열 암호화 (`--enc-strings`)
 네이티브 보호 바이너리를 위한 옵트인 컴파일 타임·런타임 강화 프로파일입니다.
 - **`--enc-strings`**: 컴파일 시점에 문자열 리터럴을 XOR 암호화하여 바이너리에 평문 문자열이 노출되지 않도록 합니다.
-- **`--shield=max` / `--shield=stealth`**: 대상 함수를 빌드마다 무작위화된 **46-핸들러 다형성 스택 VM**(`fir_poly_vm_build_map` 기반 옵코드 순열화 + XOR 스트림 마스킹 바이트코드)으로 내리고 **MBA(Mixed Boolean-Arithmetic)** 및 `volatile` 분할 상수 인코딩을 적용합니다. 여기에 `--enc-strings`와 런타임 **`0xCC` (INT3) 브레이크포인트** / Linux **`TracerPid`** 탐지 가드를 결합해, 디버깅이나 변조가 감지되면 조용히 디코이 경로로 분기합니다.
+- **`--shield=max` / `--shield=stealth`**: `--with-stdlib` C 경로 **전용**(단독 `--fir`에서는 **미동작**). 대상 함수를 빌드마다 무작위화된 **46-핸들러 다형성 스택 VM**(`fir_poly_vm_build_map` 기반 옵코드 순열화 + XOR 스트림 마스킹 바이트코드)으로 내리고 **MBA(Mixed Boolean-Arithmetic)** 및 `volatile` 분할 상수 인코딩을 적용합니다. 여기에 `--enc-strings`와 런타임 **`0xCC` (INT3) 브레이크포인트** / Linux **`TracerPid`** 탐지 가드를 결합해, 디버깅이나 변조가 감지되면 조용히 디코이 경로로 분기합니다. 촘촘한 산술 루프에서 **약 21× 실행 시간 오버헤드**가 추가됩니다(독립 `v1.4.3` 테스트 실측).
 ```bash
-./judeccaFIR build app.jds --fir --shield=max -o app_max
+./judeccaFIR build app.jds --with-stdlib --shield=max -o app_max
 ./judeccaFIR build app.jds --fir --shield=stealth -o app_stealth
 ```
 
@@ -199,11 +199,22 @@ Judecca FIR는 오프라인 정적 추출, 무단 재배포, 빌드 자산 유�
 
 | 위협 시나리오 | 방어 결과 | 적용 제어 기능 | 운영 지침 |
 |---|---|---|---|
-| **오프라인 정적 분석** (IDA, Ghidra, `strings`, 자동 스캐너) | **정적 비용 상승 / 리스 게이팅** | `--fir` + `--shield=max` + `FIRL:` 리스 | 암호화된 전체 블롭 `FIR2` 컨테이너, 4-셰어 키 분할, 46-핸들러 다형성 스택 VM(`fir_poly_vm_build_map`), MBA + `volatile` 분할 상수, XOR 문자열 암호화(`--enc-strings`)가 원본 상수의 `.text`/`.rodata` 평문 노출을 막고 정적·자동 역공학 비용을 높입니다. |
+| **오프라인 정적 분석** (IDA, Ghidra, `strings`, 자동 스캐너) | **정적 비용 상승 / 리스 게이팅** | `--fir` / `--with-stdlib --shield=max` + `FIRL:` 리스 | 암호화된 전체 블롭 `FIR2` 컨테이너, 4-셰어 키 분할, 46-핸들러 다형성 스택 VM(`fir_poly_vm_build_map`, `--with-stdlib --shield=max` 전용), MBA + `volatile` 분할 상수, XOR 문자열 암호화(`--enc-strings`)가 원본 상수의 `.text`/`.rodata` 평문 노출을 막고 가벼운 정적·자동 역공학 비용을 높입니다. 참고: **오프라인 `--fir` 및 `--shield=max` 바이너리는 실행 없이도 정적으로 언팩·디버추얼라이즈할 수 있습니다**(복호화 키/마스크가 바이너리 내부에 있고 순열 알고리즘이 오픈소스이기 때문). |
 | **256-bit `--seed` 없는 소스 코드 유출** | **무음 디코이 (Silent decoy)** | `forge-bind` + Personal Forge `.j9` | 공개 릴리스 바이너리는 모든 사용자에게 동일하며, 고유성은 256-bit `--seed`(또는 로컬 재빌드)에서 나옵니다. 일치하는 시드가 없으면 봉인된 `.j9`(`v1.4.3`부터 HMAC-SHA256 논스)는 `build`/`run` 시 조용히 디코이 로직으로 컴파일·해제됩니다. |
 | **소스 코드 + 컴파일러 바이너리 동시 유출** | **2FA 없이 차단 (Blocked without 2FA)** | `--2fa-local` (TOTP + PIN) / `--2fa-discord` (1회성 승인 + 알림) | 오프라인 RFC 6238 TOTP + 10,000라운드 PIN HMAC-SHA256(`--2fa-local`) 또는 대역 외 1회성 Discord 승인(`--2fa-discord`, 소유자 알림 포함)을 통과하지 못하면 보호 빌드가 fail-closed로 중단됩니다. |
 | **무단 웹 복제** (`wget`, 미러링, 크로스 오리진 임베딩) | **무음 디코이 (`4040`)** | `--fir-shield` + `firl-web-serve` + `ui.enc` + 엄격한 CSP | 오리진 고정 `firl-web-serve`가 비인가 `Origin`을 거부하며, `--fir-shield` / `fir_decoy_guard`는 `ui.enc`(AES-256-GCM)를 복호화하지 않고 조용히 디코이 코드 `4040`으로 분기합니다. 엄격한 CSP가 스크립트 주입을 제한합니다. |
-| **동적 분석 / 메모리 덤프 / 디버거를 보유한 숙련 공격자** | **분석 비용 증폭만 가능 (Cost-amplified only)** | `--fir-on-the-fly` + `--shield=max` (`0xCC`/`TracerPid`) + `poly-vm` | **자체 포함된 오프라인 바이너리는 모두 사용자 공간에서 실행됩니다.** 동적 분석이나 메모리 덤프를 활용하는 공격자는 실행 중 동작을 여전히 관찰할 수 있습니다. `--shield=max`는 수학적으로 깨지지 않는 DRM이 아니라 정적·자동 역공학 비용을 높이는 장치이므로, 대체 불가능한 비밀 키와 결제·권위 상태는 반드시 서버 측 API에 유지해야 합니다. |
+| **동적 분석 / 메모리 덤프 / 디버거를 보유한 숙련 공격자** | **분석 비용 증폭만 가능 (Cost-amplified only)** | `--fir-on-the-fly` + `--with-stdlib --shield=max` (`0xCC`/`TracerPid`) + `poly-vm` | **자체 포함된 오프라인 바이너리는 모두 사용자 공간에서 실행됩니다.** 동적 분석이나 메모리 덤프를 활용하는 공격자는 실행 중 동작을 여전히 관찰할 수 있으며, **오프라인 `--fir` 및 `--shield=max` 바이너리는 실행 없이도 정적으로 언팩·디버추얼라이즈할 수 있습니다**(키/마스크가 바이너리 내부에 있고 순열 알고리즘이 오픈소스이기 때문). `--shield=max`는 수학적으로 깨지지 않는 DRM이 아니라 가벼운 정적·자동 역공학 비용을 높이는 장치(촘촘한 산술 루프에서 **약 21× 실행 시간 오버헤드**, 독립 `v1.4.3` 테스트 실측)이므로, 대체 불가능한 비밀 키와 결제·권위 상태는 반드시 서버 측 API에 유지해야 합니다. |
+
+## `v1.4.4` 보안 강화 내역
+
+| 영역 | 강화 조치 |
+|---|---|
+| **`firl-web-serve` `/lease` 증명** | 서버 비밀 기반 키드 **HMAC-SHA256**(`FIRL_PROOF_SECRET` / `--proof-secret` / 임시 CSPRNG)을 필수화하여 미인증 증명을 거부합니다. |
+| **`firl-serve` 동시성** | 유휴 타임아웃이 있는 논블로킹 동시 `poll()` 루프를 적용해 유휴 연결 DoS를 완화합니다. |
+| **실험적 크로스 타깃** | 비-Linux 네이티브 `--fir` 크로스 타깃(`windows-x86_64`, `aarch64-linux`, `aarch64-macos`)은 `--allow-experimental-stub`을 명시하지 않으면 기본 거부됩니다. |
+| **2FA PIN 길이** | 2FA OTP 키 파일 초기화(`forge-2fa-init`)에서 최소 **8자** PIN 길이를 강제합니다. |
+| **`styx` 레지스트리 강화** | 동일 버전 패키지 덮어쓰기를 차단(`HTTP 409 Conflict`)하고 slowloris 유휴 지연 공격을 방어합니다. |
+| **속도 제한 헤더 신뢰** | 루프백에서 프록시 신뢰를 명시적으로 활성화하지 않는 한 위조된 `X-Forwarded-For` / `CF-Connecting-IP` 헤더를 무시합니다. |
 
 ## `v1.4.3` 보안 강화 내역
 

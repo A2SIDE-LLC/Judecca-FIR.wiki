@@ -1,8 +1,8 @@
 [日本語](Package-Manager-ja) · [English](Package-Manager) · **한국어**
 
-# 패키지 매니저 (`styx` — `v1.4.3`)
+# 패키지 매니저 (`styx` — `v1.4.4`)
 
-`judeccaFIR 1.4.3`에는 순수 `.jud`로 작성된 제로 의존성 패키지 매니저 **`styx`**(하위 호환 별칭 `pkg` 유지)가 내장됩니다. 로컬 경로, Git URL 및 공식 레지스트리(`https://jud.a2side.com`) 의존성 해석, `judecca.toml` 매니페스트 관리, 위변조 탐지 기능이 담긴 `judecca.lock` 락파일 생성, 그리고 프로젝트 전체 빌드 및 실행을 단일 CLI로 처리합니다.
+`judeccaFIR 1.4.4`에는 순수 `.jud`로 작성된 제로 의존성 패키지 매니저 **`styx`**(하위 호환 별칭 `pkg` 유지)가 내장됩니다. 로컬 경로, Git URL 및 공식 레지스트리(`https://jud.a2side.com`) 의존성 해석, `judecca.toml` 매니페스트 관리, 위변조 탐지 기능이 담긴 `judecca.lock` 락파일 생성, 그리고 프로젝트 전체 빌드 및 실행을 단일 CLI로 처리합니다.
 
 ## 서브커맨드 레퍼런스
 
@@ -55,6 +55,7 @@ digest = "a1b2c3d4e5f6..."
 | **`E5001`** | 경로 탐색(Path Traversal) 및 Zip Slip 차단 | 패키지 이름이나 엔트리 경로에 `..` 상위 경로 이탈 또는 허용되지 않은 절대 경로가 포함된 경우와, 압축 해제 전 `tar -tvzf` 사전 검증에서 Zip Slip 항목이 탐지된 경우 즉시 거부합니다. |
 | **`E5002`** | 락파일 다이제스트 위변조 차단 | 디스크의 의존 패키지 내용이 `judecca.lock`에 고정된 다이제스트와 일치하지 않으면 설치/빌드를 중단합니다. 의도된 변경이라면 `styx install --update-lock`을 명시적으로 실행하세요. |
 | **안전한 `git clone --`** | Git URL 옵션 인젝션 방지 | `git clone` 호출 시 저장소 URL 앞에 `--`를 삽입하여 `-`로 시작하는 URL을 통한 Git CLI 옵션 주입을 차단합니다. |
+| **레지스트리 덮어쓰기 & slowloris 방어 (`v1.4.4`)** | 동일 버전 배포 / 유휴 지연 | 동일 버전 패키지 덮어쓰기를 차단(`HTTP 409 Conflict`)하고 `styx` 레지스트리의 slowloris 유휴 지연 공격을 방어합니다. 속도 제한은 루프백에서 프록시 신뢰를 명시하지 않는 한 위조된 `X-Forwarded-For` / `CF-Connecting-IP` 헤더를 무시합니다. |
 
 ## 복사·붙여넣기 실습: `mymath` + `myapp`
 

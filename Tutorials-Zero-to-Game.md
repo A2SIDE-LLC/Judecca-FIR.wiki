@@ -40,7 +40,7 @@ Compile `calc.jds` into a standalone Speck128-protected binary using `--fir`:
 # Output: 49
 
 # Windows x86-64 .exe (requires x86_64-w64-mingw32-gcc)
-./judeccaFIR build calc.jds --fir --target windows-x86_64 --function double_plus --args 21,7 -o calc_fir.exe
+./judeccaFIR build calc.jds --fir --target windows-x86_64 --allow-experimental-stub --function double_plus --args 21,7 -o calc_fir.exe
 ```
 
 Notice the binary is only **~18 KB**, runs in **< 1 ms**, and has zero plaintext bytecode inside.
