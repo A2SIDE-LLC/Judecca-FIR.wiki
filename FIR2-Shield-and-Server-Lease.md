@@ -1,6 +1,6 @@
 [日本語](FIR2-Shield-and-Server-Lease-ja) · **English** · [한국어](FIR2-Shield-and-Server-Lease-ko)
 
-# FIR2 Shield & Server Lease (`FIRL:` — `v1.3.9`)
+# FIR2 Shield & Server Lease (`FIRL:` — `v1.4.0`)
 
 `--fir` compiles JUDECCA programs into standalone, protected native executables for **Linux x86-64 (ELF64)**, **Windows x86-64 (PE32+ `.exe`)**, **AArch64 Linux (static ELF64)**, and **Apple Silicon macOS (ARM64 Mach-O 64-bit)** (plus `--target wasm32 --fir-shield` for WebAssembly) — emitted directly by pure `.jud` modules with **0% Rust and no LLVM, MinGW, or Xcode required**.
 
@@ -22,7 +22,7 @@ flowchart TD
 3. **46-Handler Stateful MBA VM**: 23 VM operations × 2 polymorphic homophones = 46 shuffled handlers with `xorshift64*` rolling keystream state and Mixed Boolean-Arithmetic (MBA) expressions.
 4. **Decoy Vaults**: Argument-dependent decoy functions are interwoven with real code.
 
-## Building Cross-Platform Executables (`judeccaFIR 1.3.9`)
+## Building Cross-Platform Executables (`judeccaFIR 1.4.0`)
 
 | Target | Alias | Output Format |
 |---|---|---|
@@ -141,7 +141,7 @@ Gate sensitive forge and build operations with two-factor authentication — eit
   # Require local offline 2FA verification (pass PIN via JUDECCA_2FA_PIN env var)
   ./judeccaFIR build app.jds --fir --2fa-local -o app_2fa
   ```
-- **Native Studio Live 2FA & Offline QR (`judeccaFIR gui`, `v1.3.3`–`v1.3.9`)**:
+- **Native Studio Live 2FA & Offline QR (`judeccaFIR gui`, `v1.3.3`–`v1.4.0`)**:
   - **`03 2FA` tab**: Built-in approval listener compatible with `--2fa-discord 127.0.0.1:19455` (1-click **Approve / Deny** + Active Forge Share Seed Rotator).
   - **`04 OTP & QR` tab**: Generates 100% offline **ISO/IEC 18004 QR codes** for Google Authenticator / Authy / 1Password and includes a **live 6-digit TOTP verifier**.
 - **Discord Bot 2FA (`--2fa-discord` + `tools/judecca_discord_2fa_bot.py`)**: Pairs the compiler with the bundled Discord 2FA companion bot (`tools/judecca_discord_2fa_bot.py`) for interactive out-of-band approval.
@@ -204,6 +204,16 @@ Judecca FIR is designed to eliminate low-effort static extraction, unauthorized 
 | **Source + compiler binary theft** | **Blocked without 2FA** | `--2fa-local` (TOTP + PIN) / `--2fa-discord` (1-time 2-of-2 approval + alert) | Protected builds fail closed unless verified via offline RFC 6238 TOTP + 10,000-round PIN HMAC-SHA256 (`--2fa-local`) or interactive out-of-band Discord approval (`--2fa-discord`, which alerts the owner). |
 | **Unauthorized web cloning** (`wget`, mirror, cross-origin embed) | **Silent decoy (`4040`)** | `--fir-shield` + `firl-web-serve` + `ui.enc` + strict CSP | Origin-pinned `firl-web-serve` rejects foreign `Origin` headers; `--fir-shield` / `fir_decoy_guard` silently diverts clones to decoy code `4040` without decrypting `ui.enc` (AES-256-GCM); strict CSP blocks script injection. |
 | **Authorized user with kernel / hypervisor / hardware debugger** | **Cost-amplified only** | `--fir-on-the-fly` + `--shield=max` (`0xCC`/`TracerPid`) + `poly-vm` | **Never assume 100% mathematical impossibility on a client CPU.** These layers raise reverse-engineering effort and shorten plaintext residency, but irreplaceable secrets, billing logic, and authoritative state must remain on a server-side API. |
+
+## `v1.4.0` Security Hardening
+
+| Area | Hardening Measure |
+|---|---|
+| **Local GUI-Only 2FA Approvals** | Native Studio (`judeccaFIR gui`) 2FA approvals are strictly local GUI button actions; HTTP `/approve` and `/deny` endpoints are disabled and return **`403`**. |
+| **Studio HTTP Guards** | Enforces a `Host` allowlist, blocks cross-origin `Origin` / `Sec-Fetch-Site` headers (**`403`**), and requires `Content-Type: application/json` (**`415`**). |
+| **PIN Masking & Env-Only Secrets** | Masks PIN input in the UI and passes `JUDECCA_2FA_PIN` and `JUDECCA_FORGE_SEED` strictly via environment variables (never child `argv`). |
+| **`O_NOFOLLOW` + Private `0700` `mkdtemp`** | Opens sensitive and temporary paths with `O_NOFOLLOW` inside `0700` private `mkdtemp` directories. |
+| **`SOCK_CLOEXEC` / `FD_CLOEXEC` & Process-Group Timeouts** | Prevents descriptor inheritance across child builds and enforces process-group timeouts for clean child termination. |
 
 ## `v1.3.1` Security Hardening
 

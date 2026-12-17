@@ -1,8 +1,8 @@
 [日本語](WebAssembly-and-JJS-ja) · **English** · [한국어](WebAssembly-and-JJS-ko)
 
-# WebAssembly 1.0 (`--target wasm32`) & `.jjs` Web Frontend (`v1.3.9`)
+# WebAssembly 1.0 (`--target wasm32`) & `.jjs` Web Frontend (`v1.4.0`)
 
-`judeccaFIR 1.3.9` provides **WebAssembly 1.0 (`.wasm`)** as the **5th native compilation target** alongside Linux x86-64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, and Apple Silicon ARM64 Mach-O — plus a JavaScript-friendly **`.jjs`** web frontend, one-command **`--web-out <dir>`** browser bundler, and hardened **`--fir-shield` + `firl-web-serve`** protection.
+`judeccaFIR 1.4.0` provides **WebAssembly 1.0 (`.wasm`)** as the **5th native compilation target** alongside Linux x86-64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, and Apple Silicon ARM64 Mach-O — plus a JavaScript-friendly **`.jjs`** web frontend, one-command **`--web-out <dir>`** browser bundler, and hardened **`--fir-shield` + `firl-web-serve`** protection.
 
 ---
 
@@ -29,7 +29,7 @@ Judecca FIR emits standard **WebAssembly 1.0** binary modules directly from its 
 
 ## 2. `.jjs` JS-Friendly Web Syntax
 
-Alongside `.jds`, `judeccaFIR 1.3.9` accepts **`.jjs`** files written in clean, JavaScript-familiar syntax that compiles straight into WebAssembly 1.0:
+Alongside `.jds`, `judeccaFIR 1.4.0` accepts **`.jjs`** files written in clean, JavaScript-familiar syntax that compiles straight into WebAssembly 1.0:
 
 - **Declarations & Functions**: `function name(a, b) { ... }`, `let x = ...;`, `const C = ...;`
 - **Control Flow**: `if (...) { ... } else { ... }`, `while (...) { ... }`, `for (let i = 0; i < n; i = i + 1) { ... }`
@@ -40,6 +40,10 @@ Alongside `.jds`, `judeccaFIR 1.3.9` accepts **`.jjs`** files written in clean, 
 |---|---|---|
 | `web_clear` | `web_clear(rgb)` | Clears the `<canvas>` with a 24-bit RGB hex color (e.g. `0x0b1020`) |
 | `web_rect` | `web_rect(x, y, w, h, rgb)` | Draws a filled rectangle at `(x, y)` with size `(w, h)` and 24-bit RGB color |
+| `web_circle` | `web_circle(x, y, r, rgb)` | (`v1.4.0`) Draws a filled circle centered at `(x, y)` with radius `r` and 24-bit RGB color |
+| `web_line` | `web_line(x1, y1, x2, y2, w, rgb)` | (`v1.4.0`) Strokes a line segment from `(x1, y1)` to `(x2, y2)` with stroke width `w` and 24-bit RGB color |
+| `web_tri` | `web_tri(x1, y1, x2, y2, x3, y3, rgb)` | (`v1.4.0`) Draws a filled triangle across three vertices with 24-bit RGB color |
+| `web_alpha` | `web_alpha(a_255)` | (`v1.4.0`) Sets global Canvas 2D opacity (`0` = fully transparent, `255` = fully opaque) for subsequent draw calls |
 | `web_log` | `web_log(value)` | Logs a 64-bit integer value to the browser / host console |
 | `web_domain_hash` | `web_domain_hash() -> u64` | Returns the 64-bit FNV-1a hash of the active browser hostname |
 | `web_arr_set` | `web_arr_set(idx, val)` | (`v1.2.9`) Writes a 64-bit value into the 4096-slot bounds-checked array in WASM linear memory (`4096..36856`) |
@@ -47,6 +51,20 @@ Alongside `.jds`, `judeccaFIR 1.3.9` accepts **`.jjs`** files written in clean, 
 | `web_slot_add` | `web_slot_add(slot, delta) -> u64` | (`v1.2.9`) Performs read-modify-write addition (`slot += delta`) on a state slot |
 | `fir_decoy_guard` | `fir_decoy_guard(expected_hash) -> u64` | Returns `1` if the active domain hash matches `expected_hash`, or `0` silently otherwise |
 | `fir_forge_id` | `fir_forge_id() -> u64` | Returns the 64-bit Personal Forge (`FIRF1`) identifier baked into this `.wasm` build |
+
+### `v1.4.0` 2D Canvas Primitives Example (`web_circle`, `web_line`, `web_tri`, `web_alpha`)
+
+```js
+function draw_badge() {
+    web_clear(0x0b1020);
+    web_alpha(255);
+    web_tri(160, 40, 260, 200, 60, 200, 0x38bdf8);   // solid cyan triangle
+    web_line(60, 220, 260, 220, 4, 0xf59e0b);        // 4px gold underline
+    web_alpha(140);                                  // ~55% translucency
+    web_circle(160, 145, 52, 0xe2e8f0);              // translucent halo circle
+    web_alpha(255);
+}
+```
 
 ### Automatic Host Input Slots, WebGL2 & Custom Section (`v1.2.9`)
 
@@ -275,7 +293,7 @@ python3 -m http.server -d dist_web 8080
 
 ## Related Pages
 
-- [Getting Started](Getting-Started) — Download `judeccaFIR 1.3.9` and run your first program
+- [Getting Started](Getting-Started) — Download `judeccaFIR 1.4.0` and run your first program
 - [Personal Forge (FIRF1)](Personal-Forge) — Per-builder 256-bit identity and silent decoy protection
 - [FIR2 Shield & Server Lease](FIR2-Shield-and-Server-Lease) — Native executable protection across Linux, Windows, and ARM64
 - [Tools, IDE & Self-Hosting](Tools-and-IDE) — VS Code extension, `check --json`, `fmt`, and 0%-Rust self-rebuild

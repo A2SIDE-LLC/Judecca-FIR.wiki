@@ -1,8 +1,8 @@
 **日本語** · [English](WebAssembly-and-JJS) · [한국어](WebAssembly-and-JJS-ko)
 
-# WebAssembly 1.0（`--target wasm32`）＆ `.jjs` Web フロントエンド（`v1.3.9`）
+# WebAssembly 1.0（`--target wasm32`）＆ `.jjs` Web フロントエンド（`v1.4.0`）
 
-`judeccaFIR 1.3.9` では、Linux x86-64 ELF64・Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O に続く **第 5 のネイティブターゲット** として **WebAssembly 1.0（`.wasm`）** をサポートし、JavaScript ライクな **`.jjs`** Web フロントエンド、ワンコマンドの **`--web-out <dir>`** バンドラ、さらに強化された **`--fir-shield` ＋ `firl-web-serve`** 保護を備えています。
+`judeccaFIR 1.4.0` では、Linux x86-64 ELF64・Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O に続く **第 5 のネイティブターゲット** として **WebAssembly 1.0（`.wasm`）** をサポートし、JavaScript ライクな **`.jjs`** Web フロントエンド、ワンコマンドの **`--web-out <dir>`** バンドラ、さらに強化された **`--fir-shield` ＋ `firl-web-serve`** 保護を備えています。
 
 ---
 
@@ -29,7 +29,7 @@ Judecca FIR は純粋な `.jud` コンパイラバックエンドから標準の
 
 ## 2. `.jjs` JS フレンドリー Web 構文
 
-`.jds` に加え、`judeccaFIR 1.3.9` は馴染みのある JavaScript 風の **`.jjs`** 構文をサポートし、そのまま WebAssembly 1.0 へコンパイルします。
+`.jds` に加え、`judeccaFIR 1.4.0` は馴染みのある JavaScript 風の **`.jjs`** 構文をサポートし、そのまま WebAssembly 1.0 へコンパイルします。
 
 - **宣言・関数**：`function name(a, b) { ... }`、`let x = ...;`、`const C = ...;`
 - **制御構文**：`if (...) { ... } else { ... }`、`while (...) { ... }`、`for (let i = 0; i < n; i = i + 1) { ... }`
@@ -40,6 +40,10 @@ Judecca FIR は純粋な `.jud` コンパイラバックエンドから標準の
 |---|---|---|
 | `web_clear` | `web_clear(rgb)` | 24 ビット RGB 16 進カラー（例：`0x0b1020`）で `<canvas>` を塗りつぶしクリア |
 | `web_rect` | `web_rect(x, y, w, h, rgb)` | 位置 `(x, y)`・サイズ `(w, h)`・24 ビット RGB カラーで塗りつぶし矩形を描画 |
+| `web_circle` | `web_circle(x, y, r, rgb)` | （`v1.4.0`）中心 `(x, y)`・半径 `r`・24 ビット RGB カラーで塗りつぶし円を描画 |
+| `web_line` | `web_line(x1, y1, x2, y2, w, rgb)` | （`v1.4.0`）`(x1, y1)` から `(x2, y2)` へ線幅 `w`・24 ビット RGB カラーで線分を描画 |
+| `web_tri` | `web_tri(x1, y1, x2, y2, x3, y3, rgb)` | （`v1.4.0`）3 頂点と 24 ビット RGB カラーで塗りつぶし三角形を描画 |
+| `web_alpha` | `web_alpha(a_255)` | （`v1.4.0`）以降の Canvas 2D 描画に適用する不透明度（`0`=完全透明、`255`=完全不透明）を設定 |
 | `web_log` | `web_log(value)` | 64 ビット整数値をブラウザ／ホストコンソールへ出力 |
 | `web_domain_hash` | `web_domain_hash() -> u64` | 現在のブラウザホスト名の 64 ビット FNV-1a ハッシュ値を取得 |
 | `web_arr_set` | `web_arr_set(idx, val)` | （`v1.2.9`）WASM 線形メモリ（`4096..36856`）上の 4096 スロット境界チェック付き 64 ビット配列へ書き込み |
@@ -47,6 +51,20 @@ Judecca FIR は純粋な `.jud` コンパイラバックエンドから標準の
 | `web_slot_add` | `web_slot_add(slot, delta) -> u64` | （`v1.2.9`）状態スロットに対する Read-Modify-Write 加算（`slot += delta`）を実行 |
 | `fir_decoy_guard` | `fir_decoy_guard(expected_hash) -> u64` | 現在のドメインハッシュが `expected_hash` と一致すれば `1`、不一致ならエラーを出さず静かに `0` を返す |
 | `fir_forge_id` | `fir_forge_id() -> u64` | この `.wasm` ビルドに埋め込まれた 64 ビット Personal Forge（`FIRF1`）識別子を返す |
+
+### `v1.4.0` Canvas 2D プリミティブ使用例（`web_circle`, `web_line`, `web_tri`, `web_alpha`）
+
+```js
+function draw_badge() {
+    web_clear(0x0b1020);
+    web_alpha(255);
+    web_tri(160, 40, 260, 200, 60, 200, 0x38bdf8);   // 不透明なシアンの三角形
+    web_line(60, 220, 260, 220, 4, 0xf59e0b);        // 4px のゴールドの線分
+    web_alpha(140);                                  // 約 55% の半透明
+    web_circle(160, 145, 52, 0xe2e8f0);              // 半透明の円オーバーレイ
+    web_alpha(255);
+}
+```
 
 ### 自動ホスト入力スロット・WebGL2・カスタムセクション（`v1.2.9`）
 
@@ -275,7 +293,7 @@ python3 -m http.server -d dist_web 8080
 
 ## 関連ページ
 
-- [はじめに (Getting Started)](Getting-Started-ja) — `judeccaFIR 1.3.9` のダウンロードと最初のプログラム実行
+- [はじめに (Getting Started)](Getting-Started-ja) — `judeccaFIR 1.4.0` のダウンロードと最初のプログラム実行
 - [Personal Forge (FIRF1)](Personal-Forge-ja) — ビルダー固有 256 ビット識別子とサイレントデコイ保護
 - [FIR2 Shield & サーバーリース](FIR2-Shield-and-Server-Lease-ja) — Linux・Windows・ARM64 向けネイティブ実行ファイル保護
 - [ツール・IDE・セルフホスティング](Tools-and-IDE-ja) — VS Code 拡張機能、`check --json`、`fmt`、Rust 0% セルフ再ビルド

@@ -1,6 +1,6 @@
 [日本語](Getting-Started-ja) · **English** · [한국어](Getting-Started-ko)
 
-# Getting Started (`v1.3.9` — No Rust Required)
+# Getting Started (`v1.4.0` — No Rust Required)
 
 ## Prerequisites
 
@@ -10,21 +10,21 @@
 - **Optional**:
   - `libSDL2-2.0.so.0` (Linux) for live 60 FPS GUI windows (`examples/galaga.jds`, falls back automatically to headless PPM mode if absent).
 
-## 1. Download the `v1.3.9` Standalone Compiler
+## 1. Download the `v1.4.0` Standalone Compiler
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judeccaFIR --version
-# -> judeccaFIR 1.3.9
+# -> judeccaFIR 1.4.0
 ```
 
-Or download the standalone Linux x86-64 release archive directly (`libc.so.6` only, `0` Rust strings, `B1 == B2` fixed-point verified):
+Or download the standalone Linux x86-64 release archive directly (`libc.so.6` only, `0` Rust strings, `B1 == B2` SHA-256 `77907b52de2a8c7714715375e6ba44f7aacd47b07958ca60bf72ee65941321a9`):
 
 ```bash
-curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.3.9/judeccaFIR-v1.3.9-linux-x86_64.tar.gz
-tar -xzf judeccaFIR-v1.3.9-linux-x86_64.tar.gz
+curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.4.0/judeccaFIR-v1.4.0-linux-x86_64.tar.gz
+tar -xzf judeccaFIR-v1.4.0-linux-x86_64.tar.gz
 ```
 
 > [!NOTE]
@@ -32,7 +32,7 @@ tar -xzf judeccaFIR-v1.3.9-linux-x86_64.tar.gz
 
 ## 2. 60-Second Quickstart
 
-### Zero-CLI Start: Native Compiler Studio & Interactive Wizard (`v1.3.9`)
+### Zero-CLI Start: Native Compiler Studio & Interactive Wizard (`v1.4.0`)
 ```bash
 # Open the built-in native desktop Compiler Studio (zero browser, libc.so.6 only)
 ./judeccaFIR gui
@@ -122,7 +122,7 @@ make selfhost
 make test
 ```
 
-## 3. Practical End-to-End Recipes (`v1.3.9`)
+## 3. Practical End-to-End Recipes (`v1.4.0`)
 
 ### Recipe 1: Zero-Linkage Vulkan 3D App (`vk3d_light` + `vk3d_open` + `vk3d_key_down`)
 
@@ -212,7 +212,7 @@ KEY="$(openssl rand -hex 32)"
 
 # 3) Prepare a symbol dictionary and neutral license notice
 printf 'alpha\nbravo\ncharlie\ndelta\n' > words.txt
-printf 'License: Commercial; Build: v1.3.9\n' > NOTICE.txt
+printf 'License: Commercial; Build: v1.4.0\n' > NOTICE.txt
 
 # 4) Build the hardened native binary (add --target windows-x86_64 for PE32+ .exe)
 ./judeccaFIR build hello.jds --fir \
@@ -251,14 +251,14 @@ Configure your reverse proxy serving `dist_web/` with a strict CSP header (no `'
 Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://app.example.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'
 ```
 
-## CLI Command Reference (`judeccaFIR 1.3.9`)
+## CLI Command Reference (`judeccaFIR 1.4.0`)
 
 | Command | Description |
 |---|---|
 | `judeccaFIR` / `judeccaFIR wizard` | Auto-launches the interactive terminal wizard on a TTY (KO/EN/JA, `L` to switch); prints `Usage:` cleanly in non-TTY scripts |
 | `judeccaFIR gui [--size WxH] [--web [--port N]]` | Launch the built-in Native Compiler Studio (4 tabs, code editor, 5-target build, live 2FA, offline QR/TOTP; `--web` for headless servers; see [Native Studio & Interactive Wizard](Native-Studio-and-Wizard)) |
 | `judeccaFIR --help` / `-h` / `help` | Print full CLI usage and exit `0` |
-| `judeccaFIR --version` | Print standalone compiler version (`judeccaFIR 1.3.9`) |
+| `judeccaFIR --version` | Print standalone compiler version (`judeccaFIR 1.4.0`) |
 | `judeccaFIR init <dir>` | Scaffold a new `.jds` starter project |
 | `judeccaFIR styx <init\|add\|remove\|install\|list\|build\|run\|publish\|search>` | Zero-dependency package manager with `judecca.toml` / `judecca.lock` and default registry `https://jud.a2side.com` (alias `pkg`; see [Package Manager](Package-Manager)) |
 | `judeccaFIR lsp` | Built-in zero-Rust LSP 3.17 server over JSON-RPC 2.0 stdio (diagnostics `E1001`–`E1005`, hover, definition, completion, `documentSymbol`; see [Tools & IDE](Tools-and-IDE)) |

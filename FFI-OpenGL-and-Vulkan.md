@@ -1,8 +1,8 @@
 [日本語](FFI-OpenGL-and-Vulkan-ja) · **English** · [한국어](FFI-OpenGL-and-Vulkan-ko)
 
-# Dynamic FFI, OpenGL GPU 3D & Native Vulkan 1.x (`v1.3.9`)
+# Dynamic FFI, OpenGL GPU 3D & Native Vulkan 1.x (`v1.4.0`)
 
-`judeccaFIR 1.3.9` brings **Rust-style dynamic FFI (`ffi_*`)**, **automatic C header binding generation (`bindgen`)**, **hardware-accelerated OpenGL 3D (`gl3d_*`)**, and **native dynamic Vulkan 1.x (`vk_*` & `vk3d_*`)** to pure `.jds` programs — with **0% Rust**, **0 lines of user C**, and **zero static linkage** to graphics or windowing libraries.
+`judeccaFIR 1.4.0` brings **Rust-style dynamic FFI (`ffi_*`)**, **automatic C header binding generation (`bindgen`)**, **hardware-accelerated OpenGL 3D (`gl3d_*`)**, and **native dynamic Vulkan 1.x (`vk_*` & `vk3d_*`)** to pure `.jds` programs — with **0% Rust**, **0 lines of user C**, and **zero static linkage** to graphics or windowing libraries.
 
 ---
 
@@ -14,10 +14,21 @@ Judecca FIR follows the same runtime-loading philosophy as Rust's **`libloading`
 - System shared libraries (`libGL.so.1`, `libSDL2-2.0.so.0`, `libvulkan.so.1`, or any user-specified `.so`) are resolved dynamically at runtime via `dlopen` / `dlsym`.
 - Binaries remain portable across machines with different GPU drivers or headless servers: if a Vulkan ICD or display server is unavailable, initialization fails gracefully (returning `0` or falling back to headless PPM capture) instead of crashing at dynamic-linker startup.
 
+```mermaid
+flowchart LR
+    SRC[".jds Source"] --> COMP["judeccaFIR --with-stdlib"]
+    COMP --> BIN["Zero-Static-Dep Binary (libc.so.6 + libm.so.6)"]
+    BIN --> DL["Runtime dlopen / dlsym"]
+    DL --> VK["libvulkan.so.1"]
+    DL --> GL["libGL.so.1"]
+    DL --> SDL["libSDL2-2.0.so.0"]
+    DL --> IMG["libpng16.so / libjpeg.so"]
+```
+
 ```bash
 ./judeccaFIR build examples/vulkan_info.jds --with-stdlib --function main -o vulkan_info
 ldd ./vulkan_info
-# -> libc.so.6, libm.so.6 only (no libvulkan.so.1, libGL.so.1, or libSDL2 static dependency)
+# -> libc.so.6, libm.so.6 only (no libvulkan.so.1, libGL.so.1, libSDL2, libpng16, or libjpeg static dependency)
 ```
 
 ---
@@ -99,32 +110,51 @@ Instead of hand-writing `ffi_open` / `ffi_sym` / `ffi_call*` wrappers, use **`ju
 
 ---
 
-## 3. Hardware-Accelerated OpenGL 3D (`gl3d_*`)
+## 3. Hardware-Accelerated OpenGL 3D (`gl3d_*` — `v1.4.0` Parity)
 
-The `gl3d_*` stdlib module dynamically loads `libSDL2-2.0.so.0` and `libGL.so.1` via `dlopen` to provide hardware-accelerated 3D rendering with a depth buffer (Z-buffer), perspective camera, shaded voxel/box geometry, and a 2D HUD overlay directly from pure `.jds`.
+The `gl3d_*` stdlib module dynamically loads `libSDL2-2.0.so.0`, `libGL.so.1`, and optional image codecs (`libpng16` / `libjpeg`) via `dlopen` to provide hardware-accelerated 3D rendering with full `v1.4.0` parity alongside `vk3d_*`: depth buffer (Z-buffer), perspective & look-at cameras, fog, lighting, alpha blending, wireframe mode, procedural primitives, Wavefront `.obj` meshes, textures, and a 2D HUD overlay directly from pure `.jds`.
 
-| Built-in | Signature | Description |
+| Category | Built-in | Description |
 |---|---|---|
-| `gl3d_open` | `gl3d_open(width, height)` | Creates an SDL2 + OpenGL 3D window and Z-buffer context |
-| `gl3d_begin` | `gl3d_begin(sky_rgb)` | Clears color and depth buffers with 24-bit `0xRRGGBB` sky color |
-| `gl3d_camera` | `gl3d_camera(x, y, z, yaw10, pitch10)` | Sets camera position (fixed-point units) and orientation (`yaw10`/`pitch10` in tenths of a degree) |
-| `gl3d_cube` | `gl3d_cube(x, y, z, size, top_rgb, side_rgb, bottom_rgb)` | Draws a shaded 3D cube with distinct top, side, and bottom colors |
-| `gl3d_box` | `gl3d_box(x, y, z, w, h, d, top_rgb, side_rgb)` | Draws an arbitrary 3D box (ideal for character limbs, mobs, trees, and props) |
-| `gl3d_hud_rect` | `gl3d_hud_rect(x, y, w, h, rgb)` | Draws a 2D HUD rectangle over the 3D scene (crosshair, hearts, hotbar) |
-| `gl3d_hud_num` | `gl3d_hud_num(x, y, value, rgb)` | Renders a crisp 2D bitmap integer on the HUD (FPS, counters, score) |
-| `gl3d_fps` | `gl3d_fps() -> fps` | Returns the smoothed frames-per-second counter for the active OpenGL 3D window (`v1.2.6`) |
-| `gl3d_present` | `gl3d_present() -> quit_req` | Swaps buffers and polls input events; returns `1` if quit was requested |
-| `gl3d_key` | `gl3d_key(scancode) -> 0\|1` | Returns `1` if SDL scancode is pressed (`26`=W, `4`=A, `22`=S, `7`=D, `44`=Space, `41`=ESC, `255`=Close, `254`=Headless) |
-| `gl3d_close` | `gl3d_close()` | Destroys the OpenGL context and closes the window |
+| **Window & Frame** | `gl3d_open(w, h)` · `gl3d_begin(sky_rgb)` · `gl3d_present() -> quit` · `gl3d_close()` | Creates the SDL2 + OpenGL 3D window/Z-buffer context, clears framebuffers, swaps/polls events, and cleans up |
+| **Window Metrics** | `gl3d_width() -> w` · `gl3d_height() -> h` · `gl3d_fps() -> fps` | (`v1.4.0`) Queries live resizable viewport dimensions and smoothed FPS counter |
+| **Camera & World** | `gl3d_camera(x, y, z, yaw10, pitch10)` · `gl3d_look_at(...)` · `gl3d_fov(deg)` · `gl3d_fog(...)` | Sets Euler or look-at camera transform, vertical field of view, and distance fog |
+| **Lighting & State** | `gl3d_light(dx, dy, dz)` · `gl3d_blend(mode)` · `gl3d_wireframe(on)` | Configures directional lighting, alpha blending, and wireframe polygon rendering |
+| **3D Primitives** | `gl3d_cube` · `gl3d_box` · `gl3d_tri` · `gl3d_sphere` · `gl3d_plane` · `gl3d_cylinder` · `gl3d_line` · `gl3d_grid` | Draws shaded cubes, boxes, triangles, spheres, planes, cylinders, 3D lines, and reference grids |
+| **Wavefront `.obj` Meshes** | `gl3d_mesh_load(path) -> id` · `gl3d_mesh_draw(id, ...)` · `gl3d_mesh_free(id)` | (`v1.4.0`) Loads, draws, and frees Wavefront `.obj` 3D meshes |
+| **Textures** | `gl3d_tex_load(path) -> id` · `gl3d_tex_checker(...) -> id` · `gl3d_tex_bind(id)` · `gl3d_tex_free(id)` | (`v1.4.0`) Loads PNG/JPEG (via `dlopen`) or PPM/BMP/TGA textures, generates procedural checkerboards, and binds/frees texture handles |
+| **2D HUD & Input** | `gl3d_hud_rect` · `gl3d_hud_num` · `gl3d_hud_text` · `gl3d_key` · `gl3d_key_down` · `gl3d_mouse_x/y/btn` | Renders 2D HUD rectangles, bitmap integers, and text; reads SDL scancodes, ASCII keys, and mouse position/buttons |
 
-### Pure `.jds` 3D Voxel World (`examples/judecca_craft_gpu3d.jds`)
+### Pure `.jds` 3D Voxel World (`examples/judecca_craft_gpu3d.jds`) & `gl3d_showcase.jds`
 
-`examples/judecca_craft_gpu3d.jds` is a complete first-person 3D voxel world written **100% in `.jds`** (0 lines of C, 0% Rust) featuring procedural terrain, trees, dynamic sky/HUD, block selection, and animated mobs with AI:
+`examples/judecca_craft_gpu3d.jds` is a complete first-person 3D voxel world written **100% in `.jds`** (0 lines of C, 0% Rust), and `examples/gl3d_showcase.jds` demonstrates the full `v1.4.0` OpenGL 3D parity feature set:
 
+<details>
+<summary><strong>Build &amp; run recipes (bash &amp; fish) for <code>examples/gl3d_showcase.jds</code></strong></summary>
+
+**bash**
 ```bash
+# Build and run the v1.4.0 OpenGL 3D showcase
+./judeccaFIR build examples/gl3d_showcase.jds --with-stdlib --function main -o gl3d_showcase
+./gl3d_showcase
+
+# Or build the pure .jds voxel world
 ./judeccaFIR build examples/judecca_craft_gpu3d.jds --with-stdlib --function main -o judecca_craft
 ./judecca_craft
 ```
+
+**fish**
+```fish
+# Build and run the v1.4.0 OpenGL 3D showcase
+./judeccaFIR build examples/gl3d_showcase.jds --with-stdlib --function main -o gl3d_showcase
+./gl3d_showcase
+
+# Or build the pure .jds voxel world
+./judeccaFIR build examples/judecca_craft_gpu3d.jds --with-stdlib --function main -o judecca_craft
+./judecca_craft
+```
+
+</details>
 
 ---
 
@@ -176,30 +206,47 @@ fn main() -> word {
 # Prints GPU info and returns e.g. 103 (Vulkan 1.3), or 0 if no Vulkan ICD is present
 ```
 
-### 4.2 Swapchain + Depth Buffer + SPIR-V 1.0 3D Renderer (`vk3d_*`)
+### 4.2 Swapchain + Depth Buffer + SPIR-V 1.0 3D Renderer (`vk3d_*` — `v1.4.0`)
 
-The `vk3d_*` runtime builds a complete Vulkan 1.x graphics pipeline on top of `dlopen("libvulkan.so.1")` — including an SDL2 Vulkan surface, `VkSwapchainKHR`, depth attachment (`VK_FORMAT_D32_SFLOAT`), embedded SPIR-V 1.0 vertex/fragment shader modules, and dynamic vertex upload — while mirroring the ergonomic `gl3d_*` call surface:
+The `vk3d_*` runtime builds a complete Vulkan 1.x graphics pipeline on top of `dlopen("libvulkan.so.1")` — including an SDL2 Vulkan surface, resizable `VkSwapchainKHR`, depth attachment (`VK_FORMAT_D32_SFLOAT`), embedded SPIR-V 1.0 vertex/fragment shader modules, dynamic vertex upload, Wavefront `.obj` meshes, PNG/JPEG (`dlopen`) + PPM/BMP/TGA textures, sky/fog/materials/lighting, and 2D HUD text & sprites — while mirroring the ergonomic `gl3d_*` call surface:
 
-| Built-in | Signature | Description |
+| Category | Built-in | Description |
 |---|---|---|
-| `vk3d_open` | `vk3d_open(width, height)` | Initializes Vulkan instance, swapchain, depth buffer, and SPIR-V 1.0 graphics pipeline |
-| `vk3d_begin` | `vk3d_begin(sky_rgb)` | Begins a Vulkan render pass cleared to 24-bit `0xRRGGBB` sky color and resets depth buffer |
-| `vk3d_camera` | `vk3d_camera(x, y, z, yaw10, pitch10)` | Updates the 3D perspective camera transform (position + `yaw10`/`pitch10`) |
-| `vk3d_cube` | `vk3d_cube(x, y, z, size, top_rgb, side_rgb, bottom_rgb)` | Appends a shaded 3D cube to the current Vulkan frame batch |
-| `vk3d_box` | `vk3d_box(x, y, z, w, h, d, top_rgb, side_rgb)` | Appends an arbitrary 3D box to the current Vulkan frame batch |
-| `vk3d_tri` | `vk3d_tri(...)` | (`v1.2.9`) Appends an arbitrary 3D triangle primitive to the current Vulkan frame batch |
-| `vk3d_light` | `vk3d_light(dx, dy, dz)` | (`v1.2.9`) Sets the directional Lambertian light vector for 3D shading |
-| `vk3d_load_spirv` | `vk3d_load_spirv(vert_spv, frag_spv) -> 0\|1` | (`v1.2.9`) Overrides the built-in shaders with custom SPIR-V binaries (validates `0x07230203` magic and 4-byte aligned size) |
-| `vk3d_hud_rect` | `vk3d_hud_rect(x, y, w, h, rgb)` | Draws a 2D HUD rectangle over the Vulkan 3D scene (`v1.2.6`) |
-| `vk3d_hud_num` | `vk3d_hud_num(x, y, value, rgb)` | Renders a crisp 2D bitmap integer on the Vulkan HUD (`v1.2.6`) |
-| `vk3d_fps` | `vk3d_fps() -> fps` | Returns the smoothed frames-per-second counter for the active Vulkan 3D window (`v1.2.6`) |
-| `vk3d_present` | `vk3d_present() -> quit_req` | Submits the command buffer, presents the swapchain image, and polls input (`1` on quit) |
-| `vk3d_key` | `vk3d_key(scancode) -> 0\|1` | Returns `1` if the given SDL scancode is currently pressed |
-| `vk3d_key_down` | `vk3d_key_down(ascii) -> 0\|1` | (`v1.2.9`) Returns `1` if the given ASCII key is currently held down |
-| `vk3d_mouse_x` | `vk3d_mouse_x() -> x` | (`v1.2.9`) Returns the current mouse cursor X coordinate in the Vulkan window |
-| `vk3d_mouse_y` | `vk3d_mouse_y() -> y` | (`v1.2.9`) Returns the current mouse cursor Y coordinate in the Vulkan window |
-| `vk3d_mouse_btn` | `vk3d_mouse_btn() -> mask` | (`v1.2.9`) Returns the active mouse button bitmask |
-| `vk3d_close` | `vk3d_close()` | Waits for device idle, destroys swapchain/pipeline/depth resources, and closes the window |
+| **Window & Swapchain Resize** | `vk3d_open(w, h)` · `vk3d_begin(sky_rgb)` · `vk3d_present() -> quit` · `vk3d_close()` · `vk3d_width()` · `vk3d_height()` · `vk3d_fps()` | Initializes Vulkan instance, resizable swapchain, depth buffer, and SPIR-V 1.0 pipeline; manages frame submission, live viewport dimensions, FPS counter, and cleanup |
+| **Camera & World** | `vk3d_camera(x, y, z, yaw10, pitch10)` · `vk3d_look_at(...)` · `vk3d_fov(deg)` · `vk3d_sky(...)` · `vk3d_fog(...)` | Configures Euler or look-at perspective cameras, vertical FOV, sky gradient/backdrop, and distance fog |
+| **Materials, Lighting & State** | `vk3d_material(...)` · `vk3d_light(dx, dy, dz)` · `vk3d_light_set(...)` · `vk3d_blend(mode)` · `vk3d_wireframe(on)` · `vk3d_cull(mode)` | Controls surface material properties, directional/multi-light parameters, alpha blending, wireframe rendering, and face culling |
+| **Primitives** | `vk3d_cube` · `vk3d_box` · `vk3d_tri` · `vk3d_sphere` · `vk3d_plane` · `vk3d_cylinder` · `vk3d_line` · `vk3d_grid` | Appends shaded cubes, boxes, arbitrary triangles, spheres, planes, cylinders, 3D lines, and reference grids to the current Vulkan frame batch |
+| **Wavefront `.obj` Meshes** | `vk3d_mesh_load(path) -> id` · `vk3d_mesh_draw(id, ...)` · `vk3d_mesh_free(id)` | (`v1.4.0`) Loads, renders, and frees Wavefront `.obj` 3D meshes |
+| **Textures** | `vk3d_tex_load(path) -> id` · `vk3d_tex_checker(...) -> id` · `vk3d_tex_bind(id)` · `vk3d_tex_free(id)` | (`v1.4.0`) Loads PNG/JPEG (via `dlopen` `libpng16`/`libjpeg`) as well as built-in PPM/BMP/TGA decoders, generates procedural checkerboards, and binds/frees GPU texture handles |
+| **HUD & Custom SPIR-V** | `vk3d_hud_rect` · `vk3d_hud_num` · `vk3d_hud_text` · `vk3d_hud_sprite` · `vk3d_load_spirv(vert_spv, frag_spv) -> 0\|1` | Renders 2D HUD rectangles, bitmap integers, text, and textured sprites; hot-swaps custom SPIR-V binaries (validating `0x07230203` magic and 4-byte alignment) |
+| **Input** | `vk3d_key(scancode)` · `vk3d_key_down(ascii)` · `vk3d_mouse_x()` · `vk3d_mouse_y()` · `vk3d_mouse_btn()` | Reads SDL scancodes, held ASCII keys, mouse cursor coordinates, and active mouse button bitmask |
+
+#### `v1.4.0` Showcase (`examples/vk3d_showcase.jds`)
+
+<details>
+<summary><strong>Build &amp; run recipes (bash &amp; fish) for <code>examples/vk3d_showcase.jds</code></strong></summary>
+
+**bash**
+```bash
+# Build and run the v1.4.0 Vulkan 3D showcase (hardware GPU or software ICD such as Lavapipe)
+./judeccaFIR build examples/vk3d_showcase.jds --with-stdlib --function main -o vk3d_showcase
+./vk3d_showcase
+
+# Headless CI frame capture
+JUDECCA_VK_DUMP_PPM=/tmp/vk3d_showcase.ppm ./vk3d_showcase
+```
+
+**fish**
+```fish
+# Build and run the v1.4.0 Vulkan 3D showcase (hardware GPU or software ICD such as Lavapipe)
+./judeccaFIR build examples/vk3d_showcase.jds --with-stdlib --function main -o vk3d_showcase
+./vk3d_showcase
+
+# Headless CI frame capture
+env JUDECCA_VK_DUMP_PPM=/tmp/vk3d_showcase.ppm ./vk3d_showcase
+```
+
+</details>
 
 #### `examples/vulkan_3d_demo.jds`
 
@@ -250,4 +297,4 @@ fn main() -> word {
 
 - [Stdlib: f64, FS, Sockets & GUI](Stdlib-f64-and-GUI) — 2D 60 FPS GUI (`gui_*`), `f64` math, filesystem, and TCP sockets
 - [Concurrency, JSON & HTTP/HTTPS (TLS)](Concurrency-JSON-and-HTTP) — Multithreading, atomics, channels, JSON, and `dlopen(libssl)` HTTPS
-- [Getting Started](Getting-Started) — Download `judeccaFIR 1.3.9` and run your first program
+- [Getting Started](Getting-Started) — Download `judeccaFIR 1.4.0` and run your first program

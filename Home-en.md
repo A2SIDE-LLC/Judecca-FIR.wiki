@@ -8,9 +8,9 @@
   </picture>
 </p>
 
-# Welcome to the Judecca FIR Wiki (`v1.3.9`)
+# Welcome to the Judecca FIR Wiki (`v1.4.0`)
 
-**Judecca FIR** is an MIT-licensed, **0%-Rust self-hosting systems programming language** (standalone binary, 20 `.jud` modules / `865` compiled functions, `B1 == B2` fixed-point verified, `libc.so.6` only, **no LLVM**).
+**Judecca FIR** is an MIT-licensed, **0%-Rust self-hosting systems programming language** (standalone binary, 20 `.jud` modules / `865` compiled functions, `B1 == B2` SHA-256 `77907b52de2a8c7714715375e6ba44f7aacd47b07958ca60bf72ee65941321a9`, `libc.so.6` only, **no LLVM**).
 
 It ships five interchangeable surface syntaxes, per-builder cryptographic personalization (**Personal Forge**), lightweight executable protection (**FIR2 Shield + `FIRL:` 2-of-2 Server Lease + Offline/Discord 2FA**), **5-target direct cross-compilation** (Linux/Windows x86-64, ARM64 Linux/macOS, WebAssembly 1.0), a built-in **Native Compiler Studio (`judeccaFIR gui`)** and **Interactive Terminal Wizard (`judeccaFIR`)**, a **Package Manager (`styx`)**, and a native stdlib (dynamic FFI, OpenGL 3D, dynamic Vulkan 1.x, multithreading, JSON, HTTPS, and 60 FPS GUI) in one standalone binary.
 
@@ -20,7 +20,7 @@ It ships five interchangeable surface syntaxes, per-builder cryptographic person
 > - **FIR**: Officially **Forge-Isolated Release**. Unofficially: **F\*ck Illegal Reversers**.
 
 > [!TIP]
-> **New in `v1.3.9`**: Launch the zero-browser **Native Compiler Studio (`judeccaFIR gui`)** or run `./judeccaFIR` in any terminal for the **Interactive Wizard** (`libc.so.6` only, zero static GUI linkage). See [Native Studio & Interactive Wizard](Native-Studio-and-Wizard).
+> **New in `v1.4.0`**: Full **Vulkan 3D (`vk3d_*`) & OpenGL 3D (`gl3d_*`) parity** (swapchain resize, Wavefront `.obj` meshes, PNG/JPEG `dlopen` textures, sky/fog/lighting/blending/wireframe/culling, HUD text & sprites), **4 new WASM Canvas 2D primitives** (`web_circle`, `web_line`, `web_tri`, `web_alpha`), and **Native Studio security hardening** (local GUI-only 2FA approvals, Host/Origin/Content-Type guards, env-only secrets). See [Dynamic FFI, OpenGL 3D & Vulkan](FFI-OpenGL-and-Vulkan) and [Native Studio & Interactive Wizard](Native-Studio-and-Wizard).
 
 ## Compilation & Protection Pipeline
 
@@ -32,7 +32,7 @@ flowchart LR
     SH --> OUT["5 Native Targets: Linux x64 · Windows .exe · ARM64 Linux · ARM64 macOS · WASM"]
 ```
 
-## `v1.3.9` Quick Overview
+## `v1.4.0` Quick Overview
 
 | Feature | Command | Highlights |
 |---|---|---|
@@ -43,7 +43,7 @@ flowchart LR
 
 ## Start Here (Beginner Path — No Rust Required)
 
-1. **[Getting Started](Getting-Started)** — Download the `v1.3.9` `judeccaFIR` binary and run your first program in 60 seconds.
+1. **[Getting Started](Getting-Started)** — Download the `v1.4.0` `judeccaFIR` binary and run your first program in 60 seconds.
 2. **[Native Studio & Interactive Wizard](Native-Studio-and-Wizard)** — Complete guide to `judeccaFIR gui` (4 tabs, shortcuts, offline QR/TOTP, tiling WMs) and the `judeccaFIR` terminal wizard.
 3. **[Tutorials: Zero to Game](Tutorials-Zero-to-Game)** — 4 copy-paste tutorials from a 5-line calculator to a 25-line moving GUI app.
 4. **[JDS Language Reference](JDS-Language-Reference)** — Complete cheat sheet for `.jds` syntax, types, loops, structs, and reserved keywords.
@@ -59,4 +59,4 @@ flowchart LR
 11. **[Dynamic FFI, OpenGL GPU 3D & Native Vulkan 1.x](FFI-OpenGL-and-Vulkan)** — Zero static linkage, Rust-style dynamic FFI (`ffi_*`), automatic C header `bindgen`, OpenGL 3D (`gl3d_*`), and dynamic Vulkan 1.x (`vk_*` & `vk3d_*`).
 12. **[WebAssembly 1.0 (`--target wasm32`) & `.jjs` Web Frontend](WebAssembly-and-JJS)** — Zero-LLVM / Zero-Emscripten `.wasm` binary emitter (~455 B–955 B), JS-friendly `.jjs` syntax, `--web-out <dir>` bundler, Personal Forge & silent domain-bound decoy gate.
 13. **[Package Manager (`styx`)](Package-Manager)** — `judeccaFIR styx` (alias `pkg`), `judecca.toml` / `judecca.lock`, local & Git dependencies, `E5001` / `E5002` security checks.
-14. **[Tools, IDE & Self-Hosting](Tools-and-IDE)** — Native Studio, Interactive Wizard, built-in LSP 3.17 server (`judeccaFIR lsp`), `bindgen`, VS Code extension, and 0%-Rust `v1.3.9` self-rebuild (`B1 == B2` fixed-point).
+14. **[Tools, IDE & Self-Hosting](Tools-and-IDE)** — Native Studio, Interactive Wizard, built-in LSP 3.17 server (`judeccaFIR lsp`), `bindgen`, VS Code extension, and 0%-Rust `v1.4.0` self-rebuild (`B1 == B2` fixed-point).

@@ -8,9 +8,9 @@
   </picture>
 </p>
 
-# Judecca FIR Wiki에 오신 것을 환영합니다 (`v1.3.9`)
+# Judecca FIR Wiki에 오신 것을 환영합니다 (`v1.4.0`)
 
-**Judecca FIR**는 MIT 라이선스로 배포되는 **Rust 0% 셀프 호스팅 시스템 프로그래밍 언어**입니다(단독 바이너리, 20개 `.jud` 모듈 / `865`개 함수, `B1 == B2` 고정점 검증 완료, `libc.so.6` 단일 의존성, **LLVM 불필요**).
+**Judecca FIR**는 MIT 라이선스로 배포되는 **Rust 0% 셀프 호스팅 시스템 프로그래밍 언어**입니다(단독 바이너리, 20개 `.jud` 모듈 / `865`개 함수, `B1 == B2` SHA-256 `77907b52de2a8c7714715375e6ba44f7aacd47b07958ca60bf72ee65941321a9`, `libc.so.6` 단일 의존성, **LLVM 불필요**).
 
 상호 변환 가능한 5가지 표층 문법, 빌더별 암호학적 개인화(**Personal Forge**), 경량 실행 파일 보호(**FIR2 Shield + `FIRL:` 2-of-2 서버 리스 + 오프라인/Discord 2FA**), **5대 타깃 직접 크로스 컴파일**(Linux/Windows x86-64 · ARM64 Linux/macOS · WebAssembly 1.0), 내장 **네이티브 컴파일러 스튜디오(`judeccaFIR gui`)** 및 **대화형 터미널 마법사(`judeccaFIR`)**, **패키지 매니저(`styx`)**, 그리고 네이티브 표준 라이브러리(동적 FFI · OpenGL 3D · 동적 Vulkan 1.x · 동시성 · JSON · HTTPS · 60 FPS GUI)를 바이너리 하나에 담았습니다.
 
@@ -20,7 +20,7 @@
 > - **FIR**: 공식 명칭은 **Forge-Isolated Release**, 비공식 명칭은 **F\*ck Illegal Reversers**입니다.
 
 > [!TIP]
-> **`v1.3.9` 주요 업데이트**: 브라우저도, GUI 정적 링크도 없는 **네이티브 컴파일러 스튜디오(`judeccaFIR gui`)**와 터미널에서 인자 없이 바로 열리는 **입문자용 대화형 마법사(`judeccaFIR`)**가 내장되었습니다. 자세한 내용은 [네이티브 스튜디오 & 대화형 마법사](Native-Studio-and-Wizard-ko)를 참고하세요.
+> **`v1.4.0` 주요 업데이트**: **Vulkan 3D(`vk3d_*`) 및 OpenGL 3D(`gl3d_*`) 완전 동등 API**(스왑체인 리사이즈, Wavefront `.obj` 메시, PNG/JPEG `dlopen` 텍스처, 하늘·안개·조명·블렌딩·와이어프레임·컬링, HUD 텍스트·스프라이트), **WASM Canvas 2D 신규 4종 호스트콜**(`web_circle`, `web_line`, `web_tri`, `web_alpha`), 그리고 **네이티브 스튜디오 보안 강화**(로컬 GUI 버튼 전용 2FA 승인, Host/Origin/Content-Type 검증, 환경 변수 전용 비밀 전달)가 적용되었습니다. 자세한 내용은 [동적 FFI, OpenGL 3D 및 Vulkan](FFI-OpenGL-and-Vulkan-ko)과 [네이티브 스튜디오 & 대화형 마법사](Native-Studio-and-Wizard-ko)를 참고하세요.
 
 ## 컴파일 및 보호 파이프라인
 
@@ -32,7 +32,7 @@ flowchart LR
     SH --> OUT["5대 타깃 출력: Linux x64 · Windows .exe · ARM64 Linux · ARM64 macOS · WASM"]
 ```
 
-## `v1.3.9` 한눈에 보기
+## `v1.4.0` 한눈에 보기
 
 | 기능 | 실행 명령 | 특징 |
 |---|---|---|
@@ -43,7 +43,7 @@ flowchart LR
 
 ## 시작하기 (입문 경로 — Rust 불필요)
 
-1. **[시작하기 (Getting Started)](Getting-Started-ko)** — `v1.3.9` `judeccaFIR` 바이너리를 내려받고 60초 만에 첫 프로그램을 실행합니다.
+1. **[시작하기 (Getting Started)](Getting-Started-ko)** — `v1.4.0` `judeccaFIR` 바이너리를 내려받고 60초 만에 첫 프로그램을 실행합니다.
 2. **[네이티브 스튜디오 & 대화형 마법사](Native-Studio-and-Wizard-ko)** — `judeccaFIR gui`(4개 탭, 단축키, 오프라인 QR/TOTP, 타일링 WM 지원)와 `judeccaFIR` 터미널 마법사 사용법.
 3. **[튜토리얼: 기초부터 게임 개발까지](Tutorials-Zero-to-Game-ko)** — 5줄짜리 계산기부터 25줄짜리 움직이는 GUI 앱까지 복사·붙여넣기로 따라 하는 4가지 튜토리얼.
 4. **[JDS 언어 레퍼런스](JDS-Language-Reference-ko)** — `.jds` 문법, 타입, 반복문, 구조체, 예약어 핵심 치트시트.
@@ -59,4 +59,4 @@ flowchart LR
 11. **[동적 FFI, OpenGL GPU 3D 및 네이티브 Vulkan 1.x](FFI-OpenGL-and-Vulkan-ko)** — 제로 정적 링크 아키텍처, Rust 스타일 동적 FFI(`ffi_*`), C 헤더 자동 `bindgen`, OpenGL 3D(`gl3d_*`), 동적 Vulkan 1.x(`vk_*` & `vk3d_*`).
 12. **[WebAssembly 1.0 (`--target wasm32`) 및 `.jjs` 웹 프론트엔드](WebAssembly-and-JJS-ko)** — Zero-LLVM / Zero-Emscripten `.wasm` 바이너리 에미터(약 455 B~955 B), JS 친화적 `.jjs` 문법, `--web-out <dir>` 번들러, Personal Forge 및 무음 도메인 디코이 게이트.
 13. **[패키지 매니저 (`styx`)](Package-Manager-ko)** — `judeccaFIR styx`(호환 별칭 `pkg`), `judecca.toml` / `judecca.lock`, 로컬 및 Git 의존성 관리, `E5001` / `E5002` 보안 검증.
-14. **[도구, IDE 및 셀프 호스팅](Tools-and-IDE-ko)** — 네이티브 스튜디오, 대화형 마법사, 내장 LSP 3.17 서버(`judeccaFIR lsp`), `bindgen`, VS Code 확장, Rust 0% `v1.3.9` 자가 재빌드(`B1 == B2` 고정점).
+14. **[도구, IDE 및 셀프 호스팅](Tools-and-IDE-ko)** — 네이티브 스튜디오, 대화형 마법사, 내장 LSP 3.17 서버(`judeccaFIR lsp`), `bindgen`, VS Code 확장, Rust 0% `v1.4.0` 자가 재빌드(`B1 == B2` 고정점).

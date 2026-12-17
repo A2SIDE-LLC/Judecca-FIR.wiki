@@ -1,8 +1,8 @@
 **日本語** · [English](Native-Studio-and-Wizard) · [한국어](Native-Studio-and-Wizard-ko)
 
-# ネイティブ・コンパイラ Studio & 対話型ウィザード (`v1.3.9`)
+# ネイティブ・コンパイラ Studio & 対話型ウィザード (`v1.4.0`)
 
-`v1.3.3`〜`v1.3.9` では、`judeccaFIR` の単体バイナリに **ネイティブデスクトップ・コンパイラ Studio（`judeccaFIR gui`）** と **初心者向け対話型ターミナルウィザード（`judeccaFIR`）** が標準搭載されました。ブラウザは不要で、GUI ライブラリへの静的リンクもゼロです（`ldd judeccaFIR` は変わらず `libc.so.6` のみに依存します）。
+`v1.3.3`〜`v1.4.0` では、`judeccaFIR` の単体バイナリに **ネイティブデスクトップ・コンパイラ Studio（`judeccaFIR gui`）** と **初心者向け対話型ターミナルウィザード（`judeccaFIR`）** が標準搭載されました。ブラウザは不要で、GUI ライブラリへの静的リンクもゼロです（`ldd judeccaFIR` は変わらず `libc.so.6` のみに依存します）。
 
 > [!TIP]
 > 初めて Judecca FIR を使う場合は、ターミナルで引数なしに `./judeccaFIR` を実行して対話型ウィザードを開くか、`./judeccaFIR gui` でコードエディタ・5 ターゲットのクロスコンパイル・オフライン OTP/QR ツールを備えたネイティブ Studio を起動してください。
@@ -135,8 +135,22 @@ flowchart LR
 
 ---
 
+## 4. `v1.4.0` ネイティブ Studio セキュリティ強化
+
+`judeccaFIR 1.4.0` では、ネイティブ Studio（`judeccaFIR gui`）およびローカル 2FA・ビルド実行系に対し、ブラウザ CSRF、DNS リバインディング、シンボリックリンク競合、FD 漏洩、シークレット露出を防ぐ多層防御を導入しました。
+
+| 保護項目 | `v1.4.0` の挙動 |
+|---|---|
+| **ローカル GUI ボタン専用の 2FA 承認** | `03 2FA` タブでの承認はローカル GUI ボタン操作のみに限定され、HTTP `/approve` および `/deny` エンドポイントは無効化されて常に **`403 Forbidden`** を返します。 |
+| **HTTP リクエスト検証** | 厳格な `Host` 許可リスト（`127.0.0.1` / `localhost`）を強制し、クロスオリジンの `Origin` / `Sec-Fetch-Site` リクエストを遮断（**`403`**）、`Content-Type: application/json` 以外は **`415`** で拒否します。 |
+| **PIN マスキング & 環境変数専用シークレット** | UI 上で PIN 入力をマスク表示し、秘密情報は子プロセスの `argv` に一切渡さず、`JUDECCA_2FA_PIN` / `JUDECCA_FORGE_SEED` 環境変数のみで受け渡します。 |
+| **安全な一時ディレクトリ & シンボリックリンク対策** | プライベートな **`0700`** `mkdtemp` ディレクトリ内で **`O_NOFOLLOW`** を指定してファイルを開き、シンボリックリンク攻撃を防ぎます。 |
+| **FD 隔離 & プロセスグループタイムアウト** | ソケット・FD に **`SOCK_CLOEXEC` / `FD_CLOEXEC`** を設定して子ビルドへの継承を防ぎ、**プロセスグループ単位のタイムアウト**で暴走した子タスクを確実に停止します。 |
+
+---
+
 ## 関連ガイド
 
-- [はじめに (Getting Started)](Getting-Started-ja) — `v1.3.9` のダウンロードと 60 秒クイックスタート
+- [はじめに (Getting Started)](Getting-Started-ja) — `v1.4.0` のダウンロードと 60 秒クイックスタート
 - [FIR2 Shield & サーバーリース](FIR2-Shield-and-Server-Lease-ja) — `--fir`、`--shield=max|stealth`、オフライン 2FA、`firl-serve` の詳細
 - [ツール・IDE・セルフホスティング](Tools-and-IDE-ja) — 内蔵 LSP 3.17 サーバー、`bindgen`、VS Code 拡張、Rust 0% 自己再ビルド

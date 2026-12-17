@@ -1,6 +1,6 @@
 **日本語** · [English](Getting-Started) · [한국어](Getting-Started-ko)
 
-# はじめに（`v1.3.9` — Rust 不要）
+# はじめに（`v1.4.0` — Rust 不要）
 
 ## 前提条件
 
@@ -10,21 +10,21 @@
 - **任意**:
   - `libSDL2-2.0.so.0`（Linux）：60 FPS のリアルタイム GUI ウィンドウ表示用（`examples/galaga.jds`。未インストール時はヘッドレス PPM モードへ自動フォールバックします）。
 
-## 1. `v1.3.9` スタンドアロンコンパイラをダウンロード
+## 1. `v1.4.0` スタンドアロンコンパイラをダウンロード
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judeccaFIR --version
-# -> judeccaFIR 1.3.9
+# -> judeccaFIR 1.4.0
 ```
 
-または Linux x86-64 向けリリースアーカイブを直接ダウンロードすることもできます（`libc.so.6` のみ依存、Rust 文字列 `0`、`B1 == B2` 不動点検証済み）：
+または Linux x86-64 向けリリースアーカイブを直接ダウンロードすることもできます（`libc.so.6` のみ依存、Rust 文字列 `0`、`B1 == B2` SHA-256 `77907b52de2a8c7714715375e6ba44f7aacd47b07958ca60bf72ee65941321a9`）：
 
 ```bash
-curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.3.9/judeccaFIR-v1.3.9-linux-x86_64.tar.gz
-tar -xzf judeccaFIR-v1.3.9-linux-x86_64.tar.gz
+curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.4.0/judeccaFIR-v1.4.0-linux-x86_64.tar.gz
+tar -xzf judeccaFIR-v1.4.0-linux-x86_64.tar.gz
 ```
 
 > [!NOTE]
@@ -32,7 +32,7 @@ tar -xzf judeccaFIR-v1.3.9-linux-x86_64.tar.gz
 
 ## 2. 60 秒クイックスタート
 
-### CLI なしで始める：ネイティブ Studio & 対話型ウィザード（`v1.3.9`）
+### CLI なしで始める：ネイティブ Studio & 対話型ウィザード（`v1.4.0`）
 ```bash
 # 内蔵ネイティブデスクトップ・コンパイラ Studio を起動（ブラウザ不要、libc.so.6 のみ）
 ./judeccaFIR gui
@@ -122,7 +122,7 @@ make selfhost
 make test
 ```
 
-## 3. 実践エンドツーエンドレシピ（`v1.3.9`）
+## 3. 実践エンドツーエンドレシピ（`v1.4.0`）
 
 ### レシピ 1：ゼロ静的リンク Vulkan 3D アプリ（`vk3d_light` + `vk3d_open` + `vk3d_key_down`）
 
@@ -212,7 +212,7 @@ KEY="$(openssl rand -hex 32)"
 
 # 3) シンボル辞書とライセンス注記を用意
 printf 'alpha\nbravo\ncharlie\ndelta\n' > words.txt
-printf 'License: Commercial; Build: v1.3.9\n' > NOTICE.txt
+printf 'License: Commercial; Build: v1.4.0\n' > NOTICE.txt
 
 # 4) 保護済みネイティブバイナリをビルド（Windows PE32+ .exe 向けには --target windows-x86_64 を追加）
 ./judeccaFIR build hello.jds --fir \
@@ -251,14 +251,14 @@ KEY="$(openssl rand -hex 32)"
 Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://app.example.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'
 ```
 
-## CLI コマンドリファレンス（`judeccaFIR 1.3.9`）
+## CLI コマンドリファレンス（`judeccaFIR 1.4.0`）
 
 | コマンド | 説明 |
 |---|---|
 | `judeccaFIR` / `judeccaFIR wizard` | TTY 上で引数なし実行すると対話型ターミナルウィザードを起動（KO/EN/JA、`L` で切替、非 TTY スクリプトでは `Usage:` のみ出力） |
 | `judeccaFIR gui [--size WxH] [--web [--port N]]` | 内蔵ネイティブ・コンパイラ Studio を起動（4 タブ・コードエディタ・5 ターゲットビルド・ライブ 2FA・オフライン QR/TOTP、ヘッドレスサーバー向け `--web`、詳細：[ネイティブ Studio & 対話型ウィザード](Native-Studio-and-Wizard-ja)） |
 | `judeccaFIR --help` / `-h` / `help` | CLI ヘルプ全体を表示して終了コード `0` で終了 |
-| `judeccaFIR --version` | スタンドアロンコンパイラのバージョンを表示（`judeccaFIR 1.3.9`） |
+| `judeccaFIR --version` | スタンドアロンコンパイラのバージョンを表示（`judeccaFIR 1.4.0`） |
 | `judeccaFIR init <dir>` | 新しい `.jds` スタータープロジェクトの雛形を生成 |
 | `judeccaFIR styx <init\|add\|remove\|install\|list\|build\|run\|publish\|search>` | `judecca.toml` / `judecca.lock`・公式レジストリ `https://jud.a2side.com` 対応のゼロ依存パッケージマネージャ（互換エイリアス `pkg`、詳細：[パッケージマネージャ](Package-Manager-ja)） |
 | `judeccaFIR lsp` | JSON-RPC 2.0 stdio 上で動作する Rust 0% 組み込み LSP 3.17 サーバー（診断 `E1001`–`E1005`・ホバー・定義ジャンプ・補完・`documentSymbol`、詳細：[ツール・IDE](Tools-and-IDE-ja)） |

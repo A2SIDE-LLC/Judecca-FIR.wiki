@@ -1,10 +1,10 @@
 [日本語](Tools-and-IDE-ja) · [English](Tools-and-IDE) · **한국어**
 
-# 도구, IDE 및 셀프 호스팅 (`v1.3.9`)
+# 도구, IDE 및 셀프 호스팅 (`v1.4.0`)
 
 ## 내장 네이티브 컴파일러 스튜디오 (`judeccaFIR gui`) & 대화형 마법사 (`judeccaFIR`)
 
-`v1.3.3`~`v1.3.9`부터 단독 바이너리 안에 **네이티브 데스크톱 컴파일러 스튜디오**와 **입문자용 대화형 터미널 마법사**가 기본 내장됩니다. 브라우저도, GUI 라이브러리 정적 링크도 필요 없습니다(`ldd`는 여전히 `libc.so.6`만 표시하며, X11과 Cairo/PangoCairo는 실행 시 `dlopen`으로 로드하고 미설치 시 비트맵으로 폴백합니다).
+`v1.3.3`~`v1.4.0`부터 단독 바이너리 안에 **네이티브 데스크톱 컴파일러 스튜디오**와 **입문자용 대화형 터미널 마법사**가 기본 내장됩니다. 브라우저도, GUI 라이브러리 정적 링크도 필요 없습니다(`ldd`는 여전히 `libc.so.6`만 표시하며, X11과 Cairo/PangoCairo는 실행 시 `dlopen`으로 로드하고 미설치 시 비트맵으로 폴백합니다).
 
 ```bash
 ./judeccaFIR gui                # 네이티브 OS 창 (4개 탭: Workspace, Templates, 2FA, OTP & QR)
@@ -78,20 +78,20 @@ python3 tools/fir-studio/studio.py
 
 ## 100% Rust-Free 셀프 호스팅 (`compiler-self/`)
 
-`v1.3.9` 기준으로 `main` 브랜치에는 **Rust 파일이 0개**입니다. 전체 컴파일러가 **20개의 순수 `.jud` 모듈(865개 컴파일 함수, 5대 타깃: Linux x86_64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, Apple Silicon ARM64 Mach-O, WebAssembly 1.0 `.wasm`)**로 작성되어, 바이트 단위로 동일한 단독 바이너리(`libc.so.6` 단일 의존성)로 스스로 재빌드할 수 있습니다.
+`v1.4.0` 기준으로 `main` 브랜치에는 **Rust 파일이 0개**입니다. 전체 컴파일러가 **20개의 순수 `.jud` 모듈(865개 컴파일 함수, 5대 타깃: Linux x86_64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, Apple Silicon ARM64 Mach-O, WebAssembly 1.0 `.wasm`)**로 작성되어, 바이트 단위로 동일한 단독 바이너리(`libc.so.6` 단일 의존성)로 스스로 재빌드할 수 있습니다.
 
-| 포렌식 검증 항목 | 검증 결과 (`v1.3.9`) |
+| 포렌식 검증 항목 | 검증 결과 (`v1.4.0`) |
 |---|---|
 | `ldd judeccaFIR` | `libc.so.6` 단일 의존성 (GUI·암호·LLVM 정적 링크 0) |
 | `nm -C` Rust 심볼 | **0** (순수 `judecca_fn_*` 함수 `865`개) |
 | `strings` Rust 흔적 | **0** |
-| 자가 재빌드 고정점 (`B1 == B2`) | `sha256(B1) == sha256(B2)` (비트 단위 완전 일치 재현 빌드) |
+| 자가 재빌드 고정점 (`B1 == B2`) | `sha256(B1) == sha256(B2)` = `77907b52de2a8c7714715375e6ba44f7aacd47b07958ca60bf72ee65941321a9` (비트 단위 완전 일치 재현 빌드) |
 | `rustc`/`cargo` 트랩 테스트 (`exit 99`) | **호출 0회** |
 
 ### 컴파일러 재빌드 및 전체 8개 테스트 스위트 실행 (Rust 0%)
 
 ```bash
-make download-seed   # v1.3.9 judeccaFIR 단독 바이너리 다운로드
+make download-seed   # v1.4.0 judeccaFIR 단독 바이너리 다운로드
 make selfhost        # compiler-self/*.jud에서 ./judeccaFIR 자가 재빌드
 make test            # tests/run_tests.sh 전체 8개 E2E 테스트 실행 (~12초)
 ```

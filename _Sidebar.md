@@ -1,4 +1,4 @@
-### Judecca FIR Wiki (`v1.3.9`)
+### Judecca FIR Wiki (`v1.4.0`)
 
 [EN](Home-en) · [한국어](Home-ko) · [日本語](Home)
 

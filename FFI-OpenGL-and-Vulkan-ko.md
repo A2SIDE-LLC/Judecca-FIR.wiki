@@ -1,8 +1,8 @@
 [日本語](FFI-OpenGL-and-Vulkan-ja) · [English](FFI-OpenGL-and-Vulkan) · **한국어**
 
-# 동적 FFI, OpenGL GPU 3D 및 네이티브 Vulkan 1.x (`v1.3.9`)
+# 동적 FFI, OpenGL GPU 3D 및 네이티브 Vulkan 1.x (`v1.4.0`)
 
-`judeccaFIR 1.3.9`는 순수 `.jds` 프로그램에서 **Rust 스타일 동적 FFI(`ffi_*`)**, **C 헤더 자동 바인딩 생성기(`bindgen`)**, **하드웨어 가속 OpenGL 3D(`gl3d_*`)**, 그리고 **네이티브 동적 Vulkan 1.x(`vk_*` & `vk3d_*`)**를 지원합니다. **Rust 0%**, **사용자 C 코드 0줄**, 그리고 그래픽스/윈도잉 라이브러리에 대한 **정적 링크 제로**로 동작합니다.
+`judeccaFIR 1.4.0`는 순수 `.jds` 프로그램에서 **Rust 스타일 동적 FFI(`ffi_*`)**, **C 헤더 자동 바인딩 생성기(`bindgen`)**, **하드웨어 가속 OpenGL 3D(`gl3d_*`)**, 그리고 **네이티브 동적 Vulkan 1.x(`vk_*` & `vk3d_*`)**를 지원합니다. **Rust 0%**, **사용자 C 코드 0줄**, 그리고 그래픽스/윈도잉 라이브러리에 대한 **정적 링크 제로**로 동작합니다.
 
 ---
 
@@ -14,10 +14,21 @@ Judecca FIR는 Rust의 **`libloading`** 및 **`ash`** 크레이트와 동일한 
 - 시스템 공유 라이브러리(`libGL.so.1`, `libSDL2-2.0.so.0`, `libvulkan.so.1` 또는 사용자가 지정한 `.so`)는 실행 시점에 `dlopen` / `dlsym`으로 동적 해석됩니다.
 - GPU 드라이버가 다른 머신이나 헤드리스 서버에서도 동적 링커 시작 오류 없이 안전하게 실행됩니다. Vulkan ICD나 디스플레이 서버가 없을 경우 크래시하지 않고 초기화 함수가 `0`을 반환하거나 헤드리스 PPM 캡처 모드로 우아하게 폴백합니다.
 
+```mermaid
+flowchart LR
+    SRC[".jds 소스"] --> COMP["judeccaFIR --with-stdlib"]
+    COMP --> BIN["제로 정적 링크 바이너리 (libc.so.6 + libm.so.6)"]
+    BIN --> DL["런타임 dlopen / dlsym"]
+    DL --> VK["libvulkan.so.1"]
+    DL --> GL["libGL.so.1"]
+    DL --> SDL["libSDL2-2.0.so.0"]
+    DL --> IMG["libpng16.so / libjpeg.so"]
+```
+
 ```bash
 ./judeccaFIR build examples/vulkan_info.jds --with-stdlib --function main -o vulkan_info
 ldd ./vulkan_info
-# -> libc.so.6, libm.so.6만 표시 (libvulkan.so.1, libGL.so.1, libSDL2 정적 의존성 없음)
+# -> libc.so.6, libm.so.6만 표시 (libvulkan.so.1, libGL.so.1, libSDL2, libpng16, libjpeg 정적 의존성 없음)
 ```
 
 ---
@@ -99,32 +110,51 @@ fn main() -> word {
 
 ---
 
-## 3. 하드웨어 가속 OpenGL 3D (`gl3d_*`)
+## 3. 하드웨어 가속 OpenGL 3D (`gl3d_*` — `v1.4.0` 완전 동등 API)
 
-`gl3d_*` 표준 라이브러리는 `libSDL2-2.0.so.0`와 `libGL.so.1`을 `dlopen`으로 동적 로드해, 순수 `.jds` 코드만으로 깊이 버퍼(Z-buffer), 원근 카메라, 음영이 들어간 복셀/박스 지오메트리, 2D HUD 오버레이까지 하드웨어 가속으로 렌더링합니다.
+`gl3d_*` 표준 라이브러리는 `libSDL2-2.0.so.0`, `libGL.so.1`, 그리고 선택적 이미지 코덱(`libpng16` / `libjpeg`)을 `dlopen`으로 동적 로드해, 순수 `.jds` 코드만으로 `vk3d_*`와 완전히 동등한 `v1.4.0` 3D 렌더링 기능(깊이 버퍼, 원근·Look-At 카메라, 안개, 조명, 알파 블렌딩, 와이어프레임, 기본 3D 도형, Wavefront `.obj` 메시, 텍스처, 2D HUD 오버레이)을 하드웨어 가속으로 실행합니다.
 
-| 내장 함수 | 시그니처 | 설명 |
+| 분류 | 내장 함수 | 설명 |
 |---|---|---|
-| `gl3d_open` | `gl3d_open(width, height)` | SDL2 + OpenGL 3D 창과 Z-buffer 컨텍스트를 생성합니다 |
-| `gl3d_begin` | `gl3d_begin(sky_rgb)` | 24비트 `0xRRGGBB` 하늘색으로 컬러 및 깊이 버퍼를 초기화합니다 |
-| `gl3d_camera` | `gl3d_camera(x, y, z, yaw10, pitch10)` | 카메라 위치(고정소수점 단위)와 시선 각도(`yaw10`/`pitch10`, 0.1도 단위)를 설정합니다 |
-| `gl3d_cube` | `gl3d_cube(x, y, z, size, top_rgb, side_rgb, bottom_rgb)` | 윗면/옆면/아랫면 색상이 구분된 음영 3D 큐브를 그립니다 |
-| `gl3d_box` | `gl3d_box(x, y, z, w, h, d, top_rgb, side_rgb)` | 임의 크기의 3D 박스를 그립니다 (캐릭터 팔다리, 몹, 나무, 소품 등에 적합) |
-| `gl3d_hud_rect` | `gl3d_hud_rect(x, y, w, h, rgb)` | 3D 장면 위에 2D HUD 사각형을 그립니다 (조준선, 체력, 핫바 등) |
-| `gl3d_hud_num` | `gl3d_hud_num(x, y, value, rgb)` | HUD 위에 선명한 2D 비트맵 정수를 렌더링합니다 (FPS, 카운터, 점수 등) |
-| `gl3d_fps` | `gl3d_fps() -> fps` | 활성 OpenGL 3D 창의 평활화된 초당 프레임 수(FPS)를 반환합니다 (`v1.2.6`) |
-| `gl3d_present` | `gl3d_present() -> quit_req` | 버퍼를 스왑하고 입력 이벤트를 폴링합니다 (종료 요청 시 `1` 반환) |
-| `gl3d_key` | `gl3d_key(scancode) -> 0\|1` | 해당 SDL 스캔코드가 눌려 있으면 `1` 반환 (`26`=W, `4`=A, `22`=S, `7`=D, `44`=Space, `41`=ESC, `255`=창 닫기, `254`=헤드리스) |
-| `gl3d_close` | `gl3d_close()` | OpenGL 컨텍스트를 해제하고 창을 닫습니다 |
+| **창 & 프레임** | `gl3d_open(w, h)` · `gl3d_begin(sky_rgb)` · `gl3d_present() -> quit` · `gl3d_close()` | SDL2 + OpenGL 3D 창/Z-buffer 컨텍스트 생성, 프레임버퍼 초기화, 스왑 및 입력 폴링, 리소스 정리 |
+| **창 크기 & FPS** | `gl3d_width() -> w` · `gl3d_height() -> h` · `gl3d_fps() -> fps` | (`v1.4.0`) 실시간 창 크기(가로/세로)와 평활화된 FPS 카운터 조회 |
+| **카메라 & 월드** | `gl3d_camera(x, y, z, yaw10, pitch10)` · `gl3d_look_at(...)` · `gl3d_fov(deg)` · `gl3d_fog(...)` | 오일러 또는 Look-At 카메라 변환, 수직 시야각(FOV), 거리 기반 안개(Fog) 설정 |
+| **조명 & 렌더 상태** | `gl3d_light(dx, dy, dz)` · `gl3d_blend(mode)` · `gl3d_wireframe(on)` | 방향성 광원, 알파 블렌딩, 와이어프레임 폴리곤 모드 제어 |
+| **3D 프리미티브** | `gl3d_cube` · `gl3d_box` · `gl3d_tri` · `gl3d_sphere` · `gl3d_plane` · `gl3d_cylinder` · `gl3d_line` · `gl3d_grid` | 음영 큐브, 박스, 삼각형, 구, 평면, 원기둥, 3D 선분, 기준 그리드 렌더링 |
+| **Wavefront `.obj` 메시** | `gl3d_mesh_load(path) -> id` · `gl3d_mesh_draw(id, ...)` · `gl3d_mesh_free(id)` | (`v1.4.0`) Wavefront `.obj` 3D 메시 로드, 그리기, 해제 |
+| **텍스처** | `gl3d_tex_load(path) -> id` · `gl3d_tex_checker(...) -> id` · `gl3d_tex_bind(id)` · `gl3d_tex_free(id)` | (`v1.4.0`) PNG/JPEG(`dlopen`) 및 PPM/BMP/TGA 텍스처 로드, 절차적 체커보드 생성, 바인딩 및 해제 |
+| **2D HUD & 입력** | `gl3d_hud_rect` · `gl3d_hud_num` · `gl3d_hud_text` · `gl3d_key` · `gl3d_key_down` · `gl3d_mouse_x/y/btn` | 2D HUD 사각형, 비트맵 정수, 텍스트 렌더링; SDL 스캔코드, ASCII 키, 마우스 좌표 및 버튼 조회 |
 
-### 순수 `.jds` 3D 복셀 월드 (`examples/judecca_craft_gpu3d.jds`)
+### 순수 `.jds` 3D 복셀 월드 (`examples/judecca_craft_gpu3d.jds`) 및 `gl3d_showcase.jds`
 
-`examples/judecca_craft_gpu3d.jds`는 **100% `.jds`만으로** 작성된(C 코드 0줄, Rust 0%) 1인칭 3D 복셀 월드로, 절차적 지형, 나무, 동적 하늘/HUD, 블록 선택, 그리고 AI로 움직이는 몹들을 포함합니다.
+`examples/judecca_craft_gpu3d.jds`는 **100% `.jds`만으로** 작성된(C 코드 0줄, Rust 0%) 1인칭 3D 복셀 월드이며, `examples/gl3d_showcase.jds`는 `v1.4.0` OpenGL 3D 동등 API 전체 기능을 한 번에 보여줍니다.
 
+<details>
+<summary><strong><code>examples/gl3d_showcase.jds</code> 빌드 및 실행 레시피 (bash &amp; fish)</strong></summary>
+
+**bash**
 ```bash
+# v1.4.0 OpenGL 3D 쇼케이스 빌드 및 실행
+./judeccaFIR build examples/gl3d_showcase.jds --with-stdlib --function main -o gl3d_showcase
+./gl3d_showcase
+
+# 순수 .jds 3D 복셀 월드 빌드 및 실행
 ./judeccaFIR build examples/judecca_craft_gpu3d.jds --with-stdlib --function main -o judecca_craft
 ./judecca_craft
 ```
+
+**fish**
+```fish
+# v1.4.0 OpenGL 3D 쇼케이스 빌드 및 실행
+./judeccaFIR build examples/gl3d_showcase.jds --with-stdlib --function main -o gl3d_showcase
+./gl3d_showcase
+
+# 순수 .jds 3D 복셀 월드 빌드 및 실행
+./judeccaFIR build examples/judecca_craft_gpu3d.jds --with-stdlib --function main -o judecca_craft
+./judecca_craft
+```
+
+</details>
 
 ---
 
@@ -176,30 +206,47 @@ fn main() -> word {
 # GPU 정보를 출력하고 Vulkan 1.3 환경에서는 103(Vulkan ICD 미설치 시 0)을 반환합니다
 ```
 
-### 4.2 스왑체인 + 깊이 버퍼 + SPIR-V 1.0 3D 렌더러 (`vk3d_*`)
+### 4.2 스왑체인 + 깊이 버퍼 + SPIR-V 1.0 3D 렌더러 (`vk3d_*` — `v1.4.0`)
 
-`vk3d_*` 런타임은 `dlopen("libvulkan.so.1")` 위에 완전한 Vulkan 1.x 그래픽스 파이프라인(SDL2 Vulkan 서피스, `VkSwapchainKHR`, 깊이 어태치먼트 `VK_FORMAT_D32_SFLOAT`, 내장 SPIR-V 1.0 버텍스/프래그먼트 셰이더 모듈, 동적 버텍스 업로드)을 구성하면서도 `gl3d_*`와 동일한 직관적 API를 제공합니다.
+`vk3d_*` 런타임은 `dlopen("libvulkan.so.1")` 위에 완전한 Vulkan 1.x 그래픽스 파이프라인(SDL2 Vulkan 서피스, 자동 리사이즈 `VkSwapchainKHR`, 깊이 어태치먼트 `VK_FORMAT_D32_SFLOAT`, 내장 SPIR-V 1.0 버텍스/프래그먼트 셰이더, 동적 버텍스 업로드, Wavefront `.obj` 메시, PNG/JPEG `dlopen` + PPM/BMP/TGA 텍스처, 하늘·안개·재질·조명, 2D HUD 텍스트 및 스프라이트)을 구성하면서도 `gl3d_*`와 동일한 직관적 API를 제공합니다.
 
-| 내장 함수 | 시그니처 | 설명 |
+| 분류 | 내장 함수 | 설명 |
 |---|---|---|
-| `vk3d_open` | `vk3d_open(width, height)` | Vulkan 인스턴스, 스왑체인, 깊이 버퍼, SPIR-V 1.0 그래픽스 파이프라인을 초기화합니다 |
-| `vk3d_begin` | `vk3d_begin(sky_rgb)` | 24비트 `0xRRGGBB` 배경색으로 클리어하며 Vulkan 렌더 패스를 시작합니다 |
-| `vk3d_camera` | `vk3d_camera(x, y, z, yaw10, pitch10)` | 3D 원근 카메라 위치와 시선 각도(`yaw10`/`pitch10`)를 갱신합니다 |
-| `vk3d_cube` | `vk3d_cube(x, y, z, size, top_rgb, side_rgb, bottom_rgb)` | 현재 Vulkan 프레임 배치에 음영 3D 큐브를 추가합니다 |
-| `vk3d_box` | `vk3d_box(x, y, z, w, h, d, top_rgb, side_rgb)` | 현재 Vulkan 프레임 배치에 임의 크기의 3D 박스를 추가합니다 |
-| `vk3d_tri` | `vk3d_tri(...)` | (`v1.2.9`) 현재 Vulkan 프레임 배치에 임의의 3D 삼각형 프리미티브를 추가합니다 |
-| `vk3d_light` | `vk3d_light(dx, dy, dz)` | (`v1.2.9`) 3D 셰이딩용 방향성 람베르트(Lambertian) 광원 벡터를 설정합니다 |
-| `vk3d_load_spirv` | `vk3d_load_spirv(vert_spv, frag_spv) -> 0\|1` | (`v1.2.9`) 내장 셰이더를 커스텀 SPIR-V 바이너리로 교체합니다 (`0x07230203` 매직 및 4바이트 정렬 크기 검증) |
-| `vk3d_hud_rect` | `vk3d_hud_rect(x, y, w, h, rgb)` | Vulkan 3D 장면 위에 2D HUD 사각형을 그립니다 (`v1.2.6`) |
-| `vk3d_hud_num` | `vk3d_hud_num(x, y, value, rgb)` | Vulkan HUD 위에 선명한 2D 비트맵 정수를 렌더링합니다 (`v1.2.6`) |
-| `vk3d_fps` | `vk3d_fps() -> fps` | 활성 Vulkan 3D 창의 평활화된 초당 프레임 수(FPS)를 반환합니다 (`v1.2.6`) |
-| `vk3d_present` | `vk3d_present() -> quit_req` | 커맨드 버퍼를 제출하고 스왑체인 이미지를 표시하며 입력을 폴링합니다 (종료 시 `1`) |
-| `vk3d_key` | `vk3d_key(scancode) -> 0\|1` | 지정한 SDL 스캔코드가 눌려 있으면 `1`을 반환합니다 |
-| `vk3d_key_down` | `vk3d_key_down(ascii) -> 0\|1` | (`v1.2.9`) 지정한 ASCII 키가 현재 눌려 있으면 `1`을 반환합니다 |
-| `vk3d_mouse_x` | `vk3d_mouse_x() -> x` | (`v1.2.9`) Vulkan 창 내부의 현재 마우스 커서 X 좌표를 반환합니다 |
-| `vk3d_mouse_y` | `vk3d_mouse_y() -> y` | (`v1.2.9`) Vulkan 창 내부의 현재 마우스 커서 Y 좌표를 반환합니다 |
-| `vk3d_mouse_btn` | `vk3d_mouse_btn() -> mask` | (`v1.2.9`) 현재 눌린 마우스 버튼 비트마스크를 반환합니다 |
-| `vk3d_close` | `vk3d_close()` | 디바이스 유휴 대기 후 스왑체인/파이프라인/깊이 리소스를 해제하고 창을 닫습니다 |
+| **창 & 스왑체인 리사이즈** | `vk3d_open(w, h)` · `vk3d_begin(sky_rgb)` · `vk3d_present() -> quit` · `vk3d_close()` · `vk3d_width()` · `vk3d_height()` · `vk3d_fps()` | Vulkan 인스턴스, 리사이즈 지원 스왑체인, 깊이 버퍼, SPIR-V 1.0 파이프라인을 초기화하고 프레임 제출·실시간 창 크기·FPS 조회·정리를 처리 |
+| **카메라 & 월드** | `vk3d_camera(x, y, z, yaw10, pitch10)` · `vk3d_look_at(...)` · `vk3d_fov(deg)` · `vk3d_sky(...)` · `vk3d_fog(...)` | 오일러 및 Look-At 원근 카메라, 수직 시야각(FOV), 하늘 배경, 거리 기반 안개(Fog) 설정 |
+| **재질·조명 & 상태** | `vk3d_material(...)` · `vk3d_light(dx, dy, dz)` · `vk3d_light_set(...)` · `vk3d_blend(mode)` · `vk3d_wireframe(on)` · `vk3d_cull(mode)` | 표면 재질, 방향성/다중 광원 설정, 알파 블렌딩, 와이어프레임, 페이스 컬링(Culling) 제어 |
+| **3D 프리미티브** | `vk3d_cube` · `vk3d_box` · `vk3d_tri` · `vk3d_sphere` · `vk3d_plane` · `vk3d_cylinder` · `vk3d_line` · `vk3d_grid` | 음영 큐브, 박스, 임의 삼각형, 구, 평면, 원기둥, 3D 선분, 기준 그리드를 현재 프레임 배치에 추가 |
+| **Wavefront `.obj` 메시** | `vk3d_mesh_load(path) -> id` · `vk3d_mesh_draw(id, ...)` · `vk3d_mesh_free(id)` | (`v1.4.0`) Wavefront `.obj` 3D 메시 로드, 렌더링, 해제 |
+| **텍스처** | `vk3d_tex_load(path) -> id` · `vk3d_tex_checker(...) -> id` · `vk3d_tex_bind(id)` · `vk3d_tex_free(id)` | (`v1.4.0`) `dlopen`(`libpng16`/`libjpeg`) 기반 PNG/JPEG 및 내장 PPM/BMP/TGA 디코더로 텍스처 로드, 체커보드 생성, 바인딩 및 해제 |
+| **HUD & 커스텀 SPIR-V** | `vk3d_hud_rect` · `vk3d_hud_num` · `vk3d_hud_text` · `vk3d_hud_sprite` · `vk3d_load_spirv(vert_spv, frag_spv) -> 0\|1` | 2D HUD 사각형, 비트맵 정수, 텍스트, 스프라이트 렌더링; 커스텀 SPIR-V 바이너리 교체(`0x07230203` 매직 및 4바이트 정렬 검증) |
+| **입력** | `vk3d_key(scancode)` · `vk3d_key_down(ascii)` · `vk3d_mouse_x()` · `vk3d_mouse_y()` · `vk3d_mouse_btn()` | SDL 스캔코드, ASCII 키 눌림 상태, 마우스 커서 좌표 및 버튼 비트마스크 조회 |
+
+#### `v1.4.0` 쇼케이스 (`examples/vk3d_showcase.jds`)
+
+<details>
+<summary><strong><code>examples/vk3d_showcase.jds</code> 빌드 및 실행 레시피 (bash &amp; fish)</strong></summary>
+
+**bash**
+```bash
+# v1.4.0 Vulkan 3D 쇼케이스 빌드 및 실행 (하드웨어 GPU 또는 Lavapipe 소프트웨어 ICD)
+./judeccaFIR build examples/vk3d_showcase.jds --with-stdlib --function main -o vk3d_showcase
+./vk3d_showcase
+
+# 헤드리스 CI 프레임 캡처
+JUDECCA_VK_DUMP_PPM=/tmp/vk3d_showcase.ppm ./vk3d_showcase
+```
+
+**fish**
+```fish
+# v1.4.0 Vulkan 3D 쇼케이스 빌드 및 실행 (하드웨어 GPU 또는 Lavapipe 소프트웨어 ICD)
+./judeccaFIR build examples/vk3d_showcase.jds --with-stdlib --function main -o vk3d_showcase
+./vk3d_showcase
+
+# 헤드리스 CI 프레임 캡처
+env JUDECCA_VK_DUMP_PPM=/tmp/vk3d_showcase.ppm ./vk3d_showcase
+```
+
+</details>
 
 #### `examples/vulkan_3d_demo.jds`
 
@@ -250,4 +297,4 @@ fn main() -> word {
 
 - [표준 라이브러리: f64, FS, 소켓, GUI](Stdlib-f64-and-GUI-ko) — 2D 60 FPS GUI(`gui_*`), `f64` 수학 연산, 파일시스템, TCP 소켓
 - [동시성, JSON 및 HTTP/HTTPS (TLS)](Concurrency-JSON-and-HTTP-ko) — 멀티스레딩, 원자적 연산, 채널, JSON, `dlopen(libssl)` HTTPS
-- [시작하기 (Getting Started)](Getting-Started-ko) — `judeccaFIR 1.3.9` 다운로드 및 첫 프로그램 실행
+- [시작하기 (Getting Started)](Getting-Started-ko) — `judeccaFIR 1.4.0` 다운로드 및 첫 프로그램 실행

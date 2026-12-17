@@ -1,8 +1,8 @@
 [日本語](WebAssembly-and-JJS-ja) · [English](WebAssembly-and-JJS) · **한국어**
 
-# WebAssembly 1.0 (`--target wasm32`) 및 `.jjs` 웹 프론트엔드 (`v1.3.9`)
+# WebAssembly 1.0 (`--target wasm32`) 및 `.jjs` 웹 프론트엔드 (`v1.4.0`)
 
-`judeccaFIR 1.3.9`는 Linux x86-64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, Apple Silicon ARM64 Mach-O에 이은 **다섯 번째 네이티브 타깃**으로 **WebAssembly 1.0(`.wasm`)**을 지원하며, JavaScript 친화적인 **`.jjs`** 웹 프론트엔드, 단일 명령 브라우저 번들러 **`--web-out <dir>`**, 그리고 강화된 **`--fir-shield` + `firl-web-serve`** 보호 기능을 갖추고 있습니다.
+`judeccaFIR 1.4.0`는 Linux x86-64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, Apple Silicon ARM64 Mach-O에 이은 **다섯 번째 네이티브 타깃**으로 **WebAssembly 1.0(`.wasm`)**을 지원하며, JavaScript 친화적인 **`.jjs`** 웹 프론트엔드, 단일 명령 브라우저 번들러 **`--web-out <dir>`**, 그리고 강화된 **`--fir-shield` + `firl-web-serve`** 보호 기능을 갖추고 있습니다.
 
 ---
 
@@ -29,7 +29,7 @@ Judecca FIR는 순수 `.jud` 컴파일러 백엔드에서 표준 **WebAssembly 1
 
 ## 2. `.jjs` JS 친화적 웹 문법
 
-`.jds`와 함께 `judeccaFIR 1.3.9`는 익숙한 JavaScript 스타일 문법의 **`.jjs`** 파일을 지원하며, 이를 WebAssembly 1.0으로 직접 컴파일합니다.
+`.jds`와 함께 `judeccaFIR 1.4.0`는 익숙한 JavaScript 스타일 문법의 **`.jjs`** 파일을 지원하며, 이를 WebAssembly 1.0으로 직접 컴파일합니다.
 
 - **선언 및 함수**: `function name(a, b) { ... }`, `let x = ...;`, `const C = ...;`
 - **제어문**: `if (...) { ... } else { ... }`, `while (...) { ... }`, `for (let i = 0; i < n; i = i + 1) { ... }`
@@ -40,6 +40,10 @@ Judecca FIR는 순수 `.jud` 컴파일러 백엔드에서 표준 **WebAssembly 1
 |---|---|---|
 | `web_clear` | `web_clear(rgb)` | 24비트 RGB 16진수 색상(예: `0x0b1020`)으로 `<canvas>` 전체를 지움 |
 | `web_rect` | `web_rect(x, y, w, h, rgb)` | `(x, y)` 위치에 크기 `(w, h)`와 24비트 RGB 색상으로 채워진 사각형 그리기 |
+| `web_circle` | `web_circle(x, y, r, rgb)` | (`v1.4.0`) 중심 `(x, y)`, 반지름 `r`, 24비트 RGB 색상으로 채워진 원 그리기 |
+| `web_line` | `web_line(x1, y1, x2, y2, w, rgb)` | (`v1.4.0`) `(x1, y1)`에서 `(x2, y2)`까지 선 굵기 `w`와 24비트 RGB 색상으로 직선 그리기 |
+| `web_tri` | `web_tri(x1, y1, x2, y2, x3, y3, rgb)` | (`v1.4.0`) 세 꼭짓점과 24비트 RGB 색상으로 채워진 삼각형 그리기 |
+| `web_alpha` | `web_alpha(a_255)` | (`v1.4.0`) 이후 Canvas 2D 그리기에 적용할 전역 투명도(`0`=완전 투명, `255`=완전 불투명) 설정 |
 | `web_log` | `web_log(value)` | 64비트 정수 값을 브라우저/호스트 콘솔에 출력 |
 | `web_domain_hash` | `web_domain_hash() -> u64` | 현재 브라우저 호스트명의 64비트 FNV-1a 해시 반환 |
 | `web_arr_set` | `web_arr_set(idx, val)` | (`v1.2.9`) WASM 선형 메모리(`4096..36856`)의 4096-슬롯 경계 검사 64비트 배열에 값 쓰기 |
@@ -47,6 +51,20 @@ Judecca FIR는 순수 `.jud` 컴파일러 백엔드에서 표준 **WebAssembly 1
 | `web_slot_add` | `web_slot_add(slot, delta) -> u64` | (`v1.2.9`) 상태 슬롯에 대해 Read-Modify-Write 덧셈(`slot += delta`) 수행 |
 | `fir_decoy_guard` | `fir_decoy_guard(expected_hash) -> u64` | 현재 도메인 해시가 `expected_hash`와 일치하면 `1`, 불일치하면 예외 없이 조용히 `0` 반환 |
 | `fir_forge_id` | `fir_forge_id() -> u64` | 현재 `.wasm` 빌드에 내장된 64비트 Personal Forge(`FIRF1`) 식별자 반환 |
+
+### `v1.4.0` Canvas 2D 신규 도형 예제 (`web_circle`, `web_line`, `web_tri`, `web_alpha`)
+
+```js
+function draw_badge() {
+    web_clear(0x0b1020);
+    web_alpha(255);
+    web_tri(160, 40, 260, 200, 60, 200, 0x38bdf8);   // 불투명 시안 삼각형
+    web_line(60, 220, 260, 220, 4, 0xf59e0b);        // 4px 골드 밑줄
+    web_alpha(140);                                  // 약 55% 반투명
+    web_circle(160, 145, 52, 0xe2e8f0);              // 반투명 원 오버레이
+    web_alpha(255);
+}
+```
 
 ### 자동 호스트 입력 슬롯 · WebGL2 · 커스텀 섹션 (`v1.2.9`)
 
@@ -275,7 +293,7 @@ python3 -m http.server -d dist_web 8080
 
 ## 관련 페이지
 
-- [시작하기 (Getting Started)](Getting-Started-ko) — `judeccaFIR 1.3.9` 다운로드 및 첫 프로그램 실행
+- [시작하기 (Getting Started)](Getting-Started-ko) — `judeccaFIR 1.4.0` 다운로드 및 첫 프로그램 실행
 - [Personal Forge (FIRF1)](Personal-Forge-ko) — 빌더별 256비트 식별자 및 무음 디코이 보호
 - [FIR2 Shield 및 서버 리스](FIR2-Shield-and-Server-Lease-ko) — Linux, Windows, ARM64 네이티브 실행 파일 보호
 - [도구, IDE 및 셀프 호스팅](Tools-and-IDE-ko) — VS Code 확장 프로그램, `check --json`, `fmt`, Rust 0% 자가 재빌드

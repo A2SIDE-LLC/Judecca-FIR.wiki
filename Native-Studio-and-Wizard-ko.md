@@ -1,8 +1,8 @@
 [日本語](Native-Studio-and-Wizard-ja) · [English](Native-Studio-and-Wizard) · **한국어**
 
-# 네이티브 컴파일러 스튜디오 & 대화형 마법사 (`v1.3.9`)
+# 네이티브 컴파일러 스튜디오 & 대화형 마법사 (`v1.4.0`)
 
-`v1.3.3`~`v1.3.9`부터 `judeccaFIR` 단일 바이너리 안에 **네이티브 데스크톱 컴파일러 스튜디오(`judeccaFIR gui`)**와 **입문자용 대화형 터미널 마법사(`judeccaFIR`)**가 기본 내장됩니다. 브라우저도 필요 없고, GUI 라이브러리 정적 링크도 없습니다(`ldd judeccaFIR`는 여전히 `libc.so.6` 하나에만 의존합니다).
+`v1.3.3`~`v1.4.0`부터 `judeccaFIR` 단일 바이너리 안에 **네이티브 데스크톱 컴파일러 스튜디오(`judeccaFIR gui`)**와 **입문자용 대화형 터미널 마법사(`judeccaFIR`)**가 기본 내장됩니다. 브라우저도 필요 없고, GUI 라이브러리 정적 링크도 없습니다(`ldd judeccaFIR`는 여전히 `libc.so.6` 하나에만 의존합니다).
 
 > [!TIP]
 > Judecca FIR가 처음이라면 터미널에서 인자 없이 `./judeccaFIR`를 실행해 대화형 마법사를 시작하거나, `./judeccaFIR gui`로 코드 에디터·5대 타깃 크로스 컴파일·오프라인 OTP/QR 도구가 통합된 네이티브 스튜디오를 바로 열어 보세요.
@@ -135,8 +135,22 @@ flowchart LR
 
 ---
 
+## 4. `v1.4.0` 네이티브 스튜디오 보안 강화
+
+`judeccaFIR 1.4.0`는 네이티브 스튜디오(`judeccaFIR gui`)와 로컬 2FA·빌드 실행기를 브라우저 CSRF, DNS 리바인딩, 심볼릭 링크 경합, FD 누수, 비밀 값 노출로부터 보호하도록 전면 강화했습니다.
+
+| 보안 항목 | `v1.4.0` 동작 |
+|---|---|
+| **로컬 GUI 버튼 전용 2FA 승인** | `03 2FA` 탭의 승인은 로컬 GUI 버튼 클릭으로만 처리되며, HTTP `/approve` 및 `/deny` 엔드포인트는 비활성화되어 항상 **`403 Forbidden`**을 반환합니다. |
+| **HTTP 요청 방어** | `Host` 허용 목록(`127.0.0.1` / `localhost`)을 강제하고, 크로스 오리진 `Origin` 및 `Sec-Fetch-Site` 요청을 차단(**`403`**)하며, `Content-Type: application/json`이 아닌 요청은 거부(**`415`**)합니다. |
+| **PIN 마스킹 & 환경 변수 전용 비밀 전달** | UI에서 PIN 입력을 마스킹 처리하고, 비밀 값은 자식 프로세스의 `argv`에 절대 넘기지 않고 오직 `JUDECCA_2FA_PIN` / `JUDECCA_FORGE_SEED` 환경 변수로만 전달합니다. |
+| **안전한 임시 경로 & 심볼릭 링크 방어** | 비공개 **`0700`** `mkdtemp` 디렉터리 내부에서 **`O_NOFOLLOW`**로 임시·민감 파일을 열어 심볼릭 링크 공격을 차단합니다. |
+| **FD 격리 & 프로세스 그룹 타임아웃** | 소켓과 파일 디스크립터에 **`SOCK_CLOEXEC` / `FD_CLOEXEC`**을 적용해 자식 프로세스 상속을 막고, **프로세스 그룹 타임아웃**으로 응답 없는 자식 작업을 확실히 종료합니다. |
+
+---
+
 ## 관련 문서
 
-- [시작하기 (Getting Started)](Getting-Started-ko) — `v1.3.9` 다운로드 및 60초 퀵스타트
+- [시작하기 (Getting Started)](Getting-Started-ko) — `v1.4.0` 다운로드 및 60초 퀵스타트
 - [FIR2 Shield 및 서버 리스](FIR2-Shield-and-Server-Lease-ko) — `--fir`, `--shield=max|stealth`, 오프라인 2FA, `firl-serve` 상세 가이드
 - [도구, IDE 및 셀프 호스팅](Tools-and-IDE-ko) — 내장 LSP 3.17 서버, `bindgen`, VS Code 확장, Rust 0% 자가 재빌드

@@ -1,6 +1,6 @@
 [日本語](FIR2-Shield-and-Server-Lease-ja) · [English](FIR2-Shield-and-Server-Lease) · **한국어**
 
-# FIR2 Shield 및 서버 리스 (`FIRL:` — `v1.3.9`)
+# FIR2 Shield 및 서버 리스 (`FIRL:` — `v1.4.0`)
 
 `--fir`는 JUDECCA 프로그램을 **Linux x86-64 (ELF64)**, **Windows x86-64 (PE32+ `.exe`)**, **AArch64 Linux (정적 ELF64)**, 그리고 **Apple Silicon macOS (ARM64 Mach-O 64-bit)**용 보호된 단독 네이티브 실행 파일로 컴파일합니다. 순수 `.jud` 모듈에서 직접 생성되며 **Rust 0%, LLVM·MinGW·Xcode가 전혀 필요하지 않습니다**.
 
@@ -22,7 +22,7 @@ flowchart TD
 3. **46-핸들러 상태 기반 MBA VM**: 23개 VM 연산 × 2개 다형성 호모폰 = 46개의 셔플된 핸들러와 `xorshift64*` 롤링 키스트림 상태 및 혼합 부울-산술(MBA) 수식을 갖추고 있습니다.
 4. **디코이 함수 풀**: 인자 의존형 디코이 함수가 실제 코드와 교차 배치됩니다.
 
-## 크로스 플랫폼 실행 파일 빌드 (`judeccaFIR 1.3.9`)
+## 크로스 플랫폼 실행 파일 빌드 (`judeccaFIR 1.4.0`)
 
 | 타깃 | 별칭 | 출력 형식 |
 |---|---|---|
@@ -141,7 +141,7 @@ KEY="$(printf '%02x' $(seq 1 32))"
   # 로컬 오프라인 2FA 검증 필수화 (PIN은 JUDECCA_2FA_PIN 환경 변수로 전달)
   ./judeccaFIR build app.jds --fir --2fa-local -o app_2fa
   ```
-- **네이티브 스튜디오 실시간 2FA & 오프라인 QR (`judeccaFIR gui`, `v1.3.3`~`v1.3.9`)**:
+- **네이티브 스튜디오 실시간 2FA & 오프라인 QR (`judeccaFIR gui`, `v1.3.3`~`v1.4.0`)**:
   - **`03 2FA` 탭**: `--2fa-discord 127.0.0.1:19455`와 호환되는 실시간 승인 대기열(원클릭 **승인 / 거부** + Forge 공유 시드 교체기)을 지원합니다.
   - **`04 OTP & QR` 탭**: Google Authenticator / Authy / 1Password용 100% 오프라인 **ISO/IEC 18004 QR 코드** 생성과 **실시간 6자리 TOTP 검증기**를 제공합니다.
 - **Discord Bot 2FA (`--2fa-discord` + `tools/judecca_discord_2fa_bot.py`)**: 기본 제공 컴패니언 봇(`tools/judecca_discord_2fa_bot.py`)과 연동해 Discord에서 대화형 승인을 받습니다.
@@ -204,6 +204,16 @@ Judecca FIR는 오프라인 정적 추출, 무단 재배포, 빌드 자산 유�
 | **소스 코드 + 컴파일러 바이너리 동시 유출** | **2FA 없이 차단 (Blocked without 2FA)** | `--2fa-local` (TOTP + PIN) / `--2fa-discord` (1회성 2-of-2 승인 + 알림) | 오프라인 RFC 6238 TOTP + 10,000라운드 PIN HMAC-SHA256(`--2fa-local`) 또는 대역 외 1회성 Discord 승인(`--2fa-discord`, 소유자 알림 포함)을 통과하지 못하면 보호 빌드가 fail-closed로 중단됩니다. |
 | **무단 웹 복제** (`wget`, 미러링, 크로스 오리진 임베딩) | **무음 디코이 (`4040`)** | `--fir-shield` + `firl-web-serve` + `ui.enc` + 엄격한 CSP | 오리진 고정 `firl-web-serve`가 비인가 `Origin`을 거부하며, `--fir-shield` / `fir_decoy_guard`는 `ui.enc`(AES-256-GCM)를 복호화하지 않고 조용히 디코이 코드 `4040`으로 분기합니다. 엄격한 CSP가 스크립트 주입을 제한합니다. |
 | **커널 / 하이퍼바이저 / 하드웨어 디버거를 보유한 인가 사용자** | **분석 비용 증폭만 가능 (Cost-amplified only)** | `--fir-on-the-fly` + `--shield=max` (`0xCC`/`TracerPid`) + `poly-vm` | **클라이언트 CPU에서 100% 수학적 분석 불가능성은 주장하지 않습니다.** 이 계층들은 리버싱 비용을 높이고 평문 상주 시간을 줄여 주지만, 대체 불가능한 비밀 키와 결제·권위 상태는 반드시 서버 측 API에 유지해야 합니다. |
+
+## `v1.4.0` 보안 강화 내역
+
+| 영역 | 강화 조치 |
+|---|---|
+| **로컬 GUI 전용 2FA 승인** | 네이티브 스튜디오(`judeccaFIR gui`) 2FA 승인은 로컬 GUI 버튼 클릭으로만 허용하며, HTTP `/approve` 및 `/deny` 엔드포인트는 비활성화되어 **`403`**을 반환합니다. |
+| **스튜디오 HTTP 요청 검증** | `Host` 허용 목록을 강제하고, 크로스 오리진 `Origin` / `Sec-Fetch-Site` 헤더를 차단(**`403`**)하며, `Content-Type: application/json`을 요구(**`415`**)합니다. |
+| **PIN 마스킹 & 환경 변수 전용 비밀 전달** | UI에서 PIN 입력을 마스킹하고 `JUDECCA_2FA_PIN`과 `JUDECCA_FORGE_SEED`를 자식 프로세스의 `argv`가 아닌 환경 변수로만 전달합니다. |
+| **`O_NOFOLLOW` + 비공개 `0700` `mkdtemp`** | 비공개 `0700` `mkdtemp` 디렉터리 내부에서 `O_NOFOLLOW`로 임시·민감 파일을 열어 심볼릭 링크 공격을 차단합니다. |
+| **`SOCK_CLOEXEC` / `FD_CLOEXEC` & 프로세스 그룹 타임아웃** | 자식 빌드로의 소켓·FD 상속을 차단하고, 프로세스 그룹 타임아웃으로 응답 없는 자식 프로세스를 깔끔하게 종료합니다. |
 
 ## `v1.3.1` 보안 강화 내역
 
