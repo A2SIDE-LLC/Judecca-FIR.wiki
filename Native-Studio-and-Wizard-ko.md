@@ -1,6 +1,6 @@
 [日本語](Native-Studio-and-Wizard-ja) · [English](Native-Studio-and-Wizard) · **한국어**
 
-# 네이티브 컴파일러 스튜디오 & 대화형 마법사 (`v1.4.12`)
+# 네이티브 컴파일러 스튜디오 & 대화형 마법사 (`v1.4.13`)
 
 `v1.3.3`~`v1.4.0`부터 `judeccaFIR` 단일 바이너리 안에 **네이티브 데스크톱 컴파일러 스튜디오(`judeccaFIR gui`)**와 **입문자용 대화형 터미널 마법사(`judeccaFIR`)**가 기본 내장됩니다. 브라우저도 필요 없고, GUI 라이브러리 정적 링크도 없습니다(`ldd judeccaFIR`는 여전히 `libc.so.6` 하나에만 의존합니다).
 
@@ -154,6 +154,6 @@ flowchart LR
 
 ## 관련 문서
 
-- [시작하기 (Getting Started)](Getting-Started-ko) — `v1.4.12` 다운로드 및 60초 퀵스타트
+- [시작하기 (Getting Started)](Getting-Started-ko) — `v1.4.13` 다운로드 및 60초 퀵스타트
 - [3티어 보안, 스트리밍 V5 & 엔클레이브](FIR2-Shield-and-Server-Lease-ko) — Tier 1 Poly-VM v4 + MBA v2(`--fir`), Tier 2 `--external-key --key-out` / 네이티브 스트리밍 V5(`FBN5`), Tier 3 `--fir-enclave` 상세 가이드
 - [도구, IDE 및 셀프 호스팅](Tools-and-IDE-ko) — 내장 LSP 3.17 서버, `bindgen`, VS Code 확장, Rust 0% 자가 재빌드

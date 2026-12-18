@@ -7,7 +7,7 @@
 > [!NOTE]
 > The official published release binary (built without `--forge-seed`) remains **100% bit-identical (`B1 == B2`)** for all users so anyone can independently verify its reproducible SHA-256 digest. Uniqueness comes from your per-build 256-bit `--seed` **and**, in `v1.4.12`, from forging your own private compiler with `--forge-seed` (which also verifies `B1 == B2` fixed-point reproducibility for your seed!).
 
-## Forging a Structurally Unique Private Compiler (`v1.4.12` `--forge-seed`)
+## Forging a Structurally Unique Private Compiler (`v1.4.12+` `--forge-seed`)
 
 ```bash
 # Auto-generate a 256-bit forge seed (requires --key-out <path> with 0600 permissions by default;
@@ -19,7 +19,7 @@
 
 # Inspect the non-secret public Forge Fingerprint
 ./my_judeccaFIR --version
-# -> judeccaFIR 1.4.12 (forge=<8-hex>, enc=F<n>, ks=F<n>, mba=F<n>, guard=P<n>)
+# -> judeccaFIR 1.4.13 (forge=<8-hex>, enc=F<n>, ks=F<n>, mba=F<n>, guard=P<n>)
 ```
 
 ### Compile-Time Structural Profile Baked Into `my_judeccaFIR`
@@ -38,7 +38,7 @@
 > - Treat your forged compiler binary (`my_judeccaFIR`) as a **private build tool** — **do not publish or distribute it**, because it embeds your structural forge constants. Keep `my_forge.seed` (`0600`) in your secure build environment to deterministically re-forge identical compilers across CI or team machines.
 > - Forging a structurally unique compiler breaks public-source-derived tooling and increases single-binary reversing cost, while **not** making a local offline binary mathematically unbreakable against dedicated black-box dynamic analysis — use **Tier 2 V5** (Poly-VM + per-customer live watermarking) and **Tier 3** (`--fir-enclave`) according to your threat model. See [3-Tier Security, Streaming V5 & Enclave](FIR2-Shield-and-Server-Lease).
 
-## How `FIRF1` Works in `judeccaFIR 1.4.12`
+## How `FIRF1` Works in `judeccaFIR 1.4.13`
 
 Using **Speck128/128-CTR** + **keyed HMAC-SHA256** nonces (introduced in `v1.4.3`, replacing FNV-1a) + **SplitMix64** (implemented in pure JUDECCA inside `compiler-self/fir_forge_self.jud`):
 1. **Dual-Layer `.j9` Sealing (`forge-seal` / `forge-unseal`)**: Encrypts your real source inside invisible Unicode Variation Selectors (`U+FE00..U+FE0F`) authenticated by a 64-bit MAC, while leaving a valid runnable decoy on the surface. As of `v1.4.3`, `build` and `run` **automatically unseal `.j9` inputs** — silently compiling the decoy when the seed (or forged compiler domain) is missing or wrong. Pass `--standard-domain` when sealing with a forged compiler if the `.j9` must also unlock on official `judeccaFIR`.
