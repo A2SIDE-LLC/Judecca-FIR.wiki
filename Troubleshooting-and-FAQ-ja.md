@@ -16,11 +16,14 @@
 - **原因:** `if` ブロックが値を返したりスタックに値を残したりしているにもかかわらず、対応する `else` 節がありません。
 - **解決策:** 分岐内で値の変更や return を行う際は、必ず `if { ... } else { ... }` を対で記述してください。
 
-### `--fir --fir-key` でビルドしたバイナリが終了コード `5` で即座に終了する
-- **原因:** 実行ファイルが 2-of-2 `FIRL:` サーバーリースにバインドされており、`FIR_LEASE` が未設定・改ざん済み・期限切れのいずれかになっています。
-- **解決策:** 対応する `fir.key` から新しいリーストークンを発行してください。
+### Tier 2（`--external-key` / `--fir-lease`）または Tier 3（`--fir-enclave`）バイナリが終了コード `5` で即座に終了する
+- **原因:**
+  - Tier 2 `--external-key`（`FIR3` AEAD）の場合、`FIR_EXEC_KEY` が未設定または不一致です（バイナリ内に復号鍵は 0 バイトです）。
+  - Tier 2 `--fir-lease`（`firl-serve` V3 エフェメラル X25519 + HKDF-SHA256 + AEAD）または Tier 3 `--fir-enclave` の場合、サーバーへ接続できないか、`FIR_USER_TOKEN` が未設定または `--user-tokens-file` から失効されています（`v1.4.7` のリース V3 では旧平文 `CHALLENGE`/`LEASE` および `FIR_LEASE` リプレイは廃止されています）。
+- **解決策:** `--external-key` では一致する `FIR_EXEC_KEY` を、`--fir-lease` / `--fir-enclave` では稼働中の `firl-serve` V3 と `--user-tokens-file` に登録された有効な `FIR_USER_TOKEN` を指定してください。
   ```bash
-  FIR_LEASE=$(judecca fir-lease --fir-key fir.key --ttl 300) ./your_app
+  FIR_EXEC_KEY="<64-hex-key>" ./your_ext_app
+  FIR_USER_TOKEN="<active-user-token>" ./your_leased_app
   ```
 
 ### Linux で GUI ウィンドウが開かない
@@ -49,8 +52,13 @@
 ### チームメイトが同じ `.j9` ファイルを実行したのに結果が異なるのはなぜですか？
 **Personal Forge (`FIRF1`)** が `.j9` ペイロードを固有の 256-bit シードに紐づけるためです。チームや CI で同じ復号・ビルド環境を共有するには、64文字の16進シードを `.fir_forge.key` に保存し、`./judeccaFIR forge-seal` / `forge-unseal`（または `--seed`）へ渡してください。
 
+### `v1.4.7` の 3 つのセキュリティ層はどれを選ぶべきですか？
+- **Tier 1（`--fir` / `--fir --shield=max` / `--with-stdlib --fir`）**: オフライン強化 Poly-VM + MBA v2（20M mod-LCG で `5.7×`、`v1.4.3` 比 約 4.2× 高速化、`galaga.jds` 全 7/7 関数対応）。静的・自動解析コストを引き上げますが、自己完結オフラインバイナリは専用の動的・シンボリック解析ツールを用いる熟練解析者なら最終的に解析可能です。
+- **Tier 2（`--external-key`、`--fir-lease`、WASM `--fir-shield`）**: クライアントバイナリ・ブラウザファイル内の復号鍵 0 バイト（233 B デコイ専用 `app.wasm` + `JWE3` `payload.enc`）、`--user-tokens-file` / `FIR_USER_TOKEN` による即時失効。ただし有効なトークン／セッションを持つ**正規ユーザー**はローカル実行中に自身の RAM から復号済みコードをダンプできます。
+- **Tier 3（`--fir-enclave` / `firl-web-serve` `POST /rpc`）**: クライアント内の機密関数 **0 バイト**。純粋な機密関数はサーバー上の `0600` `.firsrv`（ゼロシステムコール・100 万命令フューエル制限サンドボックス）で実行され、正規ユーザーがクライアント上で `gdb` を使っても機密ロジックをダンプできません。
+
 ### Judecca FIR に外部 Rust クレートへの依存はありますか？
-**ゼロです。** `v1.4.6` の `main` ブランチには **Rust ファイルも外部クレートも 0 個**です。単体の `judeccaFIR` バイナリ（`make download-seed`、`libc.so.6` のみ依存、Rust 文字列 `0`、`B1 == B2` 不動点検証済み）とシステム `cc` だけで完全にオフライン開発・自己再ビルド（`make selfhost`）できます。
+**ゼロです。** `v1.4.7` の `main` ブランチには **Rust ファイルも外部クレートも 0 個**です。単体の `judeccaFIR` バイナリ（`make download-seed`、`libc.so.6` のみ依存、Rust 文字列 `0`、`B1 == B2` 不動点検証済み）とシステム `cc` だけで完全にオフライン開発・自己再ビルド（`make selfhost`）できます。
 
 ### Judecca FIR は本当に商用利用も含めて無料ですか？
 **はい。** Judecca FIR は **MIT ライセンス** の下で公開されています。

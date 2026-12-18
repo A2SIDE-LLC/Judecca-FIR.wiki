@@ -1,28 +1,38 @@
 **日本語** · [English](FIR2-Shield-and-Server-Lease) · [한국어](FIR2-Shield-and-Server-Lease-ko)
 
-# FIR2 Shield & サーバーリース (`FIRL:` — `v1.4.6`)
+# 3 層セキュリティ・アーキテクチャ、リース V3 & リモート・エンクレーブ（`v1.4.7`）
 
 `--fir` は JUDECCA プログラムを **Linux x86-64（ELF64）** 向けの保護されたスタンドアロンネイティブ実行ファイル（および WebAssembly 向けの `--target wasm32 --fir-shield`）へコンパイルします。非 Linux のネイティブターゲット（**Windows x86-64（PE32+ `.exe`）**、**AArch64 Linux（静的 ELF64）**、**Apple Silicon macOS（ARM64 Mach-O 64-bit）**）については、現時点では**実験的／スタブ**レベルの有効なコンテナ形式出力にとどまり、`v1.4.4` 以降は **`--allow-experimental-stub` を明示しない限り既定で拒否**されます。完全な実行検証は Linux x86-64 と WASM32 を対象としています。コンパイラコアは **Rust 0%・LLVM 不使用** ですが、ネイティブ Linux の `--fir` ビルドではコードを一時 C ファイル（`0600`）へローワリングし、システムの `cc`（GCC や Clang など）で `-fno-ident -Wl,--build-id=none` を付けてコンパイルします（`v1.4.3` 以降）。
 
-## FIR2 保護アーキテクチャ
+## 3 つの正直なセキュリティ層（`v1.4.7`）
+
+**`v1.4.7`** では、オフライン Linux ビルド向けの旧自己鍵付き `FIR2` 素 x86 ラッパーを廃止し、実際の脅威モデルに合わせて選択できる **3 つの明確で正直なセキュリティ層** へ再設計しました。
 
 ```mermaid
 flowchart TD
-    SRC["ソース (.jds / .j9) + forge-bind"] --> GATE["2FA ゲート (--2fa-local TOTP+PIN / --2fa-discord / Studio 03 2FA)"]
-    GATE --> BUILD["FIR2 コンテナ + --shield=max (46 ハンドラ Poly-VM + MBA)"]
-    BUILD --> BIN["保護バイナリ (--shield=max|stealth + --enc-strings)"]
-    BIN --> RUN{"実行時検証"}
-    RUN -- "オンラインリース有効 (--fir-lease)" --> EXEC["ホールブロブ復号 -> 実行 -> 消去"]
-    RUN -- "改ざん / デバッガ検知 (0xCC / TracerPid)" --> DECOY["サイレントデコイ経路"]
-    RUN -- "リース無し / 期限切れ" --> FAIL["フェイルクローズ (exit 5)"]
+    SRC["ソース (.jds / .jjs / .j9) + forge-bind"] --> GATE["2FA ゲート (--2fa-local TOTP+PIN / --2fa-discord / Studio 03 2FA)"]
+    GATE --> T1["Tier 1: オフライン強化<br/>--fir / --shield=max / --with-stdlib --fir<br/>64 スロット Poly-VM + MBA v2 (関数別 HMAC-SHA256)"]
+    GATE --> T2["Tier 2: 鍵埋め込みゼロ<br/>--external-key (FIR3 AEAD) · --fir-lease (X25519 V3)<br/>WASM --fir-shield (233 B デコイ + JWE3 payload.enc)"]
+    GATE --> T3["Tier 3: サーバー側リモート・エンクレーブ<br/>--fir-enclave (ネイティブ X25519 RPC) / POST /rpc<br/>0600 .firsrv サンドボックス (クライアント内機密コード 0 B)"]
 ```
 
-1. **暗号化ホールブロブ `FIR2` コンテナと消去**: `--fir` はペイロード全体を暗号化された **ホールブロブ `FIR2` コンテナ** に包みます（実行時に復号し、実行後に消去します。関数単位の個別復号には**まだ**対応していません）。
-2. **4 シェア鍵分割**: コンテナ鍵は連続したリテラルとして保存せず、4 つの代数的シェアに分割して実行時に再構築します。
-3. **46 ハンドラ・ポリモーフィック・スタック VM（`--with-stdlib --shield=max`）**: `--with-stdlib --shield=max` の C パス**専用**（単独の `--fir` では**動作しません**）。対象関数をビルドごとにランダム化された **46 ハンドラのポリモーフィック・スタック VM**（`fir_poly_vm_build_map` によるオペコード順列化＋XOR ストリームマスク済みバイトコード）へローワリングし、**MBA（Mixed Boolean-Arithmetic）** と `volatile` 分割定数エンコーディングにより生の定数が `.text` / `.rodata` に平文イミディエイトとして現れないようにします。密な算術ループでは **約 21× の実行時間オーバーヘッド** を伴います（`v1.4.3` の独立テストによる実測）。
-4. **デコイ関数プール**: 引数や検査結果に依存するデコイ関数が本物のコードと織り交ぜて配置されます。
+| 層（Tier） | モード / フラグ | 鍵とコードの配置 | 正直なセキュリティ境界 |
+|---|---|---|---|
+| **Tier 1 — オフライン強化** | `--fir`、`--fir --shield=max`、`--with-stdlib --fir` | 関数別 `HMAC-SHA256` 鍵を内蔵する自己完結オフラインバイナリ | 静的・自動リバースコストを引き上げます（20M mod-LCG で `5.7×`、`v1.4.3` 比 約 4.2× 高速化）。外部シークレットなしでローカル実行されるため、専用の動的・シンボリック解析ツールを用いる熟練解析者なら最終的に解析可能です。 |
+| **Tier 2 — 外部鍵 & 認証付き X25519 リース V3** | `--fir --external-key`、`--fir --fir-lease` + `firl-serve` V3、WASM `--fir-shield` + `firl-web-serve` V3 | クライアントバイナリ・ブラウザファイル内の復号鍵は **0 バイト**（`233 B` デコイ専用 `app.wasm`） | オフライン静的抽出を遮断し、ユーザー単位の即時失効（`--user-tokens-file`）に対応します。ただし、有効なトークン／セッションを持つ**正規ユーザー**がローカル実行中に自身の RAM から復号済みコードをダンプすることは依然可能です。 |
+| **Tier 3 — サーバー側リモート・エンクレーブ** | `--fir-enclave`、`firl-serve`、`firl-web-serve` `POST /rpc`、`0600` `.firsrv` | クライアント内の機密関数は **0 バイト**。純粋な機密関数はサーバー上のゼロシステムコール・100 万命令フューエル制限サンドボックスで実行 | 正規ユーザーがクライアント上で `gdb` を実行しても機密ロジックをダンプできず、`FIR_USER_TOKEN` の失効で即座に実行を停止できます。 |
 
-## クロスプラットフォーム実行ファイルのビルド（`judeccaFIR 1.4.6`）
+### Tier 1 — オフライン強化（`--fir` / `--fir --shield=max` / `--with-stdlib --fir`）
+オフライン Linux ビルドでは、`v1.4.7` より旧自己鍵付き `FIR2` 素 x86 ラッパーを **強化ポリモーフィック VM + MBA v2** へ置き換えました。
+1. **関数ごとの独立鍵**: 各関数が `HMAC-SHA256(seed, src_hash || fn_id)` で固有鍵を導出し、グローバルな `_fv_m` / `vm_seed` を持ちません。
+2. **64 スロット computed-goto ランナー**: **`v1.4.3` 比 約 4.2× 高速**（20M mod-LCG ループで `24×` → `5.7×`）。
+3. **二重 MBA エイリアス & アフィン・スタック符号化**: 二重の Mixed Boolean-Arithmetic エイリアスとアフィン・スタック符号化により演算・スタック挙動を難読化します。
+4. **`FPVM_STR` & `FPVM_HOSTCALL`**: 文字列暗号化と標準ライブラリ・ホストコールを VM 内で直接処理し、**`examples/galaga.jds` 全 7/7 関数**を VM 内でコンパイル・実行できます。
+5. **サイレントなアンチデバッグ汚染（taint corruption）**: デバッガや改ざんを検知した場合、目立つエラーを出さず静かに実行状態を汚染します。
+
+> **正直な脅威モデル（Tier 1）:** 外部シークレットなしでローカル実行される自己完結オフラインバイナリである以上、専用の動的・シンボリック解析ツールを用いる熟練解析者なら最終的に解析可能です。Tier 1 は「破られないオフライン DRM」ではなく、静的・自動リバースコストを引き上げるための層です。
+
+## クロスプラットフォーム実行ファイルのビルド（`judeccaFIR 1.4.7`）
 
 | ターゲット | エイリアス | 出力形式 | ステータス |
 |---|---|---|---|
@@ -60,66 +70,70 @@ file app_arm64_macos
 # app_arm64_macos: Mach-O 64-bit arm64 executable
 ```
 
-## ライブサーバーリース結合（`firl-serve` + `--fir-lease`）
+## Tier 2 — 外部鍵（`FIR3` AEAD）& 認証付き X25519 リース V3
 
-カジュアルなオフライン再利用を抑止するため、実行をライブの `FIRL:` TCP リースサーバー（`v1.4.4` 以降はアイドルタイムアウト付きノンブロッキング並行 `poll()` ループでアイドル接続 DoS を緩和；`v1.4.5` で `--allow-legacy-lease` を削除し未認証の旧リースを不可としたため、指定時は終了コード `2` を返します）にバインドできます。
+Tier 2 では、**クライアントバイナリおよびブラウザ配信ファイル内に復号鍵バイトを 1 バイトも含めません**。
 
-### ステップ 1：`FIRL:` リースサーバーを起動する
+### ネイティブ外部鍵モード（`--fir --external-key`、`FIR3` AEAD）
+ペイロードを **`FIR3` AEAD**（`SHA-256 CTR` + Encrypt-then-MAC `HMAC-SHA256`）で暗号化します。出力バイナリ内に復号鍵は一切存在せず、実行時に `FIR_EXEC_KEY` を要求します。
+
 ```bash
-KEY="$(printf '%02x' $(seq 1 32))"
-./judeccaFIR firl-serve --bind 127.0.0.1:9443 --key-hex "$KEY" &
+./judeccaFIR build app.jds --fir --external-key -o app_ext
+FIR_EXEC_KEY="$KEY_HEX" ./app_ext
 ```
 
-### ステップ 2：リース結合された実行ファイルをビルドする
+### ネイティブ認証付き X25519 リース V3（`firl-keygen` + `firl-serve` V3 + `--fir-lease`）
+`v1.4.7` では `firl-serve` と `--fir-lease` を純 C11 の **リース V3** へ刷新しました。
+- **エフェメラル X25519（RFC 7748）+ HKDF-SHA256（RFC 5869）+ AEAD**（TCP 上）：バイナリ内の静的 `AK`/`MK` を廃止、平文の `CHALLENGE`/`LEASE` を廃止、`FIR_LEASE` リプレイも不可。
+- **失効可能なユーザー別トークン（`FIR_USER_TOKEN` + `--user-tokens-file`）**: 実行ごとにユーザー別 `FIR_USER_TOKEN` で認証し、`--user-tokens-file` から削除するだけで即座に失効できます。
+- **バイナリ別鍵分離**: バイナリ固有鍵 `K_bin = HMAC-SHA256(master_key, "JUDECCA-BIN-KEY-V3\0" || bin_id)` を導出するため、バイナリ L1 が侵害されてもバイナリ L2 の情報は一切露出しません。
+- **X25519 鍵ペア生成（`firl-keygen`）**: X25519 サーバー鍵ペアを生成する新サブコマンドを追加。
+- **ノンブロッキング並行処理**: アイドルタイムアウト付き `poll()` ループ（`v1.4.4`）および `--allow-legacy-lease` の完全廃止（`v1.4.5`、終了コード `2`）を継続します。
+
 ```bash
-./judeccaFIR build app.jds --fir \
-  --fir-lease 127.0.0.1:9443 \
-  --fir-key-hex "$KEY" \
-  -o app_leased
+# ステップ 1: X25519 サーバー鍵ペアを生成（詳細は ./judeccaFIR --help）
+./judeccaFIR firl-keygen
+
+# ステップ 2: --user-tokens-file 付きで firl-serve V3 を起動
+# ステップ 3: リース V3 実行ファイルをビルドし、FIR_USER_TOKEN で実行
+./judeccaFIR build app.jds --fir --fir-lease 127.0.0.1:9443 -o app_leased
+FIR_USER_TOKEN="<user-token>" ./app_leased; echo "server ON exit=$?"
+# サーバー停止または FIR_USER_TOKEN 未設定・失効時 -> フェイルクローズ (exit=5)
 ```
 
-### ステップ 3：オンライン許可とオフライン遮断を検証する
+### WASM Shield V3（`--target wasm32 --fir-shield` + `firl-web-serve` V3）
+- **233 B のデコイ専用 `app.wasm`** を配信（**ユーザー関数・コードは 0 バイト** — `main` の再エクスポートや `global 0` の 1 バイトパッチは原理的に不可能）。
+- 本物の WebAssembly モジュールは `payload.enc`（**`JWE3` AEAD**）へ暗号化し、認証済み `/api/lease-proof` の背後の `firl-web-serve` V3 から `bin_id` 固有鍵で配信します。
+- `--seed` を省略した場合は `/dev/urandom` からランダムな `forge_id` を生成します。
+- サーバーシークレット付き **HMAC-SHA256** `/lease` 証明検証（`FIRL_PROOF_SECRET` / `--proof-secret` / 一時 CSPRNG）、OS CSPRNG IP 紐付けナンス、HTTP/FIRL スマグリング拒否、定数時間 `fir_ct_eq`、IP 単位レート制限（HTTP `429`、ループバック上のプロキシ信頼なしでは偽装 `X-Forwarded-For` / `CF-Connecting-IP` を無視）、Slowloris 5 秒デッドラインを継続適用します。
+
 ```bash
-./app_leased; echo "server ON exit=$?"    # -> runs normally (e.g. exit=42)
-# Stop firl-serve, then run again:
-./app_leased; echo "server OFF exit=$?"   # -> exit=5 (denied; missing second key share)
-```
-
-- **プロトコル形式**: `FIRL:` + 44 バイトのバイナリペイロード（`version`, `expires_at_unix`, `session_nonce`, `key_share`, `Speck128-MAC64`）の 16 進エンコード。
-- **配備と適用範囲の注意**: 現行プロトコルは **ループバック／TLS プロキシ構成** を想定しており、カジュアルなオフライン再利用を抑止します（オフラインや期限切れ時は終了コード `5` でフェイルクローズ）。有効なリースを取得した正規実行中のメモリダンプなどを単独で防ぐものではなく、より強いオンライン専用保証（ユーザー紐づけ認証＋非静的鍵シェア）は今後の再設計で予定しています。
-
-## オンザフライ消去 & 強化リース機能
-
-### ネイティブ揮発ワイプ（`--fir-on-the-fly`）＆ WASM Shield（`--fir-shield`）
-- **`--fir-on-the-fly`**（ネイティブ `FIR2`）：実行直後に復号済みホールブロブのバッファを `fir_secure_zero` で揮発ゼロ消去します（注：現行の `FIR2` はホールブロブ・コンテナであり、関数単位の個別復号ではありません）。
-  ```bash
-  ./judeccaFIR build app.jds --fir --fir-on-the-fly -o app_otf
-  ```
-- **`--fir-shield`**（`--target wasm32`）：WASM 線形メモリ上で Speck128/128 オンザフライ復号を行い、完了直後に線形メモリおよび鍵レジスタをゼロワイプするオプトイン保護です（詳細：[WebAssembly 1.0 & `.jjs`](WebAssembly-and-JJS-ja)）。
-  ```bash
-  ./judeccaFIR build examples/web_demo.jjs --target wasm32 --fir-shield --web-out dist_web
-  ```
-
-### ナンス必須 TCP リース（`firl-serve --require-nonce`）
-リプレイ攻撃を防ぐため、すべての TCP リースクライアントに新しいセッションナンスの提示を必須化します。
-```bash
-./judeccaFIR firl-serve --bind 127.0.0.1:9443 --key-hex "$KEY" --require-nonce
-```
-
-### ブラウザ向け Web リースサーバー（`firl-web-serve`）
-`--fir-shield` 付き WebAssembly アプリ向けに、サーバーシークレット付き **HMAC-SHA256** による `/lease` 証明検証（`FIRL_PROOF_SECRET` / `--proof-secret` / 一時 CSPRNG。`v1.4.4` 以降は未認証証明を拒否）・OS CSPRNG IP 紐付けナンス・HTTP/FIRL スマグリング拒否・定数時間 `fir_ct_eq`・IP 単位レート制限（HTTP `429`。ループバック上でプロキシ信頼を明示しない限り偽装された `X-Forwarded-For` / `CF-Connecting-IP` を無視）・Slowloris 5 秒デッドラインを備えたオリジン限定 `FIRL:` リースを配信します。
-```bash
-./judeccaFIR firl-web-serve \
-  --bind 127.0.0.1:9444 \
-  --key-hex "$KEY" \
-  --origin https://app.example.com \
-  --ttl 60 \
-  --rate-limit 30
+./judeccaFIR build examples/web_demo.jjs --target wasm32 --fir-shield --web-out dist_web
 ```
 
 > **`v1.4.5` `--web-out` `loader.js` の変更**: 旧 `proofMix` は削除されました。`loader.js` は `/api/lease-proof`（`window.__JUDECCA_LEASE_PROOF_URL__` で上書き可能、`credentials: 'include'`）から署名済み証明（またはプロキシ経由リース）を取得します。`FIRL_PROOF_SECRET` は必ず認証済みバックエンドにのみ保持し、ブラウザ JS には**決して**埋め込まないでください。
 >
 > **`v1.4.6` `lease_proxy_example.py` の変更**: `--fir-lease` 設定時（`--fir-shield` ビルドを含む）に生成されます。既定で `127.0.0.1:19460` を使用し、`FIRL_PROOF_SECRET` と `SESSION_TOKEN` の両方がないと起動を拒否、Bearer／Cookie 認証を定数時間で検証します（不一致時は `401`）。公開ウェブルートからは**絶対に**配信しないでください。
+>
+> **正直な注意点（Tier 2）:** 有効なトークン／セッションを持つ**正規ユーザー**がローカルでバイナリ／WASM を実行する場合、実行中の自身の RAM から復号済みコードをダンプすることは依然可能です。機密ロジックをクライアント RAM に一切入れてはならない場合は **Tier 3** を使用してください。
+
+### ネイティブ揮発ワイプ（`--fir-on-the-fly`）
+実行直後に復号済みランタイムバッファを `fir_secure_zero` で揮発ゼロ消去します。
+```bash
+./judeccaFIR build app.jds --fir --fir-on-the-fly -o app_otf
+```
+
+## Tier 3 — サーバー側リモート・エンクレーブ（`--fir-enclave` & `firl-web-serve` `POST /rpc`）
+
+正規ユーザーであっても**機密ロジックをクライアント RAM に一切載せてはならない**場合に使用します。
+- **`--fir-enclave`** は純粋な機密関数を **`0600` の `.firsrv` バイトコードバンドル**へコンパイルし、`firl-serve`（ネイティブ X25519 認証 RPC）または `firl-web-serve`（セッション HMAC 認証 **`POST /rpc`**）上に配置します。
+- サーバーは **ゼロシステムコール・100 万命令フューエル制限サンドボックス** 内で `.firsrv` 関数を実行します。
+- クライアントバイナリには **機密関数のコードが 0 バイト** しか含まれず（X25519 認証または Web セッション HMAC 認証 RPC スタブのみ）、正規ユーザーがクライアント上で `gdb` を実行しても機密ロジックをダンプできません。`FIR_USER_TOKEN` の失効で即座に実行を停止します。
+
+```bash
+# 認証済み RPC スタブ付きクライアント＋0600 .firsrv サーバーバンドルをビルド（詳細は ./judeccaFIR --help）
+./judeccaFIR build app.jds --fir-enclave -o app_enclave
+```
 
 ## `v1.3.0` オプトイン保護スイート
 
@@ -158,11 +172,12 @@ KEY="$(printf '%02x' $(seq 1 32))"
   ```
 
 ### 3. Shield プロファイル（`--shield=max` / `--shield=stealth`）＆ 文字列暗号化（`--enc-strings`）
-ネイティブ保護バイナリ向けのオプトイン強化プロファイルです。
-- **`--enc-strings`**：コンパイル時に文字列リテラルを XOR 暗号化し、バイナリ内に平文文字列を残しません。
-- **`--shield=max` / `--shield=stealth`**：`--with-stdlib` の C パス**専用**（単独 `--fir` では**動作しません**）。対象関数をビルドごとにランダム化された **46 ハンドラのポリモーフィック・スタック VM**（`fir_poly_vm_build_map` によるオペコード順列化＋XOR ストリームマスク済みバイトコード）へローワリングし、**MBA（Mixed Boolean-Arithmetic）** と `volatile` 分割定数エンコーディングを適用します。さらに `--enc-strings` と実行時の **`0xCC`（INT3）ソフトウェアブレークポイント検知**／Linux **`TracerPid` 検知** を組み合わせ、デバッガや改ざんを検知した場合は静かにデコイ経路へ分岐します。密な算術ループで **約 21× の実行時間オーバーヘッド** を伴います（`v1.4.3` の独立テストによる実測）。
+Tier 1 と組み合わせて利用できるオプトイン強化プロファイルです（`v1.4.7`）。
+- **`--enc-strings`**：コンパイル時に文字列リテラルを暗号化（Tier 1 VM 内の `FPVM_STR` / XOR マスキング）し、バイナリ内に平文文字列を残しません。
+- **`--shield=max` / `--shield=stealth`**：**Tier 1 強化ポリモーフィック VM + MBA v2**（関数別独立鍵 `HMAC-SHA256(seed, src_hash || fn_id)`、64 スロット computed-goto ランナー（20M mod-LCG で `v1.4.3` の `24×` から `5.7×` へ約 4.2× 高速化）、二重 MBA エイリアス、アフィン・スタック符号化、`FPVM_STR` & `FPVM_HOSTCALL`、グローバル `_fv_m`/`vm_seed` なし）に、サイレントなアンチデバッグ汚染（`0xCC`/INT3 および Linux `TracerPid` 検査）を組み合わせます。
 ```bash
-./judeccaFIR build app.jds --with-stdlib --shield=max -o app_max
+./judeccaFIR build app.jds --fir --shield=max -o app_max
+./judeccaFIR build app.jds --with-stdlib --fir -o app_stdlib_vm
 ./judeccaFIR build app.jds --fir --shield=stealth -o app_stealth
 ```
 
@@ -197,17 +212,27 @@ KEY="$(printf '%02x' $(seq 1 32))"
 ./judeccaFIR build app.jds --fir --sym-dict words.txt -o app_remapped
 ```
 
-## 正直な脅威モデルとセキュリティ境界マトリクス
+## 正直な脅威モデルとセキュリティ境界マトリクス（`v1.4.7`）
 
-Judecca FIR は、静的な抜き取り・無断再配布・ビルド資産の流出を実務的に防ぐために設計されていますが、クライアント側のハードウェアやカーネルを完全に支配する攻撃者に対して不可能な保証を主張するものではありません。配備要件に応じて以下の境界を前提に保護層を選択してください。
+Judecca FIR はオフラインバイナリに不可能な保証を主張せず、**3 つの正直なセキュリティ層**へ役割を分離しています。要件に合わせて適切な層を選択してください。
 
-| 脅威シナリオ | 到達結果 | 有効な保護機能 | 運用上の指針 |
+| 脅威シナリオ | 到達結果 | 適用層 / 機能 | 正直な運用指針 |
 |---|---|---|---|
-| **オフライン静的解析**（IDA / Ghidra / `strings` / 自動スキャナ） | **静的コスト増大 / リース必須化** | `--fir` / `--with-stdlib --shield=max` + `FIRL:` リース | 暗号化ホールブロブ `FIR2` コンテナ、4 シェア鍵分割、46 ハンドラ・ポリモーフィック・スタック VM（`fir_poly_vm_build_map`、`--with-stdlib --shield=max` のみ）、MBA + `volatile` 分割定数、XOR 文字列暗号化（`--enc-strings`）により、生の定数を `.text` / `.rodata` に平文イミディエイトとして出さず簡易的な静的・自動解析コストを引き上げます。なお、**オフラインの `--fir` および `--shield=max` バイナリは実行なしに静的にアンパック／デバーチャライズすることも可能**です（復号鍵・マスクがバイナリ内部に含まれ、順列アルゴリズムがオープンソースであるため）。 |
-| **256-bit `--seed` 無しのソースコード流出** | **サイレントデコイ（Silent decoy）** | `forge-bind` + Personal Forge `.j9` | 公開リリースバイナリは全ユーザーで同一であり、固有性は 256-bit `--seed`（またはローカル再ビルド）から得られます。一致するシードが無い場合、封印済み `.j9`（`v1.4.3` では HMAC-SHA256 ナンス）は `build`/`run` 時に静かにデコイへコンパイル・展開されます。 |
-| **ソースコード＋コンパイラ本体の同時流出** | **2FA 無しで遮断（Blocked without 2FA）** | `--2fa-local`（TOTP + PIN） / `--2fa-discord`（1 回限りの承認＋通知） | オフラインの RFC 6238 TOTP + 10,000 ラウンド PIN HMAC-SHA256（`--2fa-local`）、または Discord 上の帯域外 1 回限り承認（`--2fa-discord`、所有者へ通知）を通過しない限り保護ビルドは fail-closed で停止します。 |
-| **Web サイトの無断クローン**（`wget` / ミラー / クロスオリジン埋め込み） | **サイレントデコイ `4040`** | `--fir-shield` + `firl-web-serve` + `ui.enc` + 厳格な CSP | オリジン固定の `firl-web-serve` が正規外 `Origin` を拒否し、`--fir-shield` / `fir_decoy_guard` が `ui.enc`（AES-256-GCM）を復号せず静かにデコイコード `4040` を返します。厳格な CSP によりスクリプト注入も抑止します。 |
-| **動的解析・メモリダンプ・デバッガを用いる熟練した攻撃者** | **解析コスト増幅のみ（Cost-amplified only）** | `--fir-on-the-fly` + `--with-stdlib --shield=max`（`0xCC` / `TracerPid`） + `poly-vm` | **自己完結型のオフラインバイナリはすべてユーザー空間で実行されます。** 動的解析やメモリダンプを行う熟練した攻撃者は実行時の挙動を観測でき、**オフラインの `--fir` および `--shield=max` バイナリは実行なしに静的にアンパック／デバーチャライズすることも可能**です（鍵・マスクがバイナリ内部に含まれ、順列アルゴリズムがオープンソースであるため）。`--shield=max` は数学的に破られない DRM ではなく簡易的な静的・自動解析コストを引き上げる仕組み（密な算術ループで **約 21× の実行時間オーバーヘッド**、`v1.4.3` 独立テスト実測）のため、代替不可能な秘密鍵や課金・権威状態は必ずサーバー側 API に置いてください。 |
+| **オフライン静的解析**（IDA / Ghidra / `strings` / 自動アンパッカ） | **静的・自動解析コスト増大（Tier 1）** | **Tier 1**（`--fir` / `--fir --shield=max` / `--with-stdlib --fir`） | 強化 Poly-VM + MBA v2 により関数別 `HMAC-SHA256(seed, src_hash || fn_id)` 独立鍵（グローバル `_fv_m`/`vm_seed` なし）、64 スロット computed-goto ランナー（`v1.4.3` 比 約 4.2× 高速化、20M mod-LCG で `24×`→`5.7×`）、二重 MBA エイリアス、アフィン・スタック符号化、`FPVM_STR` / `FPVM_HOSTCALL`（`galaga.jds` 全 7/7 関数）、サイレントなアンチデバッグ汚染を適用します。**正直な限界:** 外部シークレットなしでローカル実行される自己完結オフラインバイナリは、専用の動的・シンボリック解析ツールを用いる熟練解析者なら最終的に解析可能です。 |
+| **鍵・トークンなしでのオフライン抽出や Web クローン** | **遮断 — クライアント内復号鍵 0 B（Tier 2）** | **Tier 2**（`--external-key`、`--fir-lease` + `firl-serve` V3、WASM `--fir-shield` + `firl-web-serve` V3） | クライアントバイナリ・ブラウザファイル内に復号鍵が 1 バイトもありません。`--external-key`（`FIR3` AEAD）は `FIR_EXEC_KEY` 必須、`--fir-lease` はエフェメラル X25519 + HKDF-SHA256 + AEAD・失効可能な `FIR_USER_TOKEN`（`--user-tokens-file`）・バイナリ固有鍵 `K_bin`（L1 侵害でも L2 に影響なし）、WASM `--fir-shield` は **233 B デコイ専用 `app.wasm`**（ユーザーコード 0 B）＋ `JWE3` `payload.enc`（`/api/lease-proof` 背後）で保護します。**正直な限界:** 有効なトークン／セッションを持つ**正規ユーザー**がローカル実行中に自身の RAM から復号済みコードをダンプすることは依然可能です。 |
+| **正規ユーザーがクライアントで `gdb` / RAM ダンプして機密ロジックを抽出** | **遮断 — クライアント内機密コード 0 B（Tier 3）** | **Tier 3**（`--fir-enclave`、`firl-serve` X25519 RPC、`firl-web-serve` `POST /rpc`、`0600` `.firsrv`） | 純粋な機密関数を `0600` `.firsrv` バンドルへコンパイルし、サーバー側のゼロシステムコール・100 万命令フューエル制限サンドボックス上で実行します。クライアントバイナリには機密関数が **0 バイト** しか存在せず（認証済み RPC スタブのみ）、正規ユーザーが `gdb` を動かしても機密ロジックをダンプできず、`FIR_USER_TOKEN` 失効で即座に停止します。 |
+| **256-bit `--seed` 無しのソースコード流出** | **サイレントデコイ** | `forge-bind` + Personal Forge `.j9` | 公開リリースバイナリは全ユーザーで同一であり、固有性は 256-bit `--seed`（またはローカル再ビルド）から得られます。一致するシードが無い場合、封印済み `.j9`（鍵付き HMAC-SHA256 ナンス）は `build`/`run` 時に静かにデコイへコンパイル・展開されます。 |
+| **ソースコード＋コンパイラ本体の同時流出** | **2FA 無しで遮断** | `--2fa-local`（TOTP + PIN） / `--2fa-discord`（1 回限りの承認＋通知） | オフラインの RFC 6238 TOTP + 10,000 ラウンド PIN HMAC-SHA256（`--2fa-local`）、または Discord 上の帯域外 1 回限り承認（`--2fa-discord`、所有者へ通知）を通過しない限り保護ビルドは fail-closed で停止します。 |
+
+## `v1.4.7` セキュリティ・アーキテクチャ再設計（K1・K2・K4）
+
+| 層 / 領域 | `v1.4.7` での刷新内容 |
+|---|---|
+| **Tier 1 — 強化 Poly-VM + MBA v2** | オフライン Linux の `--fir` / `--shield=max` / `--with-stdlib --fir` ビルドにおいて旧自己鍵付き `FIR2` 素 x86 ラッパーを置換：関数別独立鍵 `HMAC-SHA256(seed, src_hash || fn_id)`（グローバル `_fv_m`/`vm_seed` 廃止）、64 スロット computed-goto ランナー（`v1.4.3` 比 約 4.2× 高速化、20M mod-LCG で `24×`→`5.7×`）、二重 MBA エイリアス、アフィン・スタック符号化、`FPVM_STR` & `FPVM_HOSTCALL`（`galaga.jds` 全 7/7 関数）、サイレントなアンチデバッグ汚染。 |
+| **Tier 2 — ネイティブ `--external-key`（`FIR3` AEAD）** | バイナリ内の復号鍵 0 バイト；SHA-256 CTR + Encrypt-then-MAC `HMAC-SHA256`（`FIR3`）で暗号化し、実行時に `FIR_EXEC_KEY` を要求。 |
+| **Tier 2 — ネイティブ リース V3（`firl-serve` + `firl-keygen`）** | 純 C11 エフェメラル **X25519（RFC 7748）+ HKDF-SHA256（RFC 5869）+ AEAD** over TCP（静的 `AK`/`MK` なし、平文 `CHALLENGE`/`LEASE` なし、`FIR_LEASE` リプレイ不可）、失効可能なユーザー別 `FIR_USER_TOKEN`（`--user-tokens-file`）、バイナリ固有鍵 `K_bin = HMAC-SHA256(master_key, "JUDECCA-BIN-KEY-V3\0" || bin_id)`、および X25519 サーバー鍵ペア生成用の新サブコマンド `firl-keygen`。 |
+| **Tier 2 — WASM `--fir-shield` V3（`JWE3` AEAD）** | **233 B のデコイ専用 `app.wasm`**（ユーザー関数・コード 0 B — `main` 再エクスポートや `global 0` パッチ不可）を配信し、本物の WASM を `payload.enc`（`JWE3` AEAD）へ暗号化して認証済み `/api/lease-proof` 背後の `firl-web-serve` V3 から `bin_id` 鍵で提供（`--seed` 省略時は `/dev/urandom` のランダム `forge_id`）。 |
+| **Tier 3 — リモート・エンクレーブ（`--fir-enclave` & `POST /rpc`）** | 純粋な機密関数を `0600` `.firsrv` バンドルへコンパイルし、`firl-serve` / `firl-web-serve` 上のゼロシステムコール・100 万命令フューエル制限サンドボックスで実行。クライアント内機密コードは **0 バイト**（X25519 またはセッション HMAC 認証 RPC スタブのみ）、`FIR_USER_TOKEN` の失効で即座に停止。 |
 
 ## `v1.4.6` セキュリティ強化項目
 

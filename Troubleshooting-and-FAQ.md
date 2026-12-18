@@ -16,11 +16,14 @@
 - **Cause:** An `if` block returned or left a value on the stack without a matching `else` branch.
 - **Fix:** Always pair `if { ... } else { ... }` when mutating or returning inside branches.
 
-### Built `--fir --fir-key` binary exits immediately with code `5`
-- **Cause:** The executable is bound to a 2-of-2 `FIRL:` server lease, and `FIR_LEASE` is missing, tampered, or expired.
-- **Fix:** Issue a fresh lease token from the matching `fir.key`:
+### Tier 2 (`--external-key` / `--fir-lease`) or Tier 3 (`--fir-enclave`) binary exits immediately with code `5`
+- **Cause:**
+  - For Tier 2 `--external-key` (`FIR3` AEAD), `FIR_EXEC_KEY` is missing or does not match (zero key bytes are embedded in the binary).
+  - For Tier 2 `--fir-lease` (`firl-serve` V3 ephemeral X25519 + HKDF-SHA256 + AEAD) or Tier 3 `--fir-enclave`, the server is unreachable or `FIR_USER_TOKEN` is missing/revoked in `--user-tokens-file`. (`v1.4.7` Lease V3 removes legacy plaintext `CHALLENGE`/`LEASE` and `FIR_LEASE` replay.)
+- **Fix:** Provide the matching `FIR_EXEC_KEY` (for `--external-key`), or verify `firl-serve` V3 is running and pass an active `FIR_USER_TOKEN` listed in `--user-tokens-file`:
   ```bash
-  FIR_LEASE=$(judecca fir-lease --fir-key fir.key --ttl 300) ./your_app
+  FIR_EXEC_KEY="<64-hex-key>" ./your_ext_app
+  FIR_USER_TOKEN="<active-user-token>" ./your_leased_app
   ```
 
 ### GUI window doesn't open on Linux
@@ -49,8 +52,13 @@ By design (`v1.3.4`+), `./judeccaFIR` with no arguments detects whether stdin/st
 ### Why did my teammate get a different result from my `.j9` file?
 Because **Personal Forge (`FIRF1`)** seals `.j9` payloads to a specific 256-bit seed. To share the same unseal/build identity across a team or CI, store one 64-hex seed in `.fir_forge.key` and pass it to `./judeccaFIR forge-seal` / `forge-unseal` (or `--seed`).
 
+### Which security tier should I choose in `v1.4.7`?
+- **Tier 1 (`--fir` / `--fir --shield=max` / `--with-stdlib --fir`)**: Offline Hardened Poly-VM + MBA v2 (`5.7×` on 20M mod-LCG, `~4.2×` faster than `v1.4.3`, `galaga.jds` 7/7 functions). Raises static/automated reversing cost, though determined analysts with custom dynamic/symbolic tooling can still eventually reverse self-contained offline binaries.
+- **Tier 2 (`--external-key`, `--fir-lease`, WASM `--fir-shield`)**: Zero decryption key bytes inside client binaries or browser files (233 B decoy-only `app.wasm` + `JWE3` `payload.enc`), with instant revocation via `--user-tokens-file` / `FIR_USER_TOKEN`. An *authorized* user with a valid token/session running locally can still dump decrypted code from their own RAM during execution.
+- **Tier 3 (`--fir-enclave` / `firl-web-serve` `POST /rpc`)**: **0 bytes of secret functions** in the client; pure secret functions run server-side inside a `0600` `.firsrv` zero-syscall, 1M-instruction fuel-limited sandbox. Even an authorized user running `gdb` on the client cannot dump the secret logic.
+
 ### Does Judecca FIR have any external Rust crate dependencies?
-**Zero.** On `main` (`v1.4.6`), there are **0 Rust files** and **0 external crates**. Download the standalone `judeccaFIR` binary (`make download-seed`, `libc.so.6` only, `0` Rust strings, `B1 == B2` fixed-point verified) and rebuild offline with `make selfhost` using only your system C linker (`cc`).
+**Zero.** On `main` (`v1.4.7`), there are **0 Rust files** and **0 external crates**. Download the standalone `judeccaFIR` binary (`make download-seed`, `libc.so.6` only, `0` Rust strings, `B1 == B2` fixed-point verified) and rebuild offline with `make selfhost` using only your system C linker (`cc`).
 
 ### Is Judecca FIR truly free for commercial use?
 **Yes.** Judecca FIR is licensed under the **MIT License**.

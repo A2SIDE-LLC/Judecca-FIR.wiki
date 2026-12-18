@@ -1,6 +1,6 @@
 [日本語](Native-Studio-and-Wizard-ja) · [English](Native-Studio-and-Wizard) · **한국어**
 
-# 네이티브 컴파일러 스튜디오 & 대화형 마법사 (`v1.4.6`)
+# 네이티브 컴파일러 스튜디오 & 대화형 마법사 (`v1.4.7`)
 
 `v1.3.3`~`v1.4.0`부터 `judeccaFIR` 단일 바이너리 안에 **네이티브 데스크톱 컴파일러 스튜디오(`judeccaFIR gui`)**와 **입문자용 대화형 터미널 마법사(`judeccaFIR`)**가 기본 내장됩니다. 브라우저도 필요 없고, GUI 라이브러리 정적 링크도 없습니다(`ldd judeccaFIR`는 여전히 `libc.so.6` 하나에만 의존합니다).
 
@@ -119,7 +119,7 @@ flowchart LR
 - **KO / EN / JA 자동 감지**: 시스템 로캘에 맞춰 언어를 자동 선택하며, 어느 화면에서나 **`L`** 키로 즉시 전환할 수 있습니다.
 - **원클릭 퀵스타트**: 예제 `.jds` 파일을 생성하고 몇 초 만에 실행 결과를 확인합니다.
 - **폴더 파일 선택기**: 경로를 직접 입력하지 않고 디렉터리를 탐색해 `.jds` / `.jjs` / `.jai` / `.jud` / `.j9` 파일을 선택합니다.
-- **보호 프리셋**: 기본 빌드, FIR2 보호(`--fir`), 강화 보호(`--fir --shield=max --enc-strings`) 중 선택합니다.
+- **보호 프리셋**: 기본 빌드, Tier 1 오프라인 강화(`--fir`, 강화 Poly-VM + MBA v2), 최대 강화(`--fir --shield=max --enc-strings`) 중 선택합니다.
 - **`forge-bind` & 2FA 안내 설정**: 소스 리터럴 바인딩과 오프라인 TOTP + PIN 2FA 키 초기화를 단계별로 진행합니다.
 
 ---
@@ -130,7 +130,7 @@ flowchart LR
 
 | 타깃 옵션 | 출력 형식 | 상태 및 특징 |
 |---|---|---|
-| `linux-x86_64` | Linux ELF64 | **런타임 검증 완료** 기본 네이티브 타깃 (`--fir` 적용 시 약 15~18 KB) |
+| `linux-x86_64` | Linux ELF64 | **런타임 검증 완료** 기본 네이티브 타깃 (`--fir` 적용 시 Tier 1 강화 Poly-VM + MBA v2 사용) |
 | `windows-x86_64` | Windows PE32+ `.exe` | **실험적 / 스텁** 컨테이너 출력 (유효한 PE64 형식, 전체 런타임 검증 미완료) |
 | `aarch64-linux` | ARM64 Linux ELF64 | **실험적 / 스텁** 컨테이너 출력 (유효한 ELF64 형식, 전체 런타임 검증 미완료) |
 | `aarch64-macos` | Apple Silicon ARM64 Mach-O | **실험적 / 스텁** 컨테이너 출력 (유효한 Mach-O 형식, 전체 런타임 검증 미완료) |
@@ -154,6 +154,6 @@ flowchart LR
 
 ## 관련 문서
 
-- [시작하기 (Getting Started)](Getting-Started-ko) — `v1.4.6` 다운로드 및 60초 퀵스타트
-- [FIR2 Shield 및 서버 리스](FIR2-Shield-and-Server-Lease-ko) — `--fir`, `--shield=max|stealth`, 오프라인 2FA, `firl-serve` 상세 가이드
+- [시작하기 (Getting Started)](Getting-Started-ko) — `v1.4.7` 다운로드 및 60초 퀵스타트
+- [3티어 보안, 리스 V3 & 엔클레이브](FIR2-Shield-and-Server-Lease-ko) — Tier 1 Poly-VM + MBA v2(`--fir`), Tier 2 `--external-key` / X25519 리스 V3, Tier 3 `--fir-enclave` 상세 가이드
 - [도구, IDE 및 셀프 호스팅](Tools-and-IDE-ko) — 내장 LSP 3.17 서버, `bindgen`, VS Code 확장, Rust 0% 자가 재빌드

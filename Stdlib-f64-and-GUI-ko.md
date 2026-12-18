@@ -2,11 +2,11 @@
 
 # 표준 라이브러리: `f64`, 파일시스템, TCP 소켓, GUI
 
-Judecca FIR는 **Personal Forge로 셔플된 호스트콜 ID**(`FIR_HOSTCALL`)를 갖춘 무의존성 C99 표준 라이브러리(`src/fir_stdlib.rs`)를 포함하여, 순수 `.jds` 프로그램만으로 부동소수점 연산, 파일 I/O, TCP 네트워킹, 60 FPS GUI 렌더링을 수행할 수 있습니다.
+Judecca FIR는 **Personal Forge로 셔플된 호스트콜 ID**(`FPVM_HOSTCALL` / `FIR_HOSTCALL`)를 갖춘 무의존성 C99 표준 라이브러리 런타임(`runtime/fir_stdlib_rt.c` / `runtime/fir_stdlib_bridge.c`)을 포함하여, 순수 `.jds` 프로그램만으로 부동소수점 연산, 파일 I/O, TCP 네트워킹, 60 FPS GUI 렌더링을 실행할 수 있습니다.
 
 ## 순수 `.jds` 내장 GUI 및 타이밍 함수
 
-`--fir --with-stdlib`로 컴파일하면 아래 내장 함수들이 직접 `FIR2` `HostCall` 명령어로 낮춰집니다(C 글루 코드 불필요).
+`--with-stdlib --fir`로 컴파일하면 아래 내장 함수들이 직접 Tier 1 강화 Poly-VM의 `FPVM_HOSTCALL` 명령어로 내려집니다(C 글루 코드 불필요; `examples/galaga.jds` **7/7 함수 전체**가 VM 안에서 컴파일·실행됩니다).
 
 | 내장 함수 | 시그니처 | 설명 |
 |---|---|---|
@@ -25,8 +25,8 @@ Judecca FIR는 **Personal Forge로 셔플된 호스트콜 ID**(`FIR_HOSTCALL`)�
 `examples/galaga.jds`는 100% `.jds`만으로 작성된 완전한 60 FPS Galaga 아케이드 게임입니다.
 
 ```bash
-# Build a ~43 KB standalone protected Linux binary
-judecca build examples/galaga.jds --fir --with-stdlib --function main -o galaga
+# Build a ~40 KB standalone Tier 1 protected Linux binary (7/7 functions in Poly-VM + MBA v2)
+./judeccaFIR build examples/galaga.jds --with-stdlib --fir --function main -o galaga
 
 # Play interactively (SDL2 window)
 ./galaga

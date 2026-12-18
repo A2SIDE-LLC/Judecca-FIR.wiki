@@ -8,11 +8,11 @@
   </picture>
 </p>
 
-# Judecca FIR Wiki へようこそ (`v1.4.6`)
+# Judecca FIR Wiki へようこそ (`v1.4.7`)
 
-**Judecca FIR** は MIT ライセンスの **Rust 0% セルフホスティング・システムプログラミング言語**です（再現検証のため全ユーザーで同一のスタンドアロン・リリースバイナリ、20 個の `.jud` モジュール／`865` 関数、`B1 == B2` SHA-256 `1188366f0b4e0016f01fe47a05d7b48db0678a7f25e6a9a50a59c1925c367eab`、`libc.so.6` のみ依存、**コンパイラコアは LLVM 不使用**）。*（ネイティブ Linux の `--fir` および `--with-stdlib` ビルドは一時 C（`0600`）へローワリングし、システムの `cc` でコンパイルします。）*
+**Judecca FIR** は MIT ライセンスの **Rust 0% セルフホスティング・システムプログラミング言語**です（再現検証のため全ユーザーで同一のスタンドアロン・リリースバイナリ、20 個の `.jud` モジュール／`865` 関数、`B1 == B2` SHA-256 `2c14165585ccbd1c5c7af766c1ee00f8833e5b9f91ddf31372171ffedc108a4c`、`libc.so.6` のみ依存、**コンパイラコアは LLVM 不使用**）。*（ネイティブ Linux の `--fir` および `--with-stdlib` ビルドは一時 C（`0600`）へローワリングし、システムの `cc` でコンパイルします。）*
 
-相互変換可能な 5 種類の表層構文、256-bit `--seed` による固有化（**Personal Forge**）、軽量な実行ファイル保護（**FIR2 ホールブロブ・コンテナ + `--with-stdlib --shield=max` 46 ハンドラ・ポリモーフィック・スタック VM + `FIRL:` サーバーリース + オフライン／Discord 2FA**）、実行検証済みの **Linux x86-64**・**WebAssembly 1.0** ターゲット（および Windows x86-64 / Linux ARM64 / macOS ARM64 向けの実験的・スタブのコンテナ出力、`--allow-experimental-stub` が必要）、内蔵の **ネイティブ・コンパイラ Studio（`judeccaFIR gui`）** と **対話型ターミナルウィザード（`judeccaFIR`）**、さらに **パッケージマネージャ（`styx`）** とネイティブ標準ライブラリ（動的 FFI・OpenGL 3D・動的 Vulkan 1.x・並行処理・JSON・HTTPS・60 FPS GUI）を単一バイナリに統合しています。
+相互変換可能な 5 種類の表層構文、256-bit `--seed` による固有化（**Personal Forge**）、3 段階の正直なセキュリティ・アーキテクチャ（**Tier 1 オフライン強化 Poly-VM + MBA v2・Tier 2 鍵埋め込みゼロの `FIR3` / X25519 リース V3 / 233 B デコイ WASM `JWE3`・Tier 3 サーバー側 `--fir-enclave` RPC + オフライン／Discord 2FA**）、実行検証済みの **Linux x86-64**・**WebAssembly 1.0** ターゲット（および Windows x86-64 / Linux ARM64 / macOS ARM64 向けの実験的・スタブのコンテナ出力、`--allow-experimental-stub` が必要）、内蔵の **ネイティブ・コンパイラ Studio（`judeccaFIR gui`）** と **対話型ターミナルウィザード（`judeccaFIR`）**、さらに **パッケージマネージャ（`styx`）** とネイティブ標準ライブラリ（動的 FFI・OpenGL 3D・動的 Vulkan 1.x・並行処理・JSON・HTTPS・60 FPS GUI）を単一バイナリに統合しています。
 
 > [!NOTE]
 > **名前の由来**
@@ -20,7 +20,7 @@
 > - **FIR**: 正式には **Forge-Isolated Release**。非公式には **F\*ck Illegal Reversers**。
 
 > [!TIP]
-> **`v1.4.6` の新機能**: `styx` の `pkg_versions_contains` を 4 MiB 上限なしの行単位ストリーミングへ変更し、読み取りエラー時はフェイルクローズ（`HTTP 500`）；`--fir-lease` 設定時（`--fir-shield` ビルドを含む）に生成される `lease_proxy_example.py` は既定 `127.0.0.1:19460` で動作し、`FIRL_PROOF_SECRET` と `SESSION_TOKEN` の両方なしでは起動を拒否、Bearer／Cookie 認証を定数時間で検証（不一致時は `401`。公開ウェブルートからは配信しないでください）；`forge-2fa-init` で `password*`、`qwerty*`、`abcd1234`、`123456*` などの予測しやすい定番パターンを追加拒否。*（前版 `v1.4.5`：`--web-out` `loader.js` の `/api/lease-proof` 移行、`--allow-legacy-lease` 削除、追記専用 `<name>.versions` と `styx` 同時ワーカー 64 / IP 上限 4、2FA PIN 複雑性、GUI 2FA 承認ブリッジの既定クローズ。）* 最新の構成と脅威モデルは [FIR2 Shield & サーバーリース](FIR2-Shield-and-Server-Lease-ja) をご覧ください。
+> **`v1.4.7` の新機能（3 層セキュリティ再設計）**: (1) **Tier 1 オフライン強化** — オフライン Linux `--fir` / `--shield=max` / `--with-stdlib --fir` を関数別 `HMAC-SHA256` 鍵＋64 スロット computed-goto の **強化 Poly-VM + MBA v2** へ刷新（`v1.4.3` 比 約 4.2× 高速化、20M mod-LCG で `24×`→`5.7×`、`galaga.jds` 全 7/7 関数対応）；(2) **Tier 2 鍵埋め込みゼロ** — ネイティブ `--external-key`（`FIR3` AEAD＋`FIR_EXEC_KEY`）、`firl-serve` V3（純 C11 エフェメラル X25519 + HKDF-SHA256 + AEAD、`firl-keygen`、`--user-tokens-file` 即時失効対応の `FIR_USER_TOKEN`、バイナリ固有鍵 `K_bin`）、および 233 B デコイ専用 `app.wasm`＋`JWE3` `payload.enc` による WASM `--fir-shield`；(3) **Tier 3 サーバー側リモート・エンクレーブ** — `--fir-enclave` と `firl-web-serve` `POST /rpc` が純粋な機密関数を `0600` `.firsrv` サンドボックス上で実行し、クライアント内の機密コードを **0 バイト** に。*（前版 `v1.4.6`：`styx` `.versions` の無上限ストリーミングと `HTTP 500` フェイルクローズ、`lease_proxy_example.py` の認証強制、2FA PIN 拒否リスト強化。）* 詳細は [3 層セキュリティ・リース V3・エンクレーブ](FIR2-Shield-and-Server-Lease-ja) をご覧ください。
 
 ## コンパイル＆保護パイプライン
 
@@ -28,11 +28,11 @@
 flowchart LR
     S["ソース (.jds / .jjs / .jai / .jud / .j9)"] --> F["Personal Forge & forge-bind"]
     F --> T["2FA ゲート (オフライン TOTP / Discord)"]
-    T --> SH["FIR2 Shield & FIRL: リース"]
+    T --> SH["3 層セキュリティ (Poly-VM v2 · X25519 V3 · Enclave)"]
     SH --> OUT["検証済み: Linux x64 · WASM32<br/>実験的スタブ: PE64 · ARM64 Linux/macOS"]
 ```
 
-## `v1.4.6` クイック一覧
+## `v1.4.7` クイック一覧
 
 | 機能 | 起動コマンド | 特徴 |
 |---|---|---|
@@ -43,7 +43,7 @@ flowchart LR
 
 ## はじめに（初心者向けパス — Rust 不要）
 
-1. **[はじめに (Getting Started)](Getting-Started-ja)** — `v1.4.6` の `judeccaFIR` バイナリをダウンロードし、60 秒で最初のプログラムを実行します。
+1. **[はじめに (Getting Started)](Getting-Started-ja)** — `v1.4.7` の `judeccaFIR` バイナリをダウンロードし、60 秒で最初のプログラムを実行します。
 2. **[ネイティブ Studio & 対話型ウィザード](Native-Studio-and-Wizard-ja)** — `judeccaFIR gui`（4 タブ・エディタショートカット・オフライン QR/TOTP・タイリング WM 対応）と `judeccaFIR` 対話型ウィザードの使い方。
 3. **[チュートリアル：ゼロからゲーム開発まで](Tutorials-Zero-to-Game-ja)** — 5 行の計算機から 25 行の動く GUI アプリまで、コピペで試せる 4 つのチュートリアル。
 4. **[JDS 言語リファレンス](JDS-Language-Reference-ja)** — `.jds` の構文、型、ループ、構造体、予約語の完全チートシート。
@@ -53,10 +53,10 @@ flowchart LR
 
 6. **[5 層構文ガイド](5-Tier-Syntax-ja)** — `.jds`・`.jai`・`.jud`・`.j9`・Ghost ステルス構文と可逆トランスパイル。
 7. **[Personal Forge (FIRF1)](Personal-Forge-ja)** — シードごとの 256-bit 固有化、二重層 `.j9` 封印（HMAC-SHA256 ナンス、`build`/`run` での自動開封とサイレントデコイ）、および `--forge-state`。
-8. **[FIR2 Shield & サーバーリース](FIR2-Shield-and-Server-Lease-ja)** — 暗号化ホールブロブ `FIR2` コンテナ、`--shield=max` 46 ハンドラ・ポリモーフィック・スタック VM（MBA + `volatile` 分割定数）、`firl-serve` リース、`forge-bind`、オフライン／Discord 2FA、および正直な脅威モデル。
+8. **[3 層セキュリティ・リース V3・エンクレーブ](FIR2-Shield-and-Server-Lease-ja)** — Tier 1 強化 Poly-VM + MBA v2（`--fir`）、Tier 2 鍵ゼロ `FIR3` / X25519 リース V3（`firl-keygen` / `FIR_USER_TOKEN`）/ WASM `JWE3`、Tier 3 `--fir-enclave`（`0600` `.firsrv` サンドボックス）、`forge-bind`、2FA、および正直な脅威モデル。
 9. **[標準ライブラリ：f64・FS・ソケット・GUI](Stdlib-f64-and-GUI-ja)** — 純粋な `.jds` による 60 FPS GUI（`examples/galaga.jds`、手書き C 不要）、`f64` 数値計算、ファイル操作、TCP ネットワーク。
 10. **[並行処理・JSON・HTTP/HTTPS (TLS)](Concurrency-JSON-and-HTTP-ja)** — マルチスレッド、アトミック、ミューテックス、有界 MPMC チャネル、`.jds` 文字列リテラル & JSON、`dlopen(libssl)` による HTTPS (TLS)。
 11. **[動的 FFI・OpenGL GPU 3D・ネイティブ Vulkan 1.x](FFI-OpenGL-and-Vulkan-ja)** — ゼロ静的リンク設計、Rust 風動的 FFI（`ffi_*`）、C ヘッダ自動バインディング生成（`bindgen`）、OpenGL 3D（`gl3d_*`）、動的 Vulkan 1.x（`vk_*` & `vk3d_*`）。
-12. **[WebAssembly 1.0 (`--target wasm32`) & `.jjs` Web フロントエンド](WebAssembly-and-JJS-ja)** — Zero-LLVM / Zero-Emscripten の `.wasm` 直接出力（約 455 B〜955 B）、JS 風 `.jjs` 構文、`--web-out <dir>` バンドラ、Personal Forge & サイレントデコイゲート。
+12. **[WebAssembly 1.0 (`--target wasm32`) & `.jjs` Web フロントエンド](WebAssembly-and-JJS-ja)** — Zero-LLVM / Zero-Emscripten の `.wasm` 直接出力（約 455 B〜955 B）、JS 風 `.jjs` 構文、`--web-out <dir>` バンドラ、および 233 B デコイ専用 `app.wasm`＋`JWE3` `payload.enc`＋`POST /rpc` による `--fir-shield` / `firl-web-serve` V3。
 13. **[パッケージマネージャ (`styx`)](Package-Manager-ja)** — `judeccaFIR styx`（互換エイリアス `pkg`）、`judecca.toml` / `judecca.lock`、ローカル＆Git 依存管理、`E5001` / `E5002` 改ざん検知。
-14. **[ツール・IDE・セルフホスティング](Tools-and-IDE-ja)** — ネイティブ Studio、対話型ウィザード、組み込み LSP 3.17 サーバー（`judeccaFIR lsp`）、`bindgen`、VS Code 拡張、および Rust 0% の `v1.4.6` 自己再ビルド（`B1 == B2` 不動点）。
+14. **[ツール・IDE・セルフホスティング](Tools-and-IDE-ja)** — ネイティブ Studio、対話型ウィザード、組み込み LSP 3.17 サーバー（`judeccaFIR lsp`）、`bindgen`、`firl-keygen`、VS Code 拡張、および Rust 0% の `v1.4.7` 自己再ビルド（`B1 == B2` 不動点）。

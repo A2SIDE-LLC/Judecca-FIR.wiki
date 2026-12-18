@@ -1,28 +1,38 @@
 [日本語](FIR2-Shield-and-Server-Lease-ja) · [English](FIR2-Shield-and-Server-Lease) · **한국어**
 
-# FIR2 Shield 및 서버 리스 (`FIRL:` — `v1.4.6`)
+# 3티어 보안 아키텍처, 리스 V3 & 원격 엔클레이브 (`v1.4.7`)
 
 `--fir`는 JUDECCA 프로그램을 **Linux x86-64 (ELF64)**용 보호된 단독 네이티브 실행 파일(및 WebAssembly용 `--target wasm32 --fir-shield`)로 컴파일합니다. 비-Linux 네이티브 타깃(**Windows x86-64 (PE32+ `.exe`)**, **AArch64 Linux (정적 ELF64)**, **Apple Silicon macOS (ARM64 Mach-O 64-bit)**)은 현재 유효한 컨테이너/파일 형식 출력을 생성하는 **실험적/스텁** 수준이며, `v1.4.4`부터 **`--allow-experimental-stub`을 명시하지 않으면 기본 거부**됩니다. 전체 런타임 검증은 Linux x86-64와 WASM32에 집중되어 있습니다. 컴파일러 코어는 **Rust 0% · LLVM 미사용**이며, 네이티브 Linux `--fir` 빌드는 코드를 임시 C 파일(`0600`)로 내려보낸 뒤 시스템 `cc`(GCC/Clang 등)로 `-fno-ident -Wl,--build-id=none` 옵션을 붙여 컴파일합니다(`v1.4.3` 기준).
 
-## FIR2 보호 아키텍처
+## 3단계 정직한 보안 티어 (`v1.4.7`)
+
+**`v1.4.7`**에서는 오프라인 Linux 빌드의 기존 자체 키 `FIR2` 전체 블롭 평문 x86 래퍼를 **세 가지 명확하고 정직한 보안 티어**로 재설계해, 실제 위협 모델에 맞는 보호 수준을 직접 선택할 수 있습니다.
 
 ```mermaid
 flowchart TD
-    SRC["소스 (.jds / .j9) + forge-bind"] --> GATE["2FA 게이트 (--2fa-local TOTP+PIN / --2fa-discord / Studio 03 2FA)"]
-    GATE --> BUILD["FIR2 컨테이너 + --shield=max (46핸들러 Poly-VM + MBA)"]
-    BUILD --> BIN["보호 바이너리 (--shield=max|stealth + --enc-strings)"]
-    BIN --> RUN{"런타임 검증"}
-    RUN -- "온라인 리스 통과 (--fir-lease)" --> EXEC["전체 블롭 복호화 -> 실행 -> 소거"]
-    RUN -- "변조 / 디버거 감지 (0xCC / TracerPid)" --> DECOY["무음 디코이 경로"]
-    RUN -- "리스 없음 / 만료" --> FAIL["페일 클로즈 (exit 5)"]
+    SRC["소스 (.jds / .jjs / .j9) + forge-bind"] --> GATE["2FA 게이트 (--2fa-local TOTP+PIN / --2fa-discord / Studio 03 2FA)"]
+    GATE --> T1["Tier 1: 오프라인 강화<br/>--fir / --shield=max / --with-stdlib --fir<br/>64-슬롯 Poly-VM + MBA v2 (함수별 HMAC-SHA256)"]
+    GATE --> T2["Tier 2: 내장 키 제로<br/>--external-key (FIR3 AEAD) · --fir-lease (X25519 V3)<br/>WASM --fir-shield (233 B 디코이 + JWE3 payload.enc)"]
+    GATE --> T3["Tier 3: 서버 측 원격 엔클레이브<br/>--fir-enclave (네이티브 X25519 RPC) / POST /rpc<br/>0600 .firsrv 샌드박스 (클라이언트 내 비밀 코드 0 B)"]
 ```
 
-1. **암호화된 전체 블롭 `FIR2` 컨테이너 및 소거**: `--fir`는 페이로드를 암호화된 **전체 블롭(whole-blob) `FIR2` 컨테이너**로 감쌉니다(실행 시 복호화하고 종료 후 소거하며, **아직** 함수별 개별 복호화는 지원하지 않습니다).
-2. **4-셰어 키 분할**: 컨테이너 키는 연속된 리터럴로 저장하지 않고 4개의 대수적 셰어로 나누어 런타임에 재구성합니다.
-3. **46-핸들러 다형성 스택 VM (`--with-stdlib --shield=max`)**: `--with-stdlib --shield=max` C 경로 **전용**(단독 `--fir`에서는 **미동작**). 대상 함수를 빌드마다 무작위화된 **46-핸들러 다형성 스택 VM**(`fir_poly_vm_build_map`을 통한 옵코드 순열화 + XOR 스트림 마스킹 바이트코드)으로 내리고, **MBA(Mixed Boolean-Arithmetic)** 및 `volatile` 분할 상수 인코딩을 적용해 원본 상수가 `.text`/`.rodata`에 평문 즉시값으로 노출되지 않게 합니다. 촘촘한 산술 루프에서 **약 21× 실행 시간 오버헤드**가 발생합니다(독립 `v1.4.3` 테스트 실측).
-4. **디코이 함수 풀**: 인자와 검사 결과에 의존하는 디코이 함수가 실제 코드와 교차 배치됩니다.
+| 티어 | 모드 / 플래그 | 키 및 코드 위치 | 정직한 보안 경계 |
+|---|---|---|---|
+| **Tier 1 — 오프라인 강화** | `--fir`, `--fir --shield=max`, `--with-stdlib --fir` | 함수별 `HMAC-SHA256` 키가 포함된 단독 오프라인 바이너리 | 정적·자동 역공학 비용을 높입니다(`20M` mod-LCG `5.7×`, `v1.4.3` 대비 약 4.2× 빠름). 외부 비밀 없이 로컬에서 실행되므로 맞춤형 동적·심볼릭 도구를 쓰는 숙련 분석가라면 결국 역공학할 수 있습니다. |
+| **Tier 2 — 외부 키 및 인증된 X25519 리스 V3** | `--fir --external-key`, `--fir --fir-lease` + `firl-serve` V3, WASM `--fir-shield` + `firl-web-serve` V3 | 클라이언트 바이너리·브라우저 파일 내 복호화 키 **0바이트** (`233 B` 디코이 전용 `app.wasm`) | 오프라인 정적 추출을 차단하고 사용자별 즉시 철회(`--user-tokens-file`)를 지원합니다. 다만 유효한 토큰/세션을 가진 **인가된 사용자**가 로컬에서 실행할 때는 자신의 RAM에서 복호화된 코드를 여전히 덤프할 수 있습니다. |
+| **Tier 3 — 서버 측 원격 엔클레이브** | `--fir-enclave`, `firl-serve`, `firl-web-serve` `POST /rpc`, `0600` `.firsrv` | 클라이언트 내 비밀 함수 **0바이트**; 순수 비밀 함수는 서버의 제로 시스템콜·100만 명령 연료 제한 샌드박스에서 실행 | 인가된 사용자가 클라이언트에서 `gdb`를 돌려도 비밀 로직을 덤프할 수 없으며, `FIR_USER_TOKEN` 철회 시 실행이 즉시 중단됩니다. |
 
-## 크로스 플랫폼 실행 파일 빌드 (`judeccaFIR 1.4.6`)
+### Tier 1 — 오프라인 강화 (`--fir` / `--fir --shield=max` / `--with-stdlib --fir`)
+오프라인 Linux 빌드에서 `v1.4.7`은 기존 자체 키 `FIR2` 평문 x86 래퍼를 **강화 다형성 VM + MBA v2**로 교체했습니다.
+1. **함수별 독립 키**: 각 함수가 `HMAC-SHA256(seed, src_hash || fn_id)`로 독립 키를 유도하며, 전역 `_fv_m`이나 `vm_seed`가 없습니다.
+2. **64-슬롯 computed-goto 러너**: **`v1.4.3` 대비 약 4.2× 빠름** (`20M` mod-LCG 촘촘한 루프에서 `24×` → `5.7×`).
+3. **이중 MBA 별칭 & 아핀 스택 인코딩**: 이중 Mixed Boolean-Arithmetic 별칭과 아핀(affine) 스택 인코딩으로 연산과 스택 흐름을 감춥니다.
+4. **`FPVM_STR` & `FPVM_HOSTCALL`**: 문자열 암호화와 표준 라이브러리 호스트콜을 VM에서 직접 처리하여 **`examples/galaga.jds` 7/7 함수 전체**를 VM 안에서 컴파일·실행합니다.
+5. **무음 안티디버그 오염 (taint corruption)**: 디버깅이나 변조를 감지하면 눈에 띄는 오류 없이 실행 상태를 조용히 오염시킵니다.
+
+> **정직한 위협 모델 (Tier 1):** 외부 비밀 없이 로컬에서 단독 실행되는 오프라인 바이너리이므로 맞춤형 동적·심볼릭 도구를 쓰는 숙련 분석가라면 결국 역공학할 수 있습니다. Tier 1은 깨지지 않는 오프라인 DRM이 아니라 정적·자동 역공학 비용을 높이는 계층입니다.
+
+## 크로스 플랫폼 실행 파일 빌드 (`judeccaFIR 1.4.7`)
 
 | 타깃 | 별칭 | 출력 형식 | 상태 |
 |---|---|---|---|
@@ -60,66 +70,70 @@ file app_arm64_macos
 # app_arm64_macos: Mach-O 64-bit arm64 executable
 ```
 
-## 실시간 서버 리스 바인딩 (`firl-serve` + `--fir-lease`)
+## Tier 2 — 외부 키 (`FIR3` AEAD) & 인증된 X25519 리스 V3
 
-가벼운 오프라인 재사용을 막기 위해 빌드를 실시간 `FIRL:` TCP 리스 서버(`firl-serve`; `v1.4.4`부터 유휴 타임아웃 포함 논블로킹 동시 `poll()` 루프로 유휴 연결 DoS 완화, `v1.4.5`에서 `--allow-legacy-lease` 제거되어 미인증 레거시 리스 차단 및 플래그 전달 시 종료 코드 `2` 반환)에 바인딩할 수 있습니다.
+Tier 2는 **클라이언트 바이너리와 브라우저 파일 내부에 복호화 키 바이트를 단 1바이트도 포함하지 않습니다.**
 
-### 1단계: `FIRL:` 리스 서버 시작
+### 네이티브 외부 키 모드 (`--fir --external-key`, `FIR3` AEAD)
+실행 페이로드를 **`FIR3` AEAD**(`SHA-256 CTR` + Encrypt-then-MAC `HMAC-SHA256`)로 암호화합니다. 출력 바이너리에는 복호화 키가 전혀 없으며 실행 시 `FIR_EXEC_KEY`를 전달해야 합니다.
+
 ```bash
-KEY="$(printf '%02x' $(seq 1 32))"
-./judeccaFIR firl-serve --bind 127.0.0.1:9443 --key-hex "$KEY" &
+./judeccaFIR build app.jds --fir --external-key -o app_ext
+FIR_EXEC_KEY="$KEY_HEX" ./app_ext
 ```
 
-### 2단계: 리스 바인딩 실행 파일 빌드
+### 네이티브 인증된 X25519 리스 V3 (`firl-keygen` + `firl-serve` V3 + `--fir-lease`)
+`v1.4.7`은 `firl-serve`와 `--fir-lease`를 순수 C11 기반 **리스 V3**로 전면 교체했습니다.
+- **임시 X25519(RFC 7748) + HKDF-SHA256(RFC 5869) + AEAD** TCP 통신: 바이너리 내 정적 `AK`/`MK` 제거, 평문 `CHALLENGE`/`LEASE` 제거, `FIR_LEASE` 재전송 차단.
+- **즉시 철회 가능한 사용자별 토큰 (`FIR_USER_TOKEN` + `--user-tokens-file`)**: 실행마다 사용자별 `FIR_USER_TOKEN`을 검증하며 `--user-tokens-file`에서 토큰을 빼면 즉시 차단됩니다.
+- **바이너리별 키 격리**: 고유 키 `K_bin = HMAC-SHA256(master_key, "JUDECCA-BIN-KEY-V3\0" || bin_id)`를 유도해 바이너리 L1이 노출되어도 바이너리 L2에 대한 정보는 전혀 드러나지 않습니다.
+- **X25519 키쌍 생성 (`firl-keygen`)**: X25519 서버 키쌍을 생성하는 새 서브커맨드를 제공합니다.
+- **논블로킹 동시성**: 유휴 타임아웃 포함 `poll()` 루프(`v1.4.4`)와 `--allow-legacy-lease` 영구 제거(`v1.4.5`, 종료 코드 `2`)를 유지합니다.
+
 ```bash
-./judeccaFIR build app.jds --fir \
-  --fir-lease 127.0.0.1:9443 \
-  --fir-key-hex "$KEY" \
-  -o app_leased
+# 1단계: X25519 서버 키쌍 생성 (전체 firl-serve V3 옵션은 ./judeccaFIR --help 참고)
+./judeccaFIR firl-keygen
+
+# 2단계: --user-tokens-file로 firl-serve V3 실행 (사용자별 토큰 즉시 철회)
+# 3단계: 리스 V3 실행 파일 빌드 후 FIR_USER_TOKEN으로 실행
+./judeccaFIR build app.jds --fir --fir-lease 127.0.0.1:9443 -o app_leased
+FIR_USER_TOKEN="<user-token>" ./app_leased; echo "server ON exit=$?"
+# 서버 종료 또는 FIR_USER_TOKEN 누락·철회 시 -> 페일 클로즈 (exit=5)
 ```
 
-### 3단계: 온라인 통과 및 오프라인 차단 검증
+### WASM Shield V3 (`--target wasm32 --fir-shield` + `firl-web-serve` V3)
+- **233 B 디코이 전용 `app.wasm`**만 배포합니다(**사용자 함수·코드 0바이트** — `main` 재익스포트나 `global 0` 1바이트 패치가 원천 불가).
+- 실제 WebAssembly 모듈은 `payload.enc`(**`JWE3` AEAD**)로 암호화하며, 인증된 `/api/lease-proof` 뒤의 `firl-web-serve` V3가 `bin_id`별 키로 제공합니다.
+- `--seed`를 생략하면 `/dev/urandom` 난수 `forge_id`를 생성합니다.
+- 서버 비밀 기반 키드 **HMAC-SHA256** `/lease` 증명 검증(`FIRL_PROOF_SECRET` / `--proof-secret` / 임시 CSPRNG), OS CSPRNG IP 바인딩 난스, HTTP/FIRL 스머글링 차단, 상수 시간 `fir_ct_eq`, IP별 속도 제한(HTTP `429`; 루프백 프록시 신뢰 미설정 시 위조 `X-Forwarded-For` / `CF-Connecting-IP` 무시), 5초 Slowloris 데드라인을 그대로 유지합니다.
+
 ```bash
-./app_leased; echo "server ON exit=$?"    # -> runs normally (e.g. exit=42)
-# Stop firl-serve, then run again:
-./app_leased; echo "server OFF exit=$?"   # -> exit=5 (denied; missing second key share)
-```
-
-- **프로토콜 형식**: `FIRL:` + 44바이트 바이너리 페이로드(`version`, `expires_at_unix`, `session_nonce`, `key_share`, `Speck128-MAC64`)의 16진수 인코딩.
-- **배포 및 범위 안내**: 현재 프로토콜은 **루프백/TLS 프록시 구성**을 전제로 가벼운 오프라인 재사용을 막습니다(오프라인 또는 만료 시 종료 코드 `5`로 페일 클로즈). 유효한 리스를 받은 인가 실행 중의 메모리 덤프까지 단독으로 막지는 않으며, 더 강한 온라인 전용 보장(사용자 바인딩 인증 + 비정적 키 셰어)을 위한 재설계가 예정되어 있습니다.
-
-## 온더플라이 소거 및 강화된 리스 옵션
-
-### 네이티브 휘발 소거 (`--fir-on-the-fly`) 및 WASM Shield (`--fir-shield`)
-- **`--fir-on-the-fly`** (네이티브 `FIR2`): 실행 직후 복호화된 전체 블롭 버퍼를 `fir_secure_zero`로 휘발성 제로 와이프합니다(참고: 현재 `FIR2`는 전체 블롭 컨테이너이며 함수별 개별 복호화는 아직 지원하지 않습니다).
-  ```bash
-  ./judeccaFIR build app.jds --fir --fir-on-the-fly -o app_otf
-  ```
-- **`--fir-shield`** (`--target wasm32`): WebAssembly 선형 메모리에서 Speck128/128 온더플라이 복호화를 수행하고, 완료 즉시 메모리와 키 레지스터를 제로 와이프하는 옵트인 보호 기능입니다 (상세: [WebAssembly 1.0 및 `.jjs`](WebAssembly-and-JJS-ko)).
-  ```bash
-  ./judeccaFIR build examples/web_demo.jjs --target wasm32 --fir-shield --web-out dist_web
-  ```
-
-### 난스 필수 TCP 리스 (`firl-serve --require-nonce`)
-재전송 공격을 차단하기 위해 모든 TCP 리스 클라이언트에 새로운 세션 난스를 필수로 요구합니다.
-```bash
-./judeccaFIR firl-serve --bind 127.0.0.1:9443 --key-hex "$KEY" --require-nonce
-```
-
-### 브라우저용 웹 리스 서버 (`firl-web-serve`)
-`--fir-shield` WebAssembly 앱을 위해 서버 비밀 기반 키드 **HMAC-SHA256** `/lease` 증명 검증(`FIRL_PROOF_SECRET` / `--proof-secret` / 임시 CSPRNG; `v1.4.4`부터 미인증 증명 거부), OS CSPRNG IP 바인딩 난스, HTTP/FIRL 스머글링 차단, 상수 시간 `fir_ct_eq`, IP별 속도 제한(HTTP `429`; 루프백에서 프록시 신뢰를 명시하지 않는 한 위조된 `X-Forwarded-For` / `CF-Connecting-IP` 무시), 5초 Slowloris 데드라인을 갖춘 오리진 고정 `FIRL:` 리스를 발급합니다.
-```bash
-./judeccaFIR firl-web-serve \
-  --bind 127.0.0.1:9444 \
-  --key-hex "$KEY" \
-  --origin https://app.example.com \
-  --ttl 60 \
-  --rate-limit 30
+./judeccaFIR build examples/web_demo.jjs --target wasm32 --fir-shield --web-out dist_web
 ```
 
 > **`v1.4.5` `--web-out` `loader.js` 안내**: 구형 `proofMix`가 제거되었습니다. 이제 `loader.js`는 `/api/lease-proof`(`window.__JUDECCA_LEASE_PROOF_URL__`로 재정의 가능, `credentials: 'include'`)에서 서명된 증명(또는 프록시 리스)을 받아옵니다. `FIRL_PROOF_SECRET`은 반드시 인증된 백엔드에만 보관하고 브라우저 JS에는 **절대** 포함하지 마세요.
 >
 > **`v1.4.6` `lease_proxy_example.py` 안내**: `--fir-lease`가 설정될 때(`--fir-shield` 빌드 포함) 생성됩니다. 기본 `127.0.0.1:19460`에서 동작하며, `FIRL_PROOF_SECRET`과 `SESSION_TOKEN`이 모두 없으면 시작을 거부하고 Bearer/쿠키 인증을 상수 시간으로 검증합니다(불일치 시 `401`). 공개 웹루트에서는 **절대** 제공하지 마세요.
+>
+> **정직한 한계 (Tier 2):** 유효한 토큰/세션을 보유한 **인가된 사용자**가 로컬에서 바이너리나 WASM을 실행하면 실행 중 자신의 RAM에서 복호화된 코드를 여전히 덤프할 수 있습니다. 비밀 로직이 클라이언트 RAM에 절대 들어가면 안 될 때는 **Tier 3**를 사용하세요.
+
+### 네이티브 휘발 소거 (`--fir-on-the-fly`)
+실행 직후 복호화된 런타임 버퍼를 `fir_secure_zero`로 휘발성 제로 와이프합니다.
+```bash
+./judeccaFIR build app.jds --fir --fir-on-the-fly -o app_otf
+```
+
+## Tier 3 — 서버 측 원격 엔클레이브 (`--fir-enclave` & `firl-web-serve` `POST /rpc`)
+
+인가된 사용자라도 **비밀 로직이 클라이언트 RAM에 절대 올라가면 안 될 때** 사용합니다.
+- **`--fir-enclave`**는 순수 비밀 함수를 **`0600` `.firsrv` 바이트코드 번들**로 컴파일해 `firl-serve`(네이티브 X25519 인증 RPC) 또는 `firl-web-serve`(세션 HMAC 인증 **`POST /rpc`**)에서 호스팅합니다.
+- 서버는 **제로 시스템콜·100만 명령 연료 제한 샌드박스** 안에서 `.firsrv` 함수를 실행합니다.
+- 클라이언트 바이너리에는 **비밀 함수가 0바이트**만 남고 X25519(또는 웹 세션 HMAC) 인증 RPC 스텁만 들어 있습니다. 인가된 사용자가 클라이언트에서 `gdb`를 돌려도 비밀 로직을 덤프할 수 없으며 `FIR_USER_TOKEN`을 철회하면 실행이 즉시 중단됩니다.
+
+```bash
+# 인증된 RPC 스텁 클라이언트 + 0600 .firsrv 서버 번들 빌드 (세부 플래그는 ./judeccaFIR --help 참고)
+./judeccaFIR build app.jds --fir-enclave -o app_enclave
+```
 
 ## `v1.3.0` 옵트인 보호 스위트 (Opt-In Protection Suite)
 
@@ -158,11 +172,12 @@ KEY="$(printf '%02x' $(seq 1 32))"
   ```
 
 ### 3. Shield 프로파일 (`--shield=max` / `--shield=stealth`) 및 문자열 암호화 (`--enc-strings`)
-네이티브 보호 바이너리를 위한 옵트인 컴파일 타임·런타임 강화 프로파일입니다.
-- **`--enc-strings`**: 컴파일 시점에 문자열 리터럴을 XOR 암호화하여 바이너리에 평문 문자열이 노출되지 않도록 합니다.
-- **`--shield=max` / `--shield=stealth`**: `--with-stdlib` C 경로 **전용**(단독 `--fir`에서는 **미동작**). 대상 함수를 빌드마다 무작위화된 **46-핸들러 다형성 스택 VM**(`fir_poly_vm_build_map` 기반 옵코드 순열화 + XOR 스트림 마스킹 바이트코드)으로 내리고 **MBA(Mixed Boolean-Arithmetic)** 및 `volatile` 분할 상수 인코딩을 적용합니다. 여기에 `--enc-strings`와 런타임 **`0xCC` (INT3) 브레이크포인트** / Linux **`TracerPid`** 탐지 가드를 결합해, 디버깅이나 변조가 감지되면 조용히 디코이 경로로 분기합니다. 촘촘한 산술 루프에서 **약 21× 실행 시간 오버헤드**가 추가됩니다(독립 `v1.4.3` 테스트 실측).
+Tier 1과 결합되는 옵트인 컴파일 타임·런타임 강화 프로파일입니다(`v1.4.7`).
+- **`--enc-strings`**: 컴파일 시점에 문자열 리터럴을 암호화(Tier 1 VM 내 `FPVM_STR` / XOR 마스킹)해 바이너리에 평문 문자열이 남지 않게 합니다.
+- **`--shield=max` / `--shield=stealth`**: **Tier 1 강화 다형성 VM + MBA v2**(함수별 독립 키 `HMAC-SHA256(seed, src_hash || fn_id)`, 64-슬롯 computed-goto 러너(`20M` mod-LCG `v1.4.3` 대비 약 4.2× 빠른 `5.7×` vs `24×`), 이중 MBA 별칭, 아핀 스택 인코딩, `FPVM_STR` & `FPVM_HOSTCALL`, 전역 `_fv_m`/`vm_seed` 없음)에 무음 안티디버그 오염(`0xCC`/INT3 및 Linux `TracerPid` 검사)을 결합합니다.
 ```bash
-./judeccaFIR build app.jds --with-stdlib --shield=max -o app_max
+./judeccaFIR build app.jds --fir --shield=max -o app_max
+./judeccaFIR build app.jds --with-stdlib --fir -o app_stdlib_vm
 ./judeccaFIR build app.jds --fir --shield=stealth -o app_stealth
 ```
 
@@ -197,17 +212,27 @@ KEY="$(printf '%02x' $(seq 1 32))"
 ./judeccaFIR build app.jds --fir --sym-dict words.txt -o app_remapped
 ```
 
-## 정직한 위협 모델 및 보안 경계 매트릭스
+## 정직한 위협 모델 및 보안 경계 매트릭스 (`v1.4.7`)
 
-Judecca FIR는 오프라인 정적 추출, 무단 재배포, 빌드 자산 유출을 실질적으로 차단하도록 설계되었으나, 클라이언트 하드웨어와 커널을 완전히 통제하는 공격자에 대해 불가능한 보장을 주장하지는 않습니다. 배포 환경에 맞춰 아래 경계를 기준으로 보호 계층을 조합하십시오.
+Judecca FIR는 오프라인 바이너리에 불가능한 보장을 주장하지 않고 **세 가지 정직한 보안 티어**로 경계를 나눕니다. 배포 환경과 위협 모델에 맞는 티어를 선택하세요.
 
-| 위협 시나리오 | 방어 결과 | 적용 제어 기능 | 운영 지침 |
+| 위협 시나리오 | 방어 결과 | 적용 티어 / 기능 | 정직한 운영 지침 |
 |---|---|---|---|
-| **오프라인 정적 분석** (IDA, Ghidra, `strings`, 자동 스캐너) | **정적 비용 상승 / 리스 게이팅** | `--fir` / `--with-stdlib --shield=max` + `FIRL:` 리스 | 암호화된 전체 블롭 `FIR2` 컨테이너, 4-셰어 키 분할, 46-핸들러 다형성 스택 VM(`fir_poly_vm_build_map`, `--with-stdlib --shield=max` 전용), MBA + `volatile` 분할 상수, XOR 문자열 암호화(`--enc-strings`)가 원본 상수의 `.text`/`.rodata` 평문 노출을 막고 가벼운 정적·자동 역공학 비용을 높입니다. 참고: **오프라인 `--fir` 및 `--shield=max` 바이너리는 실행 없이도 정적으로 언팩·디버추얼라이즈할 수 있습니다**(복호화 키/마스크가 바이너리 내부에 있고 순열 알고리즘이 오픈소스이기 때문). |
-| **256-bit `--seed` 없는 소스 코드 유출** | **무음 디코이 (Silent decoy)** | `forge-bind` + Personal Forge `.j9` | 공개 릴리스 바이너리는 모든 사용자에게 동일하며, 고유성은 256-bit `--seed`(또는 로컬 재빌드)에서 나옵니다. 일치하는 시드가 없으면 봉인된 `.j9`(`v1.4.3`부터 HMAC-SHA256 논스)는 `build`/`run` 시 조용히 디코이 로직으로 컴파일·해제됩니다. |
-| **소스 코드 + 컴파일러 바이너리 동시 유출** | **2FA 없이 차단 (Blocked without 2FA)** | `--2fa-local` (TOTP + PIN) / `--2fa-discord` (1회성 승인 + 알림) | 오프라인 RFC 6238 TOTP + 10,000라운드 PIN HMAC-SHA256(`--2fa-local`) 또는 대역 외 1회성 Discord 승인(`--2fa-discord`, 소유자 알림 포함)을 통과하지 못하면 보호 빌드가 fail-closed로 중단됩니다. |
-| **무단 웹 복제** (`wget`, 미러링, 크로스 오리진 임베딩) | **무음 디코이 (`4040`)** | `--fir-shield` + `firl-web-serve` + `ui.enc` + 엄격한 CSP | 오리진 고정 `firl-web-serve`가 비인가 `Origin`을 거부하며, `--fir-shield` / `fir_decoy_guard`는 `ui.enc`(AES-256-GCM)를 복호화하지 않고 조용히 디코이 코드 `4040`으로 분기합니다. 엄격한 CSP가 스크립트 주입을 제한합니다. |
-| **동적 분석 / 메모리 덤프 / 디버거를 보유한 숙련 공격자** | **분석 비용 증폭만 가능 (Cost-amplified only)** | `--fir-on-the-fly` + `--with-stdlib --shield=max` (`0xCC`/`TracerPid`) + `poly-vm` | **자체 포함된 오프라인 바이너리는 모두 사용자 공간에서 실행됩니다.** 동적 분석이나 메모리 덤프를 활용하는 공격자는 실행 중 동작을 여전히 관찰할 수 있으며, **오프라인 `--fir` 및 `--shield=max` 바이너리는 실행 없이도 정적으로 언팩·디버추얼라이즈할 수 있습니다**(키/마스크가 바이너리 내부에 있고 순열 알고리즘이 오픈소스이기 때문). `--shield=max`는 수학적으로 깨지지 않는 DRM이 아니라 가벼운 정적·자동 역공학 비용을 높이는 장치(촘촘한 산술 루프에서 **약 21× 실행 시간 오버헤드**, 독립 `v1.4.3` 테스트 실측)이므로, 대체 불가능한 비밀 키와 결제·권위 상태는 반드시 서버 측 API에 유지해야 합니다. |
+| **오프라인 정적 분석** (IDA, Ghidra, `strings`, 자동 언패커) | **정적·자동 분석 비용 상승 (Tier 1)** | **Tier 1** (`--fir` / `--fir --shield=max` / `--with-stdlib --fir`) | 강화 Poly-VM + MBA v2는 함수별 독립 키 `HMAC-SHA256(seed, src_hash || fn_id)`(전역 `_fv_m`/`vm_seed` 없음), 64-슬롯 computed-goto 러너(`v1.4.3` 대비 약 4.2× 빠름, `20M` mod-LCG `24×`→`5.7×`), 이중 MBA 별칭, 아핀 스택 인코딩, `FPVM_STR` / `FPVM_HOSTCALL`(`galaga.jds` 7/7 함수), 무음 안티디버그 오염을 적용합니다. **정직한 한계:** 외부 비밀 없이 로컬에서 실행되는 오프라인 바이너리는 맞춤형 동적·심볼릭 도구를 쓰는 숙련 분석가라면 결국 역공학할 수 있습니다. |
+| **키·토큰 없이 오프라인 추출 또는 웹 복제 시도** | **차단 — 클라이언트 내 복호화 키 0 B (Tier 2)** | **Tier 2** (`--external-key`, `--fir-lease` + `firl-serve` V3, WASM `--fir-shield` + `firl-web-serve` V3) | 클라이언트 바이너리와 브라우저 파일 내부에 복호화 키가 1바이트도 없습니다. `--external-key`(`FIR3` AEAD)는 `FIR_EXEC_KEY`가 필수이며, `--fir-lease`는 임시 X25519 + HKDF-SHA256 + AEAD, 즉시 철회 가능한 `FIR_USER_TOKEN`(`--user-tokens-file`), 바이너리별 고유 키 `K_bin`(L1 노출 시 L2 정보 0)을 적용합니다. WASM `--fir-shield`는 **233 B 디코이 전용 `app.wasm`**(사용자 코드 0 B) + `JWE3` `payload.enc`(`/api/lease-proof` 보호)를 배포합니다. **정직한 한계:** 유효한 토큰/세션을 보유한 **인가된 사용자**가 로컬 실행 중 자신의 RAM에서 복호화된 코드를 덤프하는 것은 여전히 가능합니다. |
+| **인가된 사용자가 클라이언트에서 `gdb` / RAM 덤프로 비밀 로직 추출 시도** | **차단 — 클라이언트 내 비밀 코드 0 B (Tier 3)** | **Tier 3** (`--fir-enclave`, `firl-serve` X25519 RPC, `firl-web-serve` `POST /rpc`, `0600` `.firsrv`) | 순수 비밀 함수를 `0600` `.firsrv` 번들로 컴파일해 서버의 제로 시스템콜·100만 명령 연료 제한 샌드박스에서 실행합니다. 클라이언트에는 비밀 함수가 **0바이트**뿐이며(인증된 RPC 스텁만 포함) 인가된 사용자가 `gdb`를 돌려도 비밀 로직을 덤프할 수 없고 `FIR_USER_TOKEN` 철회 시 즉시 차단됩니다. |
+| **256-bit `--seed` 없는 소스 코드 유출** | **무음 디코이** | `forge-bind` + Personal Forge `.j9` | 공개 릴리스 바이너리는 모든 사용자에게 동일하며, 고유성은 256-bit `--seed`(또는 로컬 재빌드)에서 나옵니다. 일치하는 시드가 없으면 봉인된 `.j9`(키 기반 HMAC-SHA256 논스)는 `build`/`run` 시 조용히 디코이 로직으로 컴파일·해제됩니다. |
+| **소스 코드 + 컴파일러 바이너리 동시 유출** | **2FA 없이 차단** | `--2fa-local` (TOTP + PIN) / `--2fa-discord` (1회성 승인 + 알림) | 오프라인 RFC 6238 TOTP + 10,000라운드 PIN HMAC-SHA256(`--2fa-local`) 또는 대역 외 1회성 Discord 승인(`--2fa-discord`, 소유자 알림 포함)을 통과하지 못하면 보호 빌드가 fail-closed로 중단됩니다. |
+
+## `v1.4.7` 보안 아키텍처 재설계 (K1, K2, K4)
+
+| 티어 / 영역 | `v1.4.7` 개선 내용 |
+|---|---|
+| **Tier 1 — 강화 Poly-VM + MBA v2** | 오프라인 Linux `--fir` / `--shield=max` / `--with-stdlib --fir` 빌드에서 기존 자체 키 `FIR2` 평문 x86 래퍼를 교체: 함수별 독립 키 `HMAC-SHA256(seed, src_hash || fn_id)`(전역 `_fv_m`/`vm_seed` 제거), 64-슬롯 computed-goto 러너(`v1.4.3` 대비 약 4.2× 빠름, `20M` mod-LCG `24×`→`5.7×`), 이중 MBA 별칭, 아핀 스택 인코딩, `FPVM_STR` & `FPVM_HOSTCALL`(`galaga.jds` 7/7 함수), 무음 안티디버그 오염. |
+| **Tier 2 — 네이티브 `--external-key` (`FIR3` AEAD)** | 바이너리 내 복호화 키 0바이트; SHA-256 CTR + Encrypt-then-MAC `HMAC-SHA256`(`FIR3`)으로 암호화하고 실행 시 `FIR_EXEC_KEY` 요구. |
+| **Tier 2 — 네이티브 리스 V3 (`firl-serve` + `firl-keygen`)** | 순수 C11 임시 **X25519(RFC 7748) + HKDF-SHA256(RFC 5869) + AEAD** over TCP(정적 `AK`/`MK` 없음, 평문 `CHALLENGE`/`LEASE` 없음, `FIR_LEASE` 재전송 차단), 즉시 철회 가능한 `FIR_USER_TOKEN`(`--user-tokens-file`), 바이너리별 고유 키 `K_bin = HMAC-SHA256(master_key, "JUDECCA-BIN-KEY-V3\0" || bin_id)`, X25519 서버 키쌍 생성용 `firl-keygen` 서브커맨드 추가. |
+| **Tier 2 — WASM `--fir-shield` V3 (`JWE3` AEAD)** | **233 B 디코이 전용 `app.wasm`**(사용자 함수·코드 0 B — `main` 재익스포트·`global 0` 패치 불가)을 배포하고 실제 WASM을 `payload.enc`(`JWE3` AEAD)로 암호화해 `/api/lease-proof` 뒤의 `firl-web-serve` V3에서 `bin_id` 키로 제공(`--seed` 생략 시 `/dev/urandom` 난수 `forge_id`). |
+| **Tier 3 — 원격 엔클레이브 (`--fir-enclave` & `POST /rpc`)** | 순수 비밀 함수를 `0600` `.firsrv` 번들로 컴파일해 `firl-serve` / `firl-web-serve`의 제로 시스템콜·100만 명령 연료 제한 샌드박스에서 실행. 클라이언트 내 비밀 코드 **0바이트**(X25519 또는 세션 HMAC RPC 스텁만 포함), `FIR_USER_TOKEN` 철회 시 즉시 중단. |
 
 ## `v1.4.6` 보안 강화 내역
 

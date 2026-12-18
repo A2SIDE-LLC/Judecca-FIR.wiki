@@ -8,11 +8,11 @@
   </picture>
 </p>
 
-# Welcome to the Judecca FIR Wiki (`v1.4.6`)
+# Welcome to the Judecca FIR Wiki (`v1.4.7`)
 
-**Judecca FIR** is an MIT-licensed, **0%-Rust self-hosting systems programming language** (standalone release binary identical for all users for reproducible verification, 20 `.jud` modules / `865` compiled functions, `B1 == B2` SHA-256 `1188366f0b4e0016f01fe47a05d7b48db0678a7f25e6a9a50a59c1925c367eab`, `libc.so.6` only, **0 LLVM in the compiler core**). *(Native Linux `--fir` and `--with-stdlib` builds lower code to temporary C (`0600`) compiled by the system `cc`.)*
+**Judecca FIR** is an MIT-licensed, **0%-Rust self-hosting systems programming language** (standalone release binary identical for all users for reproducible verification, 20 `.jud` modules / `865` compiled functions, `B1 == B2` SHA-256 `2c14165585ccbd1c5c7af766c1ee00f8833e5b9f91ddf31372171ffedc108a4c`, `libc.so.6` only, **0 LLVM in the compiler core**). *(Native Linux `--fir` and `--with-stdlib` builds lower code to temporary C (`0600`) compiled by the system `cc`.)*
 
-It ships five interchangeable surface syntaxes, 256-bit `--seed` customization (**Personal Forge**), lightweight executable protection (**FIR2 whole-blob container + `--with-stdlib --shield=max` 46-handler polymorphic stack-VM + `FIRL:` Server Lease + Offline/Discord 2FA**), runtime-verified **Linux x86-64** and **WebAssembly 1.0** targets (plus experimental/stub container emitters for Windows x86-64, Linux ARM64, and macOS ARM64, which require `--allow-experimental-stub`), a built-in **Native Compiler Studio (`judeccaFIR gui`)** and **Interactive Terminal Wizard (`judeccaFIR`)**, a **Package Manager (`styx`)**, and a native stdlib (dynamic FFI, OpenGL 3D, dynamic Vulkan 1.x, multithreading, JSON, HTTPS, and 60 FPS GUI) in one standalone binary.
+It ships five interchangeable surface syntaxes, 256-bit `--seed` customization (**Personal Forge**), **3 honest security tiers** (**Tier 1 offline Hardened Poly-VM + MBA v2, Tier 2 zero-embedded-key `FIR3` / X25519 Lease V3 / 233 B decoy WASM `JWE3`, Tier 3 server-side `--fir-enclave` RPC + Offline/Discord 2FA**), runtime-verified **Linux x86-64** and **WebAssembly 1.0** targets (plus experimental/stub container emitters for Windows x86-64, Linux ARM64, and macOS ARM64, which require `--allow-experimental-stub`), a built-in **Native Compiler Studio (`judeccaFIR gui`)** and **Interactive Terminal Wizard (`judeccaFIR`)**, a **Package Manager (`styx`)**, and a native stdlib (dynamic FFI, OpenGL 3D, dynamic Vulkan 1.x, multithreading, JSON, HTTPS, and 60 FPS GUI) in one standalone binary.
 
 > [!NOTE]
 > **What does the name mean?**
@@ -20,7 +20,7 @@ It ships five interchangeable surface syntaxes, 256-bit `--seed` customization (
 > - **FIR**: Officially **Forge-Isolated Release**. Unofficially: **F\*ck Illegal Reversers**.
 
 > [!TIP]
-> **New in `v1.4.6`**: `styx` `pkg_versions_contains` streams `.versions` line-by-line with no 4 MiB cap and fails closed (`HTTP 500`) on read errors; `lease_proxy_example.py` is emitted whenever `--fir-lease` is configured (including `--fir-shield` builds), defaults to `127.0.0.1:19460`, refuses to start without both `FIRL_PROOF_SECRET` and `SESSION_TOKEN`, and verifies Bearer/cookie auth in constant time (`401` otherwise; do not serve from a public webroot); `forge-2fa-init` also rejects common predictable PIN patterns (`password*`, `qwerty*`, `abcd1234`, `123456*`, etc.). *(Previous `v1.4.5`: `--web-out` `loader.js` `/api/lease-proof` proxy, `--allow-legacy-lease` removed, append-only `<name>.versions` & 64-worker/4-per-IP `styx` caps, 2FA PIN complexity, and default-closed GUI 2FA approval bridges.)* See [FIR2 Shield & Server Lease](FIR2-Shield-and-Server-Lease) for the updated architecture and threat model.
+> **New in `v1.4.7` (3-Tier Security Redesign)**: (1) **Tier 1 Offline Hardened** — offline Linux `--fir` / `--shield=max` / `--with-stdlib --fir` now compiles into **Hardened Poly-VM + MBA v2** with per-function `HMAC-SHA256` keys and 64-slot computed-goto runners (`~4.2×` faster than `v1.4.3`, `5.7×` vs `24×` on 20M mod-LCG loop; `galaga.jds` 7/7 functions); (2) **Tier 2 Zero Embedded Keys** — native `--external-key` (`FIR3` AEAD + `FIR_EXEC_KEY`), `firl-serve` V3 (pure-C11 ephemeral X25519 + HKDF-SHA256 + AEAD, `firl-keygen`, revocable `FIR_USER_TOKEN` via `--user-tokens-file`, per-binary `K_bin`), and WASM `--fir-shield` with a **233 B decoy-only `app.wasm`** + encrypted `JWE3` `payload.enc`; (3) **Tier 3 Server-Side Remote Enclave** — `--fir-enclave` and `firl-web-serve` `POST /rpc` execute pure secret functions in a `0600` `.firsrv` sandbox with **0 bytes of secret logic** in the client. *(Previous `v1.4.6`: unbounded `.versions` streaming & `HTTP 500` fail-closed in `styx`, `lease_proxy_example.py` auth enforcement, and expanded 2FA PIN denylist.)* See [3-Tier Security, Lease V3 & Enclave](FIR2-Shield-and-Server-Lease) for the full architecture and honest threat model.
 
 ## Compilation & Protection Pipeline
 
@@ -28,11 +28,11 @@ It ships five interchangeable surface syntaxes, 256-bit `--seed` customization (
 flowchart LR
     S["Source (.jds / .jjs / .jai / .jud / .j9)"] --> F["Personal Forge & forge-bind"]
     F --> T["2FA Gate (Offline TOTP / Discord)"]
-    T --> SH["FIR2 Shield & FIRL: Lease"]
+    T --> SH["3-Tier Security (Poly-VM v2 · X25519 V3 · Enclave)"]
     SH --> OUT["Verified: Linux x64 · WASM32<br/>Experimental stubs: PE64 · ARM64 Linux/macOS"]
 ```
 
-## `v1.4.6` Quick Overview
+## `v1.4.7` Quick Overview
 
 | Feature | Command | Highlights |
 |---|---|---|
@@ -43,7 +43,7 @@ flowchart LR
 
 ## Start Here (Beginner Path — No Rust Required)
 
-1. **[Getting Started](Getting-Started)** — Download the `v1.4.6` `judeccaFIR` binary and run your first program in 60 seconds.
+1. **[Getting Started](Getting-Started)** — Download the `v1.4.7` `judeccaFIR` binary and run your first program in 60 seconds.
 2. **[Native Studio & Interactive Wizard](Native-Studio-and-Wizard)** — Complete guide to `judeccaFIR gui` (4 tabs, shortcuts, offline QR/TOTP, tiling WMs) and the `judeccaFIR` terminal wizard.
 3. **[Tutorials: Zero to Game](Tutorials-Zero-to-Game)** — 4 copy-paste tutorials from a 5-line calculator to a 25-line moving GUI app.
 4. **[JDS Language Reference](JDS-Language-Reference)** — Complete cheat sheet for `.jds` syntax, types, loops, structs, and reserved keywords.
@@ -53,10 +53,10 @@ flowchart LR
 
 6. **[5-Tier Syntax Guide](5-Tier-Syntax)** — `.jds`, `.jai`, `.jud`, `.j9`, and Ghost stealth syntax + lossless transpilation.
 7. **[Personal Forge (FIRF1)](Personal-Forge)** — Per-seed 256-bit customization, dual-layer `.j9` sealing (HMAC-SHA256 nonces, auto-unseal in `build`/`run` with silent decoy fallback), and `--forge-state`.
-8. **[FIR2 Shield & Server Lease](FIR2-Shield-and-Server-Lease)** — Encrypted whole-blob `FIR2` container, `--shield=max` 46-handler polymorphic stack-VM (MBA + `volatile` split constants), `firl-serve` lease, `forge-bind`, offline/Discord 2FA, and the Honest Threat Model.
+8. **[3-Tier Security, Lease V3 & Enclave](FIR2-Shield-and-Server-Lease)** — Tier 1 Hardened Poly-VM + MBA v2 (`--fir`), Tier 2 zero-key `FIR3` / X25519 Lease V3 (`firl-keygen` / `FIR_USER_TOKEN`) / WASM `JWE3`, Tier 3 `--fir-enclave` (`0600` `.firsrv` sandbox), `forge-bind`, offline/Discord 2FA, and the Honest Threat Model.
 9. **[Stdlib: f64, FS, Sockets & GUI](Stdlib-f64-and-GUI)** — Pure `.jds` 60 FPS GUI (`examples/galaga.jds`, no hand-written C), `f64` math, files, and TCP networking.
 10. **[Concurrency, JSON & HTTP/HTTPS (TLS)](Concurrency-JSON-and-HTTP)** — Multithreading, atomics, mutexes, bounded MPMC channels, `.jds` string literals & JSON, and zero-link `dlopen(libssl)` HTTPS.
 11. **[Dynamic FFI, OpenGL GPU 3D & Native Vulkan 1.x](FFI-OpenGL-and-Vulkan)** — Zero static linkage, Rust-style dynamic FFI (`ffi_*`), automatic C header `bindgen`, OpenGL 3D (`gl3d_*`), and dynamic Vulkan 1.x (`vk_*` & `vk3d_*`).
-12. **[WebAssembly 1.0 (`--target wasm32`) & `.jjs` Web Frontend](WebAssembly-and-JJS)** — Zero-LLVM / Zero-Emscripten `.wasm` binary emitter (~455 B–955 B), JS-friendly `.jjs` syntax, `--web-out <dir>` bundler, Personal Forge & silent domain-bound decoy gate.
+12. **[WebAssembly 1.0 (`--target wasm32`) & `.jjs` Web Frontend](WebAssembly-and-JJS)** — Zero-LLVM / Zero-Emscripten `.wasm` binary emitter (~455 B–955 B), JS-friendly `.jjs` syntax, `--web-out <dir>` bundler, plus 233 B decoy-only `app.wasm` + `JWE3` `payload.enc` + `POST /rpc` with `--fir-shield` / `firl-web-serve` V3.
 13. **[Package Manager (`styx`)](Package-Manager)** — `judeccaFIR styx` (alias `pkg`), `judecca.toml` / `judecca.lock`, local & Git dependencies, `E5001` / `E5002` security checks.
-14. **[Tools, IDE & Self-Hosting](Tools-and-IDE)** — Native Studio, Interactive Wizard, built-in LSP 3.17 server (`judeccaFIR lsp`), `bindgen`, VS Code extension, and 0%-Rust `v1.4.6` self-rebuild (`B1 == B2` fixed-point).
+14. **[Tools, IDE & Self-Hosting](Tools-and-IDE)** — Native Studio, Interactive Wizard, built-in LSP 3.17 server (`judeccaFIR lsp`), `bindgen`, `firl-keygen`, VS Code extension, and 0%-Rust `v1.4.7` self-rebuild (`B1 == B2` fixed-point).

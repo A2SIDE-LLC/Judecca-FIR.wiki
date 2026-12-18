@@ -1,28 +1,38 @@
 [日本語](FIR2-Shield-and-Server-Lease-ja) · **English** · [한국어](FIR2-Shield-and-Server-Lease-ko)
 
-# FIR2 Shield & Server Lease (`FIRL:` — `v1.4.6`)
+# 3-Tier Security Architecture, Lease V3 & Remote Enclave (`v1.4.7`)
 
-`--fir` compiles JUDECCA programs into standalone, protected native executables for **Linux x86-64 (ELF64)** (plus `--target wasm32 --fir-shield` for WebAssembly). For non-Linux native targets — **Windows x86-64 (PE32+ `.exe`)**, **AArch64 Linux (static ELF64)**, and **Apple Silicon macOS (ARM64 Mach-O 64-bit)** — the compiler currently emits valid container/file-format outputs at an **experimental/stub** level and **rejects them by default unless `--allow-experimental-stub` is explicitly passed** (as of `v1.4.4`); full runtime verification is focused on Linux x86-64 and WASM32. The compiler core uses **0% Rust and 0 LLVM**; native Linux `--fir` builds lower code to temporary C (`0600`) and compile it using the system `cc` (e.g., GCC/Clang) with `-fno-ident -Wl,--build-id=none` (as of `v1.4.3`).
+`--fir` compiles JUDECCA programs into protected native executables for **Linux x86-64 (ELF64)** (plus `--target wasm32 --fir-shield` for WebAssembly). For non-Linux native targets — **Windows x86-64 (PE32+ `.exe`)**, **AArch64 Linux (static ELF64)**, and **Apple Silicon macOS (ARM64 Mach-O 64-bit)** — the compiler currently emits valid container/file-format outputs at an **experimental/stub** level and **rejects them by default unless `--allow-experimental-stub` is explicitly passed** (as of `v1.4.4`); full runtime verification is focused on Linux x86-64 and WASM32. The compiler core uses **0% Rust and 0 LLVM**; native Linux `--fir` builds lower code to temporary C (`0600`) and compile it using the system `cc` (e.g., GCC/Clang) with `-fno-ident -Wl,--build-id=none` (as of `v1.4.3`).
 
-## FIR2 Protection Architecture
+## 3 Honest Security Tiers (`v1.4.7`)
+
+In **`v1.4.7`**, Judecca FIR replaces the legacy self-keyed `FIR2` whole-blob plain-x86 wrapper for offline Linux builds with **three explicit security tiers** — each documented with its exact cryptographic mechanism and honest boundary:
 
 ```mermaid
 flowchart TD
-    SRC["Source (.jds / .j9) + forge-bind"] --> GATE["2FA Gate (--2fa-local TOTP+PIN / --2fa-discord / Studio 03 2FA)"]
-    GATE --> BUILD["FIR2 Container + --shield=max (46-Handler Poly-VM + MBA)"]
-    BUILD --> BIN["Protected Binary (--shield=max|stealth + --enc-strings)"]
-    BIN --> RUN{"Runtime Verification"}
-    RUN -- "Online Lease OK (--fir-lease)" --> EXEC["Decode Whole-Blob -> Execute -> Wipe"]
-    RUN -- "Tamper / Debugger (0xCC / TracerPid)" --> DECOY["Silent Decoy Path"]
-    RUN -- "Lease Missing / Expired" --> FAIL["Fail-Closed (exit 5)"]
+    SRC["Source (.jds / .jjs / .j9) + forge-bind"] --> GATE["2FA Gate (--2fa-local TOTP+PIN / --2fa-discord / Studio 03 2FA)"]
+    GATE --> T1["Tier 1: Offline Hardened<br/>--fir / --shield=max / --with-stdlib --fir<br/>64-Slot Poly-VM + MBA v2 (Per-Fn HMAC-SHA256)"]
+    GATE --> T2["Tier 2: Zero Embedded Keys<br/>--external-key (FIR3 AEAD) · --fir-lease (X25519 V3)<br/>WASM --fir-shield (233 B Decoy + JWE3 payload.enc)"]
+    GATE --> T3["Tier 3: Server-Side Remote Enclave<br/>--fir-enclave (Native X25519 RPC) / POST /rpc<br/>0600 .firsrv Sandbox (0 Secret Bytes in Client)"]
 ```
 
-1. **Encrypted Whole-Blob `FIR2` Container & Wipe**: `--fir` wraps the payload in an encrypted **whole-blob `FIR2` container** (decoded and wiped after execution; **not** yet per-function decryption).
-2. **4-Share Key Splitting**: The container key is split into 4 algebraic shares and reconstructed at runtime rather than stored as one contiguous literal.
-3. **46-Handler Polymorphic Stack-VM (`--with-stdlib --shield=max`)**: Runs **only** on the `--with-stdlib --shield=max` C path (**not** standalone `--fir`). Eligible functions are lowered into a per-build randomized **46-handler polymorphic stack-VM** (permuted opcodes + XOR-stream-masked bytecode via `fir_poly_vm_build_map`) with **MBA (Mixed Boolean-Arithmetic)** and `volatile` split-constant encoding so raw constants do not appear as plain immediates in `.text`/`.rodata`. Expect roughly **~21× runtime overhead** on tight arithmetic loops (measured in independent `v1.4.3` testing).
-4. **Decoy Paths**: Argument- and check-dependent decoy functions are interwoven with real code.
+| Tier | Mode / Flags | Key & Code Placement | Honest Boundary |
+|---|---|---|---|
+| **Tier 1 — Offline Hardened** | `--fir`, `--fir --shield=max`, `--with-stdlib --fir` | Self-contained offline binary with per-function `HMAC-SHA256` keys | Raises static/automated reversing cost (`5.7×` on 20M mod-LCG, `~4.2×` faster than `v1.4.3`); determined analysts with custom dynamic/symbolic tooling can still eventually reverse an offline binary. |
+| **Tier 2 — External-Key & Authenticated X25519 Lease V3** | `--fir --external-key`, `--fir --fir-lease` + `firl-serve` V3, WASM `--fir-shield` + `firl-web-serve` V3 | **0 decryption key bytes** in client binary or browser files (`233 B` decoy-only `app.wasm`) | Stops offline static extraction and supports instant per-user revocation (`--user-tokens-file`); an *authorized* user with a valid token/session can still dump decrypted code from their own RAM during local execution. |
+| **Tier 3 — Server-Side Remote Enclave** | `--fir-enclave`, `firl-serve`, `firl-web-serve` `POST /rpc`, `0600` `.firsrv` | **0 bytes of secret functions** in client; pure secret functions run on the server in a zero-syscall, 1M-instruction fuel-limited sandbox | Even an authorized user running `gdb` on the client cannot dump the secret logic; revoking `FIR_USER_TOKEN` halts execution immediately. |
 
-## Building Cross-Platform Executables (`judeccaFIR 1.4.6`)
+### Tier 1 — Offline Hardened (`--fir` / `--fir --shield=max` / `--with-stdlib --fir`)
+For offline Linux builds, `v1.4.7` replaces the legacy self-keyed `FIR2` plain-x86 wrapper with **Hardened Polymorphic VM + MBA v2**:
+1. **Per-Function Independent Keys**: Each function derives its own key using `HMAC-SHA256(seed, src_hash || fn_id)` with **no global `_fv_m` or `vm_seed`**.
+2. **64-Slot Computed-Goto Runners**: **`~4.2×` faster than `v1.4.3`** (`5.7×` vs `24×` overhead on a 20M mod-LCG loop).
+3. **Dual MBA Aliases & Affine Stack Encoding**: Applies dual Mixed Boolean-Arithmetic aliases and affine stack encoding to conceal arithmetic and stack operations.
+4. **`FPVM_STR` & `FPVM_HOSTCALL`**: Encrypts strings and routes stdlib hostcalls directly through the VM — compiling **7/7 functions of `examples/galaga.jds`** inside the VM.
+5. **Silent Anti-Debug Taint Corruption**: Active debugging or tampering silently corrupts execution state without noisy error messages.
+
+> **Honest threat model (Tier 1):** Because an offline self-contained binary runs locally without external secrets, determined analysts using custom dynamic or symbolic tooling can still eventually reverse it. Tier 1 raises static and automated reversing cost rather than providing unbreakable offline DRM.
+
+## Building Cross-Platform Executables (`judeccaFIR 1.4.7`)
 
 | Target | Alias | Output Format | Status |
 |---|---|---|---|
@@ -60,66 +70,71 @@ file app_arm64_macos
 # app_arm64_macos: Mach-O 64-bit arm64 executable
 ```
 
-## Live Server Lease Binding (`firl-serve` + `--fir-lease`)
+## Tier 2 — External-Key (`FIR3` AEAD) & Authenticated X25519 Lease V3
 
-To gate execution on a live `FIRL:` TCP lease server (protecting against casual offline reuse), bind the build to `firl-serve` (which runs a non-blocking concurrent `poll()` loop with idle timeouts as of `v1.4.4` to mitigate idle-connection DoS; as of `v1.4.5`, `--allow-legacy-lease` is removed so unauthenticated legacy leases are disallowed and passing the flag returns exit code `2`):
+Tier 2 guarantees **zero decryption key bytes inside the client binary or browser files**.
 
-### Step 1: Start the `FIRL:` Lease Server
+### Native External-Key Mode (`--fir --external-key`, `FIR3` AEAD)
+Encrypts the binary payload with **`FIR3` AEAD** (`SHA-256 CTR` + Encrypt-then-MAC `HMAC-SHA256`). No decryption key exists anywhere in the output binary; pass `FIR_EXEC_KEY` at runtime:
+
 ```bash
-KEY="$(printf '%02x' $(seq 1 32))"
-./judeccaFIR firl-serve --bind 127.0.0.1:9443 --key-hex "$KEY" &
+./judeccaFIR build app.jds --fir --external-key -o app_ext
+FIR_EXEC_KEY="$KEY_HEX" ./app_ext
 ```
 
-### Step 2: Build a Lease-Bound Executable
+### Native Authenticated X25519 Lease V3 (`firl-keygen` + `firl-serve` V3 + `--fir-lease`)
+`v1.4.7` upgrades `firl-serve` and `--fir-lease` to **Lease V3** in pure C11:
+- **Ephemeral X25519 (RFC 7748) + HKDF-SHA256 (RFC 5869) + AEAD** over TCP — eliminates static `AK`/`MK` inside the binary, eliminates plaintext `CHALLENGE`/`LEASE`, and blocks `FIR_LEASE` replay.
+- **Revocable Per-User Tokens (`FIR_USER_TOKEN` + `--user-tokens-file`)**: Every execution authenticates with a per-user `FIR_USER_TOKEN`; removing a token from `--user-tokens-file` revokes access immediately.
+- **Per-Binary Key Isolation**: Derives unique per-binary keys `K_bin = HMAC-SHA256(master_key, "JUDECCA-BIN-KEY-V3\0" || bin_id)` so compromising binary L1 reveals zero information about binary L2.
+- **X25519 Keypair Generator (`firl-keygen`)**: New subcommand generates X25519 server keypairs.
+- **Non-blocking Concurrency**: Retains the `poll()` loop with idle timeouts (`v1.4.4`) and permanent removal of `--allow-legacy-lease` (`v1.4.5`, exit code `2`).
+
 ```bash
-./judeccaFIR build app.jds --fir \
-  --fir-lease 127.0.0.1:9443 \
-  --fir-key-hex "$KEY" \
-  -o app_leased
+# Step 1: Generate X25519 server keypair (see ./judeccaFIR --help for full firl-serve V3 options)
+./judeccaFIR firl-keygen
+
+# Step 2: Start firl-serve V3 with --user-tokens-file for instant per-user token revocation
+# Step 3: Build a Lease V3 executable and run with FIR_USER_TOKEN
+./judeccaFIR build app.jds --fir --fir-lease 127.0.0.1:9443 -o app_leased
+FIR_USER_TOKEN="<user-token>" ./app_leased; echo "server ON exit=$?"
+# Offline server or missing/revoked FIR_USER_TOKEN -> fails closed (exit=5)
 ```
 
-### Step 3: Verify Online Pass vs Offline Blocking
+### WASM Shield V3 (`--target wasm32 --fir-shield` + `firl-web-serve` V3)
+- Ships a **233 B decoy-only `app.wasm`** with **zero user functions or code in `app.wasm`** — re-exporting `main` or patching 1 byte of `global 0` is impossible.
+- Encrypts the real WebAssembly module into `payload.enc` (**`JWE3` AEAD**) using per-`bin_id` keys served by `firl-web-serve` V3 behind authenticated `/api/lease-proof`.
+- Generates a random `/dev/urandom` `forge_id` when `--seed` is omitted.
+- Retains keyed **HMAC-SHA256** `/lease` proof verification (`FIRL_PROOF_SECRET` / `--proof-secret` / ephemeral CSPRNG), OS CSPRNG IP-bound nonces, HTTP/FIRL smuggling rejection, constant-time `fir_ct_eq`, per-IP rate limiting (HTTP `429`; ignores spoofed `X-Forwarded-For` / `CF-Connecting-IP` unless loopback proxy trust is enabled), and a 5-second Slowloris deadline.
+
 ```bash
-./app_leased; echo "server ON exit=$?"    # -> runs normally (e.g. exit=42)
-# Stop firl-serve, then run again:
-./app_leased; echo "server OFF exit=$?"   # -> exit=5 (denied; missing second key share)
+./judeccaFIR build examples/web_demo.jjs --target wasm32 --fir-shield --web-out dist_web
 ```
 
-- **Protocol Format**: `FIRL:` + 44-byte binary payload (`version`, `expires_at_unix`, `session_nonce`, `key_share`, `Speck128-MAC64`) hex-encoded.
-- **Deployment & Scope Note**: The current protocol targets **loopback / TLS-proxy deployment** and protects against casual offline reuse (offline or expired runs fail closed with exit code `5`). It does **not** by itself prevent an attacker who captures a valid lease or dumps memory during an authorized run; a future redesign (user-bound authentication + non-static key shares) is planned for stronger online-only guarantees.
-
-## On-the-Fly Wipe & Hardened Lease Options
-
-### Native Volatile Wipe (`--fir-on-the-fly`) & WASM Shield (`--fir-shield`)
-- **`--fir-on-the-fly`** (native `FIR2`): Wipes the decoded whole-blob buffer with volatile zero-wipe (`fir_secure_zero`) immediately after execution (note: `FIR2` is currently a whole-blob container, not yet per-function decryption).
-  ```bash
-  ./judeccaFIR build app.jds --fir --fir-on-the-fly -o app_otf
-  ```
-- **`--fir-shield`** (`--target wasm32`): Opt-in WebAssembly Speck128/128 on-the-fly decryption with immediate zero-wipe of both linear memory and key registers (see [WebAssembly 1.0 & `.jjs`](WebAssembly-and-JJS)).
-  ```bash
-  ./judeccaFIR build examples/web_demo.jjs --target wasm32 --fir-shield --web-out dist_web
-  ```
-
-### Nonce-Enforced TCP Leases (`firl-serve --require-nonce`)
-Require every TCP lease client to present a fresh session nonce to prevent replay:
-```bash
-./judeccaFIR firl-serve --bind 127.0.0.1:9443 --key-hex "$KEY" --require-nonce
-```
-
-### Browser-Facing Web Lease Server (`firl-web-serve`)
-Serve origin-pinned `FIRL:` leases to `--fir-shield` WebAssembly apps with keyed **HMAC-SHA256** `/lease` proof verification (using `FIRL_PROOF_SECRET` / `--proof-secret` / ephemeral CSPRNG; unauthenticated proofs are rejected as of `v1.4.4`), OS CSPRNG IP-bound nonces, HTTP/FIRL smuggling rejection, constant-time `fir_ct_eq`, per-IP rate limiting (HTTP `429`; ignores spoofed `X-Forwarded-For` / `CF-Connecting-IP` unless proxy trust is explicitly enabled on loopback), and a 5-second Slowloris deadline:
-```bash
-./judeccaFIR firl-web-serve \
-  --bind 127.0.0.1:9444 \
-  --key-hex "$KEY" \
-  --origin https://app.example.com \
-  --ttl 60 \
-  --rate-limit 30
-```
-
-> **`v1.4.5` `--web-out` `loader.js` note**: Legacy `proofMix` has been removed. `loader.js` now fetches signed proofs (or proxied leases) from `/api/lease-proof` (override via `window.__JUDECCA_LEASE_PROOF_URL__`, using `credentials: 'include'`). Keep `FIRL_PROOF_SECRET` strictly on the authenticated backend and **never** embed it in browser JS.
+> **`v1.4.5` `--web-out` `loader.js` note**: Legacy `proofMix` has been removed. `loader.js` fetches signed proofs (or proxied leases) from `/api/lease-proof` (override via `window.__JUDECCA_LEASE_PROOF_URL__`, using `credentials: 'include'`). Keep `FIRL_PROOF_SECRET` strictly on the authenticated backend and **never** embed it in browser JS.
 >
 > **`v1.4.6` `lease_proxy_example.py` note**: Emitted whenever `--fir-lease` is configured (including `--fir-shield` builds). It defaults to `127.0.0.1:19460`, refuses to start without both `FIRL_PROOF_SECRET` and `SESSION_TOKEN`, and verifies Bearer/cookie auth in constant time (`401` otherwise). Do **not** serve it from a public webroot.
+>
+> **Honest caveat (Tier 2):** An *authorized* user with a valid token or session who runs the binary/WASM locally can still dump decrypted code from their own RAM during execution — use **Tier 3** when secret logic must never enter client RAM.
+
+### Native Volatile Wipe (`--fir-on-the-fly`)
+Wipes decoded runtime buffers with volatile zero-wipe (`fir_secure_zero`) after execution:
+```bash
+./judeccaFIR build app.jds --fir --fir-on-the-fly -o app_otf
+```
+
+## Tier 3 — Server-Side Remote Enclave (`--fir-enclave` & `firl-web-serve` `POST /rpc`)
+
+When secret logic must **never enter client RAM** even for authorized users:
+- **`--fir-enclave`** compiles pure secret functions into a **`0600` `.firsrv` bytecode bundle** hosted on `firl-serve` (native X25519-authenticated RPC) or `firl-web-serve` (**`POST /rpc`** with session-HMAC authentication).
+- The server executes `.firsrv` functions inside a **zero-syscall, 1M-instruction fuel-limited sandbox**.
+- The client binary contains **0 bytes of the secret functions** — only X25519-authenticated (or session-HMAC-authenticated for web) RPC stubs.
+- Even an authorized user running `gdb` on the client cannot dump the secret logic, and revoking `FIR_USER_TOKEN` stops execution immediately.
+
+```bash
+# Compile client with authenticated RPC stubs + 0600 .firsrv server bundle (see ./judeccaFIR --help)
+./judeccaFIR build app.jds --fir-enclave -o app_enclave
+```
 
 ## `v1.3.0` Opt-In Protection Suite
 
@@ -158,11 +173,12 @@ Gate sensitive forge and build operations with two-factor authentication — eit
   ```
 
 ### 3. Shield Profiles (`--shield=max` / `--shield=stealth`) & String Encryption (`--enc-strings`)
-Opt-in compile-time and runtime hardening profiles for native protected binaries:
-- **`--enc-strings`**: Encrypts string literals at compile time with XOR masking so plaintext strings are not exposed statically in the output binary.
-- **`--shield=max` / `--shield=stealth`**: On the `--with-stdlib` C path (**not** standalone `--fir`), lowers eligible functions into the per-build randomized **46-handler polymorphic stack-VM** (permuted opcodes + XOR-stream-masked bytecode via `fir_poly_vm_build_map`) with **MBA (Mixed Boolean-Arithmetic)** and `volatile` split-constant encoding, combined with `--enc-strings` and runtime **`0xCC` (INT3) breakpoint** / Linux **`TracerPid`** checks. When active inspection or patching is detected, execution silently diverts into a decoy path. Adds roughly **~21× runtime overhead** on tight arithmetic loops (measured in independent `v1.4.3` testing).
+Opt-in compile-time and runtime hardening profiles composing with Tier 1 (`v1.4.7`):
+- **`--enc-strings`**: Encrypts string literals at compile time (`FPVM_STR` inside Tier 1 VM / XOR masking) so plaintext strings are not exposed statically in the output binary.
+- **`--shield=max` / `--shield=stealth`**: Activates the **Tier 1 Hardened Polymorphic VM + MBA v2** (per-function `HMAC-SHA256(seed, src_hash || fn_id)` independent keys, 64-slot computed-goto runners at `5.7×` vs `24×` in `v1.4.3` on 20M mod-LCG, dual MBA aliases, affine stack encoding, `FPVM_STR` & `FPVM_HOSTCALL`, no global `_fv_m`/`vm_seed`) combined with silent anti-debug taint corruption (`0xCC`/INT3 and Linux `TracerPid` inspection).
 ```bash
-./judeccaFIR build app.jds --with-stdlib --shield=max -o app_max
+./judeccaFIR build app.jds --fir --shield=max -o app_max
+./judeccaFIR build app.jds --with-stdlib --fir -o app_stdlib_vm
 ./judeccaFIR build app.jds --fir --shield=stealth -o app_stealth
 ```
 
@@ -197,17 +213,27 @@ Rewrite declared internal `fn` / `function` identifiers 1:1 to `<dict_word>_<hex
 ./judeccaFIR build app.jds --fir --sym-dict words.txt -o app_remapped
 ```
 
-## Honest Threat Model & Security Boundaries Matrix
+## Honest Threat Model & Security Boundaries Matrix (`v1.4.7`)
 
-Judecca FIR is designed to eliminate low-effort static extraction, unauthorized redistribution, and accidental leaks — not to claim impossible guarantees against an attacker who owns the client hardware and kernel. Use the matrix below to choose the right controls for your deployment:
+Judecca FIR separates its protection into **three honest tiers** rather than making impossible claims about offline binaries. Use the matrix below to choose the exact tier your threat model requires:
 
-| Threat Scenario | Outcome | Active Controls | Operational Guidance |
+| Threat Scenario | Outcome | Active Tier / Controls | Honest Operational Guidance |
 |---|---|---|---|
-| **Offline static analysis** (IDA, Ghidra, `strings`, automated scanners) | **Cost-raised (static) / Gated with lease** | `--fir` / `--with-stdlib --shield=max` + `FIRL:` lease | Encrypted whole-blob `FIR2` container, 4-share key splitting, 46-handler polymorphic stack-VM (`fir_poly_vm_build_map`, on `--with-stdlib --shield=max` only), MBA + `volatile` split constants, and XOR-encrypted strings (`--enc-strings`) raise casual static/automated reversing cost so raw constants do not appear as plain immediates in `.text`/`.rodata`. Note: **offline `--fir` and `--shield=max` binaries can still be statically unpacked/devirtualized without execution**, because decryption keys/masks reside inside the binary and the compiler's permutation algorithm is open-source. |
-| **Source code theft without 256-bit `--seed`** | **Silent decoy** | `forge-bind` + Personal Forge `.j9` | The published release binary is identical for all users; uniqueness comes from the 256-bit `--seed` (or a local rebuild). Without the matching seed, sealed `.j9` files (using HMAC-SHA256 nonces in `v1.4.3`) silently compile/unseal into the decoy logic during `build`/`run`. |
+| **Offline static analysis** (IDA, Ghidra, `strings`, automated unpackers) | **Static/automated cost raised (Tier 1)** | **Tier 1** (`--fir` / `--fir --shield=max` / `--with-stdlib --fir`) | Hardened Poly-VM + MBA v2 uses per-function `HMAC-SHA256(seed, src_hash || fn_id)` keys (no global `_fv_m`/`vm_seed`), 64-slot computed-goto runners (`~4.2×` faster than `v1.4.3`, `5.7×` vs `24×` on 20M mod-LCG), dual MBA aliases, affine stack encoding, `FPVM_STR` / `FPVM_HOSTCALL` (`galaga.jds` 7/7 functions), and silent anti-debug taint corruption. **Honest limit:** an offline self-contained binary runs locally without external secrets, so determined analysts using custom dynamic/symbolic tooling can still eventually reverse it. |
+| **Offline binary or web bundle extraction without keys/tokens** | **Blocked — 0 key bytes in client (Tier 2)** | **Tier 2** (`--external-key`, `--fir-lease` + `firl-serve` V3, WASM `--fir-shield` + `firl-web-serve` V3) | Zero decryption key bytes exist inside the client binary or browser files. `--external-key` (`FIR3` AEAD) requires `FIR_EXEC_KEY`; `--fir-lease` uses ephemeral X25519 + HKDF-SHA256 + AEAD with revocable `FIR_USER_TOKEN` (`--user-tokens-file`) and per-binary `K_bin` isolation (compromising L1 reveals zero info about L2); WASM `--fir-shield` ships a **233 B decoy-only `app.wasm`** (0 user functions/code) + encrypted `JWE3` `payload.enc` behind `/api/lease-proof`. **Honest limit:** an *authorized* user with a valid token/session who runs locally can still dump decrypted code from their own RAM during execution. |
+| **Authorized client with `gdb` / RAM dump trying to extract secret logic** | **Blocked — 0 secret bytes in client (Tier 3)** | **Tier 3** (`--fir-enclave`, `firl-serve` X25519 RPC, `firl-web-serve` `POST /rpc`, `0600` `.firsrv`) | Pure secret functions are compiled into a `0600` `.firsrv` bundle executed server-side in a zero-syscall, 1M-instruction fuel-limited sandbox. Client binaries contain **0 bytes of the secret functions** (authenticated RPC stubs only), so even an authorized user running `gdb` on the client cannot dump the secret logic, and revoking `FIR_USER_TOKEN` stops execution immediately. |
+| **Source code theft without 256-bit `--seed`** | **Silent decoy** | `forge-bind` + Personal Forge `.j9` | The published release binary is identical for all users; uniqueness comes from the 256-bit `--seed` (or a local rebuild). Without the matching seed, sealed `.j9` files (keyed HMAC-SHA256 nonces) silently compile/unseal into the decoy logic during `build`/`run`. |
 | **Source + compiler binary theft** | **Blocked without 2FA** | `--2fa-local` (TOTP + PIN) / `--2fa-discord` (1-time approval + alert) | Protected builds fail closed unless verified via offline RFC 6238 TOTP + 10,000-round PIN HMAC-SHA256 (`--2fa-local`) or interactive out-of-band Discord approval (`--2fa-discord`, which alerts the owner). |
-| **Unauthorized web cloning** (`wget`, mirror, cross-origin embed) | **Silent decoy (`4040`)** | `--fir-shield` + `firl-web-serve` + `ui.enc` + strict CSP | Origin-pinned `firl-web-serve` rejects foreign `Origin` headers; `--fir-shield` / `fir_decoy_guard` silently diverts clones to decoy code `4040` without decrypting `ui.enc` (AES-256-GCM); strict CSP blocks script injection. |
-| **Determined attacker with dynamic analysis / memory dumping / debugger** | **Cost-amplified only** | `--fir-on-the-fly` + `--with-stdlib --shield=max` (`0xCC`/`TracerPid`) + `poly-vm` | **Any self-contained offline binary executes in user space.** Determined attackers with dynamic analysis or memory dumping can still inspect runtime behavior, and **offline `--fir` and `--shield=max` binaries can also be statically unpacked/devirtualized without execution** (keys/masks reside inside the binary and the permutation algorithm is open-source). `--shield=max` raises casual static/automated reversing cost (at roughly **~21× runtime overhead** on tight arithmetic loops, measured in independent `v1.4.3` testing) rather than providing mathematically unbreakable DRM; keep irreplaceable secrets, billing logic, and authoritative state on a server-side API. |
+
+## `v1.4.7` Security Architecture Redesign (K1, K2, K4)
+
+| Tier / Area | `v1.4.7` Architecture Upgrade |
+|---|---|
+| **Tier 1 — Hardened Poly-VM + MBA v2** | Replaces legacy self-keyed `FIR2` plain-x86 wrapper for offline Linux `--fir` / `--shield=max` / `--with-stdlib --fir` builds: per-function `HMAC-SHA256(seed, src_hash || fn_id)` independent keys (no global `_fv_m`/`vm_seed`), 64-slot computed-goto runners (`~4.2×` faster than `v1.4.3`, `5.7×` vs `24×` on 20M mod-LCG), dual MBA aliases, affine stack encoding, `FPVM_STR` & `FPVM_HOSTCALL` (`galaga.jds` 7/7 functions), silent anti-debug taint corruption. |
+| **Tier 2 — Native `--external-key` (`FIR3` AEAD)** | Zero decryption key bytes inside the binary; encrypts payload with SHA-256 CTR + Encrypt-then-MAC `HMAC-SHA256` (`FIR3`), requiring `FIR_EXEC_KEY` at runtime. |
+| **Tier 2 — Native Lease V3 (`firl-serve` + `firl-keygen`)** | Pure-C11 ephemeral **X25519 (RFC 7748) + HKDF-SHA256 (RFC 5869) + AEAD** over TCP (no static `AK`/`MK`, no plaintext `CHALLENGE`/`LEASE`, no `FIR_LEASE` replay), revocable per-user `FIR_USER_TOKEN` (`--user-tokens-file`), per-binary key isolation `K_bin = HMAC-SHA256(master_key, "JUDECCA-BIN-KEY-V3\0" || bin_id)`, and new `firl-keygen` subcommand for X25519 server keypairs. |
+| **Tier 2 — WASM `--fir-shield` V3 (`JWE3` AEAD)** | Ships a **233 B decoy-only `app.wasm`** (0 user functions/code — re-exporting `main` or patching `global 0` is impossible) and encrypts the real WASM into `payload.enc` (`JWE3` AEAD) using per-`bin_id` keys served by `firl-web-serve` V3 behind `/api/lease-proof` (random `/dev/urandom` `forge_id` when `--seed` is omitted). |
+| **Tier 3 — Remote Enclave (`--fir-enclave` & `POST /rpc`)** | Compiles pure secret functions into a `0600` `.firsrv` bundle executed in a zero-syscall, 1M-instruction fuel-limited sandbox on `firl-serve` / `firl-web-serve`. Client contains **0 bytes of secret logic** (only X25519 or session-HMAC RPC stubs); revoking `FIR_USER_TOKEN` stops execution immediately. |
 
 ## `v1.4.6` Security Hardening
 

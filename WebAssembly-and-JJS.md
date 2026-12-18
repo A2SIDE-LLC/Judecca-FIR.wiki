@@ -1,8 +1,8 @@
 [日本語](WebAssembly-and-JJS-ja) · **English** · [한국어](WebAssembly-and-JJS-ko)
 
-# WebAssembly 1.0 (`--target wasm32`) & `.jjs` Web Frontend (`v1.4.6`)
+# WebAssembly 1.0 (`--target wasm32`) & `.jjs` Web Frontend (`v1.4.7`)
 
-`judeccaFIR 1.4.6` provides **WebAssembly 1.0 (`.wasm`)** as the **5th native compilation target** alongside Linux x86-64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, and Apple Silicon ARM64 Mach-O — plus a JavaScript-friendly **`.jjs`** web frontend, one-command **`--web-out <dir>`** browser bundler, and hardened **`--fir-shield` + `firl-web-serve`** protection.
+`judeccaFIR 1.4.7` provides **WebAssembly 1.0 (`.wasm`)** as the **5th native compilation target** alongside Linux x86-64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, and Apple Silicon ARM64 Mach-O — plus a JavaScript-friendly **`.jjs`** web frontend, one-command **`--web-out <dir>`** browser bundler, Tier 2 **`--fir-shield` (`JWE3` AEAD + 233 B decoy-only `app.wasm`) + `firl-web-serve` V3**, and Tier 3 **`POST /rpc`** server-side enclave execution.
 
 ---
 
@@ -29,7 +29,7 @@ Judecca FIR emits standard **WebAssembly 1.0** binary modules directly from its 
 
 ## 2. `.jjs` JS-Friendly Web Syntax
 
-Alongside `.jds`, `judeccaFIR 1.4.6` accepts **`.jjs`** files written in clean, JavaScript-familiar syntax that compiles straight into WebAssembly 1.0:
+Alongside `.jds`, `judeccaFIR 1.4.7` accepts **`.jjs`** files written in clean, JavaScript-familiar syntax that compiles straight into WebAssembly 1.0:
 
 - **Declarations & Functions**: `function name(a, b) { ... }`, `let x = ...;`, `const C = ...;`
 - **Control Flow**: `if (...) { ... } else { ... }`, `while (...) { ... }`, `for (let i = 0; i < n; i = i + 1) { ... }`
@@ -109,7 +109,7 @@ python3 -m http.server -d dist_web 8080
 
 Every WebAssembly build integrates with **Personal Forge (`FIRF1`)**:
 
-- Set `JUDECCA_FIR_FORGE_KEY` (64 hex characters / 256-bit key) at build time to apply per-build constant obfuscation and embed a builder-specific identity.
+- Set `--seed` / `JUDECCA_FIR_FORGE_KEY` (64 hex characters / 256-bit key) at build time to apply per-build constant obfuscation and embed a builder-specific identity. Under `--fir-shield` in `v1.4.7`, omitting `--seed` automatically generates a random `/dev/urandom` `forge_id`.
 - Two builds of the exact same `.jds` / `.jjs` source with different `JUDECCA_FIR_FORGE_KEY` values produce **cryptographically distinct `.wasm` binaries** with identical runtime behavior.
 - Call `fir_forge_id()` inside your WebAssembly module to read the active build's forge fingerprint.
 
@@ -127,26 +127,26 @@ JUDECCA_FIR_FORGE_KEY="0123456789abcdef0123456789abcdef0123456789abcdef012345678
 
 ---
 
-## 5. Opt-In WASM FIR Shield (`--fir-shield`) & Web Lease Server (`firl-web-serve`) (`v1.2.7–v1.2.8`)
+## 5. Tier 2 WASM Shield V3 (`--fir-shield`), `firl-web-serve` V3 & Tier 3 `POST /rpc` (`v1.4.7`)
 
-### `--fir-shield` (WASM Speck128/128 On-the-Fly Decrypt + Zero-Wipe)
+### Tier 2 — `--fir-shield` V3 (233 B Decoy-Only `app.wasm` + `JWE3` AEAD `payload.enc`)
 
-Pass `--fir-shield` with `--target wasm32` to protect sensitive WebAssembly payloads with **Speck128/128 on-the-fly decryption** inside WASM linear memory, followed by **immediate zero-wipe of both decrypted linear memory and key registers** upon completion (complementing native `--fir-on-the-fly` volatile wipe for `FIR2` binaries):
+In **`v1.4.7`**, `--target wasm32 --fir-shield` eliminates client-side decryption keys completely (**zero decryption key bytes in browser files**):
+
+- **233 B Decoy-Only `app.wasm`**: `app.wasm` shipped to unauthenticated browsers contains **zero user functions and zero user code** — re-exporting `main` or patching 1 byte of `global 0` is impossible because the real module does not exist inside `app.wasm`.
+- **Encrypted `payload.enc` (`JWE3` AEAD)**: The real compiled WebAssembly module is encrypted into `payload.enc` using per-`bin_id` keys served by **`firl-web-serve` V3** behind authenticated `/api/lease-proof`.
+- **Random `forge_id`**: When `--seed` is omitted, `v1.4.7` generates a fresh random `/dev/urandom` `forge_id` per build.
+- **Brand-neutral & silent fail-closed bundle**: `--web-out --fir-shield` emits a brand-neutral `<title>Service</title>`, responsive `<canvas>` defaults, and a silent fail-closed `loader.js` with no diagnostic leaks on rejection, plus optional encrypted `ui.enc` (AES-256-GCM).
 
 ```bash
 ./judeccaFIR build examples/web_demo.jjs --target wasm32 --fir-shield --web-out dist_web
 ```
 
-#### `v1.2.7–v1.2.8` WASM `--fir-shield` & `--web-out` Hardening
-- **Non-exported Private Global 0**: Internal shield state lives in a private WASM global (`global 0`) rather than an exported symbol.
-- **Omitted `main` / `fir_entry` exports**: Under `--fir-shield`, raw `main` and `fir_entry` exports are omitted so callers cannot bypass the shielded entry flow.
-- **Brand-neutral & silent fail-closed bundle**: `--web-out --fir-shield` emits a brand-neutral `<title>Service</title>` and a silent fail-closed `loader.js` with no diagnostic leaks on rejection.
-- **Responsive canvas defaults**: Generated HTML uses responsive `<canvas>` layout defaults out of the box.
-- **Encrypted `ui.enc` (AES-256-GCM) & clipboard permission pattern**: Supports delivering encrypted UI payloads (`ui.enc`, AES-256-GCM) decrypted only after a valid lease, with user-configurable clipboard permission gating.
+> **Honest caveat (Tier 2):** An *authorized* user with a valid session who loads and executes the decrypted WASM locally in their browser can still dump decrypted WASM code from browser RAM during execution. When secret logic must never enter client RAM at all, move pure secret functions to **Tier 3 (`POST /rpc`)** below.
 
-### `firl-web-serve` (Browser-Facing `FIRL:` Lease Server)
+### `firl-web-serve` V3 (Browser-Facing Lease V3 & Tier 3 `POST /rpc` Enclave)
 
-Pair `--fir-shield` with `firl-web-serve` to issue short-lived, origin-pinned web leases to browser clients:
+Pair `--fir-shield` with `firl-web-serve` V3 to serve per-`bin_id` keys for `JWE3` `payload.enc` decryption behind authenticated `/api/lease-proof`, and optionally host Tier 3 `.firsrv` bundles over `POST /rpc`:
 
 ```bash
 KEY="$(printf '%02x' $(seq 1 32))"
@@ -161,10 +161,11 @@ KEY="$(printf '%02x' $(seq 1 32))"
 - **`--origin <origin>`**: Strict CORS / `Origin` header enforcement so unauthorized origins cannot obtain leases.
 - **`--ttl <seconds>`**: Short lease expiration window.
 - **`--rate-limit <req/min>`**: Per-IP rate limiting (returns HTTP `429`) to throttle automated scraping.
-- **Hardening (`v1.2.7–v1.4.6`)**: Rejects HTTP/FIRL request smuggling (`Transfer-Encoding` and duplicate `Content-Length`), enforces a **5-second Slowloris deadline**, requires a keyed **HMAC-SHA256** `/lease` proof (`FIRL_PROOF_SECRET` / `--proof-secret` / ephemeral CSPRNG; unauthenticated proofs rejected as of `v1.4.4`), issues **OS CSPRNG IP-bound nonces**, ignores spoofed `X-Forwarded-For` / `CF-Connecting-IP` unless loopback proxy trust is explicitly enabled, and compares secrets using constant-time **`fir_ct_eq`**.
-- **Backend proof endpoint (`v1.4.5` `--web-out` `loader.js`)**: Legacy `proofMix` is removed. `loader.js` now fetches signed proofs (or proxied leases) from `/api/lease-proof` (override via `window.__JUDECCA_LEASE_PROOF_URL__`, `credentials: 'include'`). `FIRL_PROOF_SECRET` must stay strictly on your authenticated backend and must **never** be embedded in browser JS.
+- **Hardening (`v1.2.7–v1.4.7`)**: Rejects HTTP/FIRL request smuggling (`Transfer-Encoding` and duplicate `Content-Length`), enforces a **5-second Slowloris deadline**, requires a keyed **HMAC-SHA256** `/lease` proof (`FIRL_PROOF_SECRET` / `--proof-secret` / ephemeral CSPRNG; unauthenticated proofs rejected as of `v1.4.4`), issues **OS CSPRNG IP-bound nonces**, ignores spoofed `X-Forwarded-For` / `CF-Connecting-IP` unless loopback proxy trust is explicitly enabled, and compares secrets using constant-time **`fir_ct_eq`**.
+- **Backend proof endpoint (`v1.4.5` `--web-out` `loader.js`)**: Legacy `proofMix` is removed. `loader.js` fetches signed proofs (or proxied leases) from `/api/lease-proof` (override via `window.__JUDECCA_LEASE_PROOF_URL__`, `credentials: 'include'`). `FIRL_PROOF_SECRET` must stay strictly on your authenticated backend and must **never** be embedded in browser JS.
 - **Lease proxy example (`v1.4.6` `lease_proxy_example.py`)**: Emitted whenever `--fir-lease` is configured (including `--fir-shield` builds). Defaults to `127.0.0.1:19460`, refuses to start without both `FIRL_PROOF_SECRET` and `SESSION_TOKEN`, and verifies Bearer/cookie auth in constant time (`401` otherwise). Do **not** serve it from a public webroot.
-- For native TCP leases, `judeccaFIR firl-serve --require-nonce` enforces per-session nonce verification (see [FIR2 Shield & Server Lease](FIR2-Shield-and-Server-Lease)).
+- **Tier 3 — Server-Side Web Remote Enclave (`firl-web-serve` `POST /rpc`)**: Compiles pure secret functions into a `0600` `.firsrv` bytecode bundle executed on `firl-web-serve` inside a **zero-syscall, 1M-instruction fuel-limited sandbox** behind session-HMAC-authenticated `POST /rpc` stubs. **0 bytes of the secret functions** ever reach the browser, preventing extraction even by an authorized user inspecting browser RAM or DevTools.
+- For native Tier 2 X25519 Lease V3 (`firl-serve` + `firl-keygen`) and Tier 3 `--fir-enclave`, see [3-Tier Security, Lease V3 & Enclave](FIR2-Shield-and-Server-Lease).
 
 ---
 
@@ -295,7 +296,7 @@ python3 -m http.server -d dist_web 8080
 
 ## Related Pages
 
-- [Getting Started](Getting-Started) — Download `judeccaFIR 1.4.6` and run your first program
+- [Getting Started](Getting-Started) — Download `judeccaFIR 1.4.7` and run your first program
 - [Personal Forge (FIRF1)](Personal-Forge) — Per-builder 256-bit identity and silent decoy protection
-- [FIR2 Shield & Server Lease](FIR2-Shield-and-Server-Lease) — Native executable protection across Linux, Windows, and ARM64
+- [3-Tier Security, Lease V3 & Enclave](FIR2-Shield-and-Server-Lease) — Tier 1 Poly-VM + MBA v2, Tier 2 `FIR3` / X25519 V3, and Tier 3 `--fir-enclave`
 - [Tools, IDE & Self-Hosting](Tools-and-IDE) — VS Code extension, `check --json`, `fmt`, and 0%-Rust self-rebuild

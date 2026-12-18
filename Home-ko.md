@@ -8,11 +8,11 @@
   </picture>
 </p>
 
-# Judecca FIR Wiki에 오신 것을 환영합니다 (`v1.4.6`)
+# Judecca FIR Wiki에 오신 것을 환영합니다 (`v1.4.7`)
 
-**Judecca FIR**는 MIT 라이선스로 배포되는 **Rust 0% 셀프 호스팅 시스템 프로그래밍 언어**입니다(재현 검증을 위해 모든 사용자에게 동일한 단독 릴리스 바이너리, 20개 `.jud` 모듈 / `865`개 함수, `B1 == B2` SHA-256 `1188366f0b4e0016f01fe47a05d7b48db0678a7f25e6a9a50a59c1925c367eab`, `libc.so.6` 단일 의존성, **컴파일러 코어 LLVM 미사용**). *(네이티브 Linux `--fir` 및 `--with-stdlib` 빌드는 코드를 임시 C(`0600`)로 내려보낸 뒤 시스템 `cc`로 컴파일합니다.)*
+**Judecca FIR**는 MIT 라이선스로 배포되는 **Rust 0% 셀프 호스팅 시스템 프로그래밍 언어**입니다(재현 검증을 위해 모든 사용자에게 동일한 단독 릴리스 바이너리, 20개 `.jud` 모듈 / `865`개 함수, `B1 == B2` SHA-256 `2c14165585ccbd1c5c7af766c1ee00f8833e5b9f91ddf31372171ffedc108a4c`, `libc.so.6` 단일 의존성, **컴파일러 코어 LLVM 미사용**). *(네이티브 Linux `--fir` 및 `--with-stdlib` 빌드는 코드를 임시 C(`0600`)로 내려보낸 뒤 시스템 `cc`로 컴파일합니다.)*
 
-상호 변환 가능한 5가지 표층 문법, 256-bit `--seed` 기반 맞춤화(**Personal Forge**), 경량 실행 파일 보호(**FIR2 전체 블롭 컨테이너 + `--with-stdlib --shield=max` 46-핸들러 다형성 스택 VM + `FIRL:` 서버 리스 + 오프라인/Discord 2FA**), 런타임 검증이 완료된 **Linux x86-64** 및 **WebAssembly 1.0** 타깃(Windows x86-64, Linux ARM64, macOS ARM64용 실험적/스텁 컨테이너 출력 포함, `--allow-experimental-stub` 필요), 내장 **네이티브 컴파일러 스튜디오(`judeccaFIR gui`)** 및 **대화형 터미널 마법사(`judeccaFIR`)**, **패키지 매니저(`styx`)**, 그리고 네이티브 표준 라이브러리(동적 FFI · OpenGL 3D · 동적 Vulkan 1.x · 동시성 · JSON · HTTPS · 60 FPS GUI)를 바이너리 하나에 담았습니다.
+상호 변환 가능한 5가지 표층 문법, 256-bit `--seed` 기반 맞춤화(**Personal Forge**), **3단계 정직한 보안 아키텍처**(**Tier 1 오프라인 강화 Poly-VM + MBA v2 · Tier 2 내장 키 제로 `FIR3` / X25519 리스 V3 / 233 B 디코이 WASM `JWE3` · Tier 3 서버 측 `--fir-enclave` RPC + 오프라인/Discord 2FA**), 런타임 검증이 완료된 **Linux x86-64** 및 **WebAssembly 1.0** 타깃(Windows x86-64, Linux ARM64, macOS ARM64용 실험적/스텁 컨테이너 출력 포함, `--allow-experimental-stub` 필요), 내장 **네이티브 컴파일러 스튜디오(`judeccaFIR gui`)** 및 **대화형 터미널 마법사(`judeccaFIR`)**, **패키지 매니저(`styx`)**, 그리고 네이티브 표준 라이브러리(동적 FFI · OpenGL 3D · 동적 Vulkan 1.x · 동시성 · JSON · HTTPS · 60 FPS GUI)를 바이너리 하나에 담았습니다.
 
 > [!NOTE]
 > **이름의 의미**
@@ -20,7 +20,7 @@
 > - **FIR**: 공식 명칭은 **Forge-Isolated Release**, 비공식 명칭은 **F\*ck Illegal Reversers**입니다.
 
 > [!TIP]
-> **`v1.4.6` 주요 업데이트**: `styx` `pkg_versions_contains`가 4 MiB 상한 없이 `.versions`를 한 줄씩 스트리밍하고 읽기 오류 시 페일 클로즈(`HTTP 500`)로 동작하며, `--fir-lease` 설정 시(`--fir-shield` 빌드 포함) 생성되는 `lease_proxy_example.py`는 기본 `127.0.0.1:19460`에서 `FIRL_PROOF_SECRET`과 `SESSION_TOKEN`이 모두 없으면 시작을 거부하고 Bearer/쿠키 인증을 상수 시간으로 검증합니다(불일치 시 `401`; 공개 웹루트에서 제공 금지). `forge-2fa-init`는 `password*`, `qwerty*`, `abcd1234`, `123456*` 등 흔히 예측 가능한 PIN 패턴을 추가로 거부합니다. *(이전 `v1.4.5`: `--web-out` `loader.js` `/api/lease-proof` 프록시, `--allow-legacy-lease` 제거, 추가 전용 `<name>.versions` 및 `styx` 워커 64/IP당 4 상한, 2FA PIN 복잡도, GUI 2FA 승인 브리지 기본 닫힘.)* 최신 구조와 위협 모델은 [FIR2 Shield 및 서버 리스](FIR2-Shield-and-Server-Lease-ko)를 참고하세요.
+> **`v1.4.7` 주요 업데이트 (3티어 보안 재설계)**: (1) **Tier 1 오프라인 강화** — 오프라인 Linux `--fir` / `--shield=max` / `--with-stdlib --fir`를 함수별 `HMAC-SHA256` 키 + 64-슬롯 computed-goto **강화 Poly-VM + MBA v2**로 교체(`v1.4.3` 대비 약 4.2× 빠름, 20M mod-LCG `24×`→`5.7×`, `galaga.jds` 7/7 함수 전체); (2) **Tier 2 내장 키 제로** — 네이티브 `--external-key`(`FIR3` AEAD + `FIR_EXEC_KEY`), `firl-serve` V3(순수 C11 임시 X25519 + HKDF-SHA256 + AEAD, `firl-keygen`, `--user-tokens-file` 즉시 철회 가능한 `FIR_USER_TOKEN`, 바이너리별 고유 키 `K_bin`), **233 B 디코이 전용 `app.wasm`** + `JWE3` `payload.enc` WASM `--fir-shield`; (3) **Tier 3 서버 측 원격 엔클레이브** — `--fir-enclave`와 `firl-web-serve` `POST /rpc`가 순수 비밀 함수를 `0600` `.firsrv` 샌드박스에서 실행해 클라이언트 비밀 코드를 **0바이트**로 유지합니다. *(이전 `v1.4.6`: `styx` `.versions` 무제한 스트리밍 및 `HTTP 500` 페일 클로즈, `lease_proxy_example.py` 인증 강제, 2FA PIN 차단 목록 확대.)* 전체 구조와 정직한 위협 모델은 [3티어 보안, 리스 V3 & 엔클레이브](FIR2-Shield-and-Server-Lease-ko)를 참고하세요.
 
 ## 컴파일 및 보호 파이프라인
 
@@ -28,11 +28,11 @@
 flowchart LR
     S["소스 (.jds / .jjs / .jai / .jud / .j9)"] --> F["Personal Forge & forge-bind"]
     F --> T["2FA 게이트 (오프라인 TOTP / Discord)"]
-    T --> SH["FIR2 Shield & FIRL: 서버 리스"]
+    T --> SH["3티어 보안 (Poly-VM v2 · X25519 V3 · Enclave)"]
     SH --> OUT["검증 완료: Linux x64 · WASM32<br/>실험적 스텁: PE64 · ARM64 Linux/macOS"]
 ```
 
-## `v1.4.6` 한눈에 보기
+## `v1.4.7` 한눈에 보기
 
 | 기능 | 실행 명령 | 특징 |
 |---|---|---|
@@ -43,7 +43,7 @@ flowchart LR
 
 ## 시작하기 (입문 경로 — Rust 불필요)
 
-1. **[시작하기 (Getting Started)](Getting-Started-ko)** — `v1.4.6` `judeccaFIR` 바이너리를 내려받고 60초 만에 첫 프로그램을 실행합니다.
+1. **[시작하기 (Getting Started)](Getting-Started-ko)** — `v1.4.7` `judeccaFIR` 바이너리를 내려받고 60초 만에 첫 프로그램을 실행합니다.
 2. **[네이티브 스튜디오 & 대화형 마법사](Native-Studio-and-Wizard-ko)** — `judeccaFIR gui`(4개 탭, 단축키, 오프라인 QR/TOTP, 타일링 WM 지원)와 `judeccaFIR` 터미널 마법사 사용법.
 3. **[튜토리얼: 기초부터 게임 개발까지](Tutorials-Zero-to-Game-ko)** — 5줄짜리 계산기부터 25줄짜리 움직이는 GUI 앱까지 복사·붙여넣기로 따라 하는 4가지 튜토리얼.
 4. **[JDS 언어 레퍼런스](JDS-Language-Reference-ko)** — `.jds` 문법, 타입, 반복문, 구조체, 예약어 핵심 치트시트.
@@ -53,10 +53,10 @@ flowchart LR
 
 6. **[5계층 문법 가이드](5-Tier-Syntax-ko)** — `.jds`, `.jai`, `.jud`, `.j9`, Ghost 스텔스 문법 및 무손실 트랜스파일.
 7. **[Personal Forge (FIRF1)](Personal-Forge-ko)** — 시드별 256-bit 맞춤화, 이중 계층 `.j9` 봉인(HMAC-SHA256 논스, `build`/`run` 자동 해제 및 무음 디코이 폴백), 그리고 `--forge-state`.
-8. **[FIR2 Shield 및 서버 리스](FIR2-Shield-and-Server-Lease-ko)** — 암호화된 전체 블롭 `FIR2` 컨테이너, `--shield=max` 46-핸들러 다형성 스택 VM(MBA + `volatile` 분할 상수), `firl-serve` 리스, `forge-bind`, 오프라인/Discord 2FA, 정직한 위협 모델.
+8. **[3티어 보안, 리스 V3 & 엔클레이브](FIR2-Shield-and-Server-Lease-ko)** — Tier 1 강화 Poly-VM + MBA v2(`--fir`), Tier 2 키 제로 `FIR3` / X25519 리스 V3(`firl-keygen` / `FIR_USER_TOKEN`) / WASM `JWE3`, Tier 3 `--fir-enclave`(`0600` `.firsrv` 샌드박스), `forge-bind`, 오프라인/Discord 2FA, 정직한 위협 모델.
 9. **[표준 라이브러리: f64, FS, 소켓, GUI](Stdlib-f64-and-GUI-ko)** — 순수 `.jds` 60 FPS GUI(`examples/galaga.jds`, 직접 작성한 C 없음), `f64` 수학 연산, 파일 I/O, TCP 네트워킹.
 10. **[동시성, JSON 및 HTTP/HTTPS (TLS)](Concurrency-JSON-and-HTTP-ko)** — 멀티스레딩, 원자적 연산, 뮤텍스, 유계 MPMC 채널, `.jds` 문자열 리터럴 & JSON, `dlopen(libssl)` 기반 HTTPS.
 11. **[동적 FFI, OpenGL GPU 3D 및 네이티브 Vulkan 1.x](FFI-OpenGL-and-Vulkan-ko)** — 제로 정적 링크 아키텍처, Rust 스타일 동적 FFI(`ffi_*`), C 헤더 자동 `bindgen`, OpenGL 3D(`gl3d_*`), 동적 Vulkan 1.x(`vk_*` & `vk3d_*`).
-12. **[WebAssembly 1.0 (`--target wasm32`) 및 `.jjs` 웹 프론트엔드](WebAssembly-and-JJS-ko)** — Zero-LLVM / Zero-Emscripten `.wasm` 바이너리 에미터(약 455 B~955 B), JS 친화적 `.jjs` 문법, `--web-out <dir>` 번들러, Personal Forge 및 무음 도메인 디코이 게이트.
+12. **[WebAssembly 1.0 (`--target wasm32`) 및 `.jjs` 웹 프론트엔드](WebAssembly-and-JJS-ko)** — Zero-LLVM / Zero-Emscripten `.wasm` 바이너리 에미터(약 455 B~955 B), JS 친화적 `.jjs` 문법, `--web-out <dir>` 번들러, 233 B 디코이 전용 `app.wasm` + `JWE3` `payload.enc` + `POST /rpc` 기반 `--fir-shield` / `firl-web-serve` V3.
 13. **[패키지 매니저 (`styx`)](Package-Manager-ko)** — `judeccaFIR styx`(호환 별칭 `pkg`), `judecca.toml` / `judecca.lock`, 로컬 및 Git 의존성 관리, `E5001` / `E5002` 보안 검증.
-14. **[도구, IDE 및 셀프 호스팅](Tools-and-IDE-ko)** — 네이티브 스튜디오, 대화형 마법사, 내장 LSP 3.17 서버(`judeccaFIR lsp`), `bindgen`, VS Code 확장, Rust 0% `v1.4.6` 자가 재빌드(`B1 == B2` 고정점).
+14. **[도구, IDE 및 셀프 호스팅](Tools-and-IDE-ko)** — 네이티브 스튜디오, 대화형 마법사, 내장 LSP 3.17 서버(`judeccaFIR lsp`), `bindgen`, `firl-keygen`, VS Code 확장, Rust 0% `v1.4.7` 자가 재빌드(`B1 == B2` 고정점).

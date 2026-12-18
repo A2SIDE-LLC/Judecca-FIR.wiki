@@ -1,8 +1,8 @@
 **日本語** · [English](WebAssembly-and-JJS) · [한국어](WebAssembly-and-JJS-ko)
 
-# WebAssembly 1.0（`--target wasm32`）＆ `.jjs` Web フロントエンド（`v1.4.6`）
+# WebAssembly 1.0（`--target wasm32`）＆ `.jjs` Web フロントエンド（`v1.4.7`）
 
-`judeccaFIR 1.4.6` では、Linux x86-64 ELF64・Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O に続く **第 5 のネイティブターゲット** として **WebAssembly 1.0（`.wasm`）** をサポートし、JavaScript ライクな **`.jjs`** Web フロントエンド、ワンコマンドの **`--web-out <dir>`** バンドラ、さらに強化された **`--fir-shield` ＋ `firl-web-serve`** 保護を備えています。
+`judeccaFIR 1.4.7` では、Linux x86-64 ELF64・Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O に続く **第 5 のネイティブターゲット** として **WebAssembly 1.0（`.wasm`）** をサポートし、JavaScript ライクな **`.jjs`** Web フロントエンド、ワンコマンドの **`--web-out <dir>`** バンドラ、Tier 2 **`--fir-shield`（`JWE3` AEAD + 233 B デコイ専用 `app.wasm`）＋ `firl-web-serve` V3**、および Tier 3 **`POST /rpc`** サーバー側エンクレーブ実行を備えています。
 
 ---
 
@@ -29,7 +29,7 @@ Judecca FIR は純粋な `.jud` コンパイラバックエンドから標準の
 
 ## 2. `.jjs` JS フレンドリー Web 構文
 
-`.jds` に加え、`judeccaFIR 1.4.6` は馴染みのある JavaScript 風の **`.jjs`** 構文をサポートし、そのまま WebAssembly 1.0 へコンパイルします。
+`.jds` に加え、`judeccaFIR 1.4.7` は馴染みのある JavaScript 風の **`.jjs`** 構文をサポートし、そのまま WebAssembly 1.0 へコンパイルします。
 
 - **宣言・関数**：`function name(a, b) { ... }`、`let x = ...;`、`const C = ...;`
 - **制御構文**：`if (...) { ... } else { ... }`、`while (...) { ... }`、`for (let i = 0; i < n; i = i + 1) { ... }`
@@ -109,7 +109,7 @@ python3 -m http.server -d dist_web 8080
 
 WebAssembly ビルドも **Personal Forge（`FIRF1`）** と統合されています。
 
-- ビルド時に `JUDECCA_FIR_FORGE_KEY`（64 桁の 16 進文字列／256 ビット鍵）を指定すると、ビルド固有の定数難読化とビルダー識別子が適用されます。
+- ビルド時に `--seed` / `JUDECCA_FIR_FORGE_KEY`（64 桁の 16 進文字列／256 ビット鍵）を指定すると、ビルド固有の定数難読化とビルダー識別子が適用されます。`v1.4.7` の `--fir-shield` ビルドで `--seed` を省略した場合は、`/dev/urandom` からランダムな `forge_id` が自動生成されます。
 - 同一の `.jds` / `.jjs` ソースでも、`JUDECCA_FIR_FORGE_KEY` が異なれば **実行結果は同一のまま暗号学的に異なる `.wasm` バイナリ** が生成されます。
 - モジュール内から `fir_forge_id()` を呼び出すことで、そのビルドの Forge フィンガープリントを参照できます。
 
@@ -127,26 +127,26 @@ JUDECCA_FIR_FORGE_KEY="0123456789abcdef0123456789abcdef0123456789abcdef012345678
 
 ---
 
-## 5. オプトイン WASM FIR Shield（`--fir-shield`）＆ Web リースサーバー（`firl-web-serve`）（`v1.2.7–v1.2.8`）
+## 5. Tier 2 WASM Shield V3（`--fir-shield`）、`firl-web-serve` V3 & Tier 3 `POST /rpc`（`v1.4.7`）
 
-### `--fir-shield`（WASM Speck128/128 オンザフライ復号＋ゼロワイプ）
+### Tier 2 — `--fir-shield` V3（233 B デコイ専用 `app.wasm` + `JWE3` AEAD `payload.enc`）
 
-`--target wasm32` に `--fir-shield` を付与すると、WebAssembly ペイロードを **Speck128/128 でオンザフライ復号** して実行し、完了後に **復号済み線形メモリおよび鍵レジスタを即座にゼロワイプ** します（ネイティブ `FIR2` バイナリ向けの `--fir-on-the-fly` 揮発ワイプと対になる機能です）。
+**`v1.4.7`** の `--target wasm32 --fir-shield` は、ブラウザ配信ファイルから復号鍵を完全に排除します（**ブラウザファイル内の復号鍵 0 バイト**）：
+
+- **233 B デコイ専用 `app.wasm`**：未認証ブラウザへ配信される `app.wasm` には **ユーザー関数・コードが 0 バイト**しか存在せず、`main` の再エクスポートや `global 0` の 1 バイトパッチは原理的に不可能です。
+- **暗号化 `payload.enc`（`JWE3` AEAD）**：本物のコンパイル済み WebAssembly モジュールは `payload.enc` に暗号化され、認証済み `/api/lease-proof` 背後の **`firl-web-serve` V3** が `bin_id` 固有鍵で提供します。
+- **ランダム `forge_id`**：`--seed` 省略時はビルドごとに `/dev/urandom` から新しい `forge_id` を生成します。
+- **ブランド中立＆サイレント fail-closed バンドル**：`--web-out --fir-shield` ではブランド中立な `<title>Service</title>`、レスポンシブな `<canvas>` 既定値、診断情報を漏らさず静かに停止する fail-closed `loader.js`、および任意の暗号化 `ui.enc`（AES-256-GCM）を出力します。
 
 ```bash
 ./judeccaFIR build examples/web_demo.jjs --target wasm32 --fir-shield --web-out dist_web
 ```
 
-#### `v1.2.7–v1.2.8` WASM `--fir-shield` & `--web-out` セキュリティ強化
-- **非エクスポート Private Global 0**：シールド内部状態を外部エクスポートせず非公開の WASM グローバル（`global 0`）に保持します。
-- **`main` / `fir_entry` エクスポートの省略**：`--fir-shield` 有効時は生の `main` および `fir_entry` エクスポートを省き、シールド経路のバイパスを防ぎます。
-- **ブランド中立＆サイレント fail-closed バンドル**：`--web-out --fir-shield` ではブランド中立な `<title>Service</title>` と、失敗時に診断情報を漏らさず静かに停止する fail-closed `loader.js` を出力します。
-- **レスポンシブなキャンバス既定値**：生成される HTML は既定でレスポンシブな `<canvas>` レイアウトを使用します。
-- **暗号化 `ui.enc`（AES-256-GCM）＆クリップボード権限パターン**：有効なリース取得後にのみ復号する暗号化 UI ペイロード（`ui.enc`、AES-256-GCM）と、ユーザー設定可能なクリップボード権限制御パターンに対応します。
+> **正直な注意点（Tier 2）:** 有効なセッションを持つ**正規ユーザー**が復号済み WASM をブラウザ上でローカル実行する場合、実行中にブラウザ RAM から復号済み WASM コードをダンプすることは依然可能です。機密ロジックをブラウザ RAM に一切入れてはならない場合は、下記の **Tier 3（`POST /rpc`）** へ分離してください。
 
-### `firl-web-serve`（ブラウザ向け `FIRL:` Web リースサーバー）
+### `firl-web-serve` V3（ブラウザ向けリース V3 & Tier 3 `POST /rpc` エンクレーブ）
 
-`--fir-shield` と `firl-web-serve` を組み合わせることで、認可オリジンに限定した短命の Web リースをブラウザクライアントへ発行できます。
+`--fir-shield` と `firl-web-serve` V3 を組み合わせ、認証済み `/api/lease-proof` の背後で `JWE3` `payload.enc` 向けの `bin_id` 鍵を配信し、さらに任意で Tier 3 `.firsrv` バンドルを `POST /rpc` でホストできます。
 
 ```bash
 KEY="$(printf '%02x' $(seq 1 32))"
@@ -161,10 +161,11 @@ KEY="$(printf '%02x' $(seq 1 32))"
 - **`--origin <origin>`**：厳格な CORS / `Origin` ヘッダ検証により未認可オリジンからのリース取得を拒否します。
 - **`--ttl <seconds>`**：短命のリース有効期限を設定します。
 - **`--rate-limit <req/min>`**：IP 単位のレート制限（HTTP `429` 応答）で自動取得を抑制します。
-- **防御機能（`v1.2.7–v1.4.6`）**：HTTP/FIRL リクエストスマグリング（`Transfer-Encoding` および重複 `Content-Length`）を拒否し、**Slowloris 5 秒デッドライン**、サーバーシークレット付き **HMAC-SHA256** `/lease` 証明（`FIRL_PROOF_SECRET` / `--proof-secret` / 一時 CSPRNG。`v1.4.4` 以降は未認証証明を拒否）、**OS CSPRNG IP 紐付けナンス**、ループバック上のプロキシ信頼を明示しない場合の偽装 `X-Forwarded-For` / `CF-Connecting-IP` 無視、および定数時間比較 **`fir_ct_eq`** を強制します。
+- **防御機能（`v1.2.7–v1.4.7`）**：HTTP/FIRL リクエストスマグリング（`Transfer-Encoding` および重複 `Content-Length`）を拒否し、**Slowloris 5 秒デッドライン**、サーバーシークレット付き **HMAC-SHA256** `/lease` 証明（`FIRL_PROOF_SECRET` / `--proof-secret` / 一時 CSPRNG。`v1.4.4` 以降は未認証証明を拒否）、**OS CSPRNG IP 紐付けナンス**、ループバック上のプロキシ信頼を明示しない場合の偽装 `X-Forwarded-For` / `CF-Connecting-IP` 無視、および定数時間比較 **`fir_ct_eq`** を強制します。
 - **バックエンド証明エンドポイント（`v1.4.5` `--web-out` `loader.js`）**：旧 `proofMix` を削除し、`loader.js` は `/api/lease-proof`（`window.__JUDECCA_LEASE_PROOF_URL__` で上書き可能、`credentials: 'include'`）から署名済み証明（またはプロキシ経由リース）を取得します。`FIRL_PROOF_SECRET` は必ず認証済みバックエンドにのみ保持し、ブラウザ JS には**決して**埋め込まないでください。
 - **リースプロキシ例（`v1.4.6` `lease_proxy_example.py`）**：`--fir-lease` が設定されている場合（`--fir-shield` ビルドを含む）に生成されます。既定で `127.0.0.1:19460` にバインドし、`FIRL_PROOF_SECRET` と `SESSION_TOKEN` の両方がないと起動を拒否、Bearer／Cookie 認証を定数時間で検証します（不一致時は `401`）。公開ウェブルートからは**絶対に**配信しないでください。
-- ネイティブ TCP リースでは `judeccaFIR firl-serve --require-nonce` によりセッションナンス検証を必須化できます（詳細：[FIR2 Shield & サーバーリース](FIR2-Shield-and-Server-Lease-ja)）。
+- **Tier 3 — サーバー側 Web リモート・エンクレーブ（`firl-web-serve` `POST /rpc`）**：純粋な機密関数を `0600` `.firsrv` バイトコードバンドルへコンパイルし、`firl-web-serve` 上の **ゼロシステムコール・100 万命令フューエル制限サンドボックス** 内で実行します。クライアントにはセッション HMAC 認証済みの `POST /rpc` スタブのみが配信され、**機密関数のコードは 0 バイト**しかブラウザへ届きません。
+- ネイティブの Tier 2 X25519 リース V3（`firl-serve` + `firl-keygen`）および Tier 3 `--fir-enclave` の詳細は [3 層セキュリティ・リース V3・エンクレーブ](FIR2-Shield-and-Server-Lease-ja) をご覧ください。
 
 ---
 
@@ -295,7 +296,7 @@ python3 -m http.server -d dist_web 8080
 
 ## 関連ページ
 
-- [はじめに (Getting Started)](Getting-Started-ja) — `judeccaFIR 1.4.6` のダウンロードと最初のプログラム実行
+- [はじめに (Getting Started)](Getting-Started-ja) — `judeccaFIR 1.4.7` のダウンロードと最初のプログラム実行
 - [Personal Forge (FIRF1)](Personal-Forge-ja) — ビルダー固有 256 ビット識別子とサイレントデコイ保護
-- [FIR2 Shield & サーバーリース](FIR2-Shield-and-Server-Lease-ja) — Linux・Windows・ARM64 向けネイティブ実行ファイル保護
+- [3 層セキュリティ・リース V3・エンクレーブ](FIR2-Shield-and-Server-Lease-ja) — Tier 1 Poly-VM + MBA v2、Tier 2 `FIR3` / X25519 V3、Tier 3 `--fir-enclave`
 - [ツール・IDE・セルフホスティング](Tools-and-IDE-ja) — VS Code 拡張機能、`check --json`、`fmt`、Rust 0% セルフ再ビルド

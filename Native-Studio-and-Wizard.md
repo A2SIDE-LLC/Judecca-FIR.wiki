@@ -1,6 +1,6 @@
 [日本語](Native-Studio-and-Wizard-ja) · **English** · [한국어](Native-Studio-and-Wizard-ko)
 
-# Native Compiler Studio & Interactive Wizard (`v1.4.6`)
+# Native Compiler Studio & Interactive Wizard (`v1.4.7`)
 
 Starting in `v1.3.3`–`v1.4.0`, `judeccaFIR` ships both a **built-in native desktop Compiler Studio (`judeccaFIR gui`)** and a **beginner-friendly interactive terminal wizard (`judeccaFIR`)** inside the single standalone binary — with **zero browser required** and **zero static GUI library linkage** (`ldd judeccaFIR` still depends only on `libc.so.6`).
 
@@ -119,7 +119,7 @@ Running `./judeccaFIR` with no arguments inside an interactive terminal (TTY) au
 - **Automatic KO / EN / JA detection** from system locale — press **`L`** at any prompt to switch languages live.
 - **1-Click Quick Start**: scaffolds and runs a working `.jds` example in seconds.
 - **Interactive Folder File Picker**: browse directories and select `.jds` / `.jjs` / `.jai` / `.jud` / `.j9` source files without typing paths.
-- **Protection Presets**: choose Standard, Protected (`--fir`), or Hardened (`--fir --shield=max --enc-strings`) builds.
+- **Protection Presets**: choose Standard, Tier 1 Offline Hardened (`--fir`, Hardened Poly-VM + MBA v2), or Max Hardened (`--fir --shield=max --enc-strings`) builds.
 - **Guided `forge-bind` & 2FA Setup**: step-by-step prompts for binding source literals and initializing offline TOTP + PIN 2FA keys.
 
 ---
@@ -130,7 +130,7 @@ Both the Native Studio (`01 Workspace`) and the CLI (`--target <name>`) emit out
 
 | Target Flag | Output Format | Status & Notes |
 |---|---|---|
-| `linux-x86_64` | Linux ELF64 | **Runtime-verified** default native target (`~15–18 KB` with `--fir`) |
+| `linux-x86_64` | Linux ELF64 | **Runtime-verified** default native target (Tier 1 Hardened Poly-VM + MBA v2 with `--fir`) |
 | `windows-x86_64` | Windows PE32+ `.exe` | **Experimental / stub** container output (valid PE64 format; not yet full runtime verified) |
 | `aarch64-linux` | ARM64 Linux ELF64 | **Experimental / stub** container output (valid ELF64 format; not yet full runtime verified) |
 | `aarch64-macos` | Apple Silicon ARM64 Mach-O | **Experimental / stub** container output (valid Mach-O format; not yet full runtime verified) |
@@ -154,6 +154,6 @@ Both the Native Studio (`01 Workspace`) and the CLI (`--target <name>`) emit out
 
 ## Related Guides
 
-- [Getting Started](Getting-Started) — Download `v1.4.6` and run your first program in 60 seconds
-- [FIR2 Shield & Server Lease](FIR2-Shield-and-Server-Lease) — Deep dive on `--fir`, `--shield=max|stealth`, offline 2FA, and `firl-serve`
+- [Getting Started](Getting-Started) — Download `v1.4.7` and run your first program in 60 seconds
+- [3-Tier Security, Lease V3 & Enclave](FIR2-Shield-and-Server-Lease) — Deep dive on Tier 1 Poly-VM + MBA v2 (`--fir`), Tier 2 `--external-key` / X25519 Lease V3, and Tier 3 `--fir-enclave`
 - [Tools, IDE & Self-Hosting](Tools-and-IDE) — Built-in LSP 3.17 server, `bindgen`, VS Code extension, and 0%-Rust self-rebuild

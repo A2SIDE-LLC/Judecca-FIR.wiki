@@ -2,11 +2,11 @@
 
 # 標準ライブラリ：`f64`・ファイルシステム・TCP ソケット・GUI
 
-Judecca FIR には、**Personal Forge によってシャッフルされたホストコール ID**（`FIR_HOSTCALL`）を備えた依存関係ゼロの C99 標準ライブラリ（`src/fir_stdlib.rs`）が含まれており、純粋な `.jds` プログラムだけで浮動小数点演算・ファイル I/O・TCP ネットワーク通信・60 FPS GUI 描画を行えます。
+Judecca FIR には、**Personal Forge によってシャッフルされたホストコール ID**（`FPVM_HOSTCALL` / `FIR_HOSTCALL`）を備えた依存関係ゼロの C99 標準ライブラリランタイム（`runtime/fir_stdlib_rt.c` / `runtime/fir_stdlib_bridge.c`）が含まれており、純粋な `.jds` プログラムだけで浮動小数点演算・ファイル I/O・TCP ネットワーク通信・60 FPS GUI 描画を行えます。
 
 ## 純粋 `.jds` 組み込み GUI & タイミング関数
 
-`--fir --with-stdlib` を付けてコンパイルすると、以下の組み込み関数が直接 `FIR2` の `HostCall` 命令へとローワリングされます（C グルーコードは一切不要です）。
+`--with-stdlib --fir` を付けてコンパイルすると、以下の組み込み関数が直接 Tier 1 強化 Poly-VM の `FPVM_HOSTCALL` 命令へとローワリングされます（C グルーコード不要、`examples/galaga.jds` 全 **7/7 関数**が VM 内で動作します）。
 
 | 組み込み関数 | シグネチャ | 説明 |
 |---|---|---|
@@ -25,8 +25,8 @@ Judecca FIR には、**Personal Forge によってシャッフルされたホス
 `examples/galaga.jds` は 100% `.jds` のみで書かれた完全な 60 FPS Galaga アーケードゲームです。
 
 ```bash
-# Build a ~43 KB standalone protected Linux binary
-judecca build examples/galaga.jds --fir --with-stdlib --function main -o galaga
+# Build a ~40 KB standalone Tier 1 protected Linux binary (7/7 functions in Poly-VM + MBA v2)
+./judeccaFIR build examples/galaga.jds --with-stdlib --fir --function main -o galaga
 
 # Play interactively (SDL2 window)
 ./galaga
