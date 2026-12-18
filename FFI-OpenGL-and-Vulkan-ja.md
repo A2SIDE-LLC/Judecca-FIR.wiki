@@ -1,8 +1,8 @@
 **日本語** · [English](FFI-OpenGL-and-Vulkan) · [한국어](FFI-OpenGL-and-Vulkan-ko)
 
-# 動的 FFI・OpenGL GPU 3D・ネイティブ Vulkan 1.x（`v1.4.10`）
+# 動的 FFI・OpenGL GPU 3D・ネイティブ Vulkan 1.x（`v1.4.11`）
 
-`judeccaFIR 1.4.10` では、純粋な `.jds` プログラムから **Rust 風の動的 FFI（`ffi_*`）**、**C ヘッダ自動バインディング生成（`bindgen`）**、**ハードウェアアクセラレーション対応 OpenGL 3D（`gl3d_*`）**、および **ネイティブ動的 Vulkan 1.x（`vk_*` & `vk3d_*`）** を利用できます。**Rust 0%**、**ユーザー側 手書き C なし**、そしてグラフィックス／ウィンドウライブラリへの **静的リンクゼロ** で動作します。
+`judeccaFIR 1.4.11` では、純粋な `.jds` プログラムから **Rust 風の動的 FFI（`ffi_*`）**、**C ヘッダ自動バインディング生成（`bindgen`）**、**ハードウェアアクセラレーション対応 OpenGL 3D（`gl3d_*`）**、および **ネイティブ動的 Vulkan 1.x（`vk_*` & `vk3d_*`）** を利用できます。**Rust 0%**、**ユーザー側 手書き C なし**、そしてグラフィックス／ウィンドウライブラリへの **静的リンクゼロ** で動作します。
 
 ---
 
@@ -297,4 +297,4 @@ fn main() -> word {
 
 - [標準ライブラリ：f64・FS・ソケット・GUI](Stdlib-f64-and-GUI-ja) — 2D 60 FPS GUI（`gui_*`）、`f64` 数値計算、ファイル操作、TCP ソケット
 - [並行処理・JSON・HTTP/HTTPS (TLS)](Concurrency-JSON-and-HTTP-ja) — マルチスレッド、アトミック、チャネル、JSON、`dlopen(libssl)` HTTPS
-- [はじめに (Getting Started)](Getting-Started-ja) — `judeccaFIR 1.4.10` のダウンロードと最初のプログラム実行
+- [はじめに (Getting Started)](Getting-Started-ja) — `judeccaFIR 1.4.11` のダウンロードと最初のプログラム実行

@@ -1,8 +1,8 @@
 **日本語** · [English](Package-Manager) · [한국어](Package-Manager-ko)
 
-# パッケージマネージャ（`styx` — `v1.4.10`）
+# パッケージマネージャ（`styx` — `v1.4.11`）
 
-`judeccaFIR 1.4.10` には、純粋な `.jud` で実装されたゼロ依存パッケージマネージャ **`styx`**（後方互換エイリアス `pkg` も引き続き利用可能）が組み込まれています。ローカルパス依存・Git URL 依存・公式レジストリ（`https://jud.a2side.com`）依存の解決、`judecca.toml` マニフェスト管理、改ざん検知付き `judecca.lock` ロックファイル生成、およびプロジェクト全体のビルド・実行を単一コマンドで行えます。
+`judeccaFIR 1.4.11` には、純粋な `.jud` で実装されたゼロ依存パッケージマネージャ **`styx`**（後方互換エイリアス `pkg` も引き続き利用可能）が組み込まれています。ローカルパス依存・Git URL 依存・公式レジストリ（`https://jud.a2side.com`）依存の解決、`judecca.toml` マニフェスト管理、改ざん検知付き `judecca.lock` ロックファイル生成、およびプロジェクト全体のビルド・実行を単一コマンドで行えます。
 
 ## サブコマンド一覧
 
@@ -117,7 +117,7 @@ JDS
 ../../judeccaFIR styx run
 # -> 25
 
-# Tier 1 強化バイナリをビルド（強化 Poly-VM + MBA v2）
+# Tier 1 強化バイナリをビルド（Poly-VM v4 + MBA v2）
 ../../judeccaFIR styx build --fir --target linux-x86_64
 ```
 

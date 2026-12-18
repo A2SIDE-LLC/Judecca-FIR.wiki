@@ -1,6 +1,6 @@
 [日本語](Getting-Started-ja) · **English** · [한국어](Getting-Started-ko)
 
-# Getting Started (`v1.4.10` — No Rust Required)
+# Getting Started (`v1.4.11` — No Rust Required)
 
 ## Prerequisites
 
@@ -10,23 +10,23 @@
 - **Optional**:
   - `libSDL2-2.0.so.0` (Linux) for live 60 FPS GUI windows (`examples/galaga.jds`, falls back automatically to headless PPM mode if absent).
 
-## 1. Download the `v1.4.10` Standalone Compiler
+## 1. Download the `v1.4.11` Standalone Compiler
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judeccaFIR --version
-# -> judeccaFIR 1.4.10
+# -> judeccaFIR 1.4.11
 ```
 
-Or download the standalone Linux x86-64 release archive directly (identical for all users for reproducible verification; `libc.so.6` only, `0` Rust strings, `B1 == B2` SHA-256 `5467e6275b51acf8326ee69d9e8dcc2b540b9b73dd3e18a2ad6ecc886af4892a`):
+Or download the standalone Linux x86-64 release archive directly (identical for all users for reproducible verification; `libc.so.6` only, `0` Rust strings, `B1 == B2` SHA-256 `1f3be7cce5494a7e5374cf9638f9c287208018a7fec5891a3c3470c968aeab63`):
 
 ```bash
-curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.4.10/judeccaFIR-v1.4.10-linux-x86_64.tar.gz
-curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.4.10/SHA256SUMS.txt
+curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.4.11/judeccaFIR-v1.4.11-linux-x86_64.tar.gz
+curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.4.11/SHA256SUMS.txt
 sha256sum -c SHA256SUMS.txt --ignore-missing
-tar -xzf judeccaFIR-v1.4.10-linux-x86_64.tar.gz
+tar -xzf judeccaFIR-v1.4.11-linux-x86_64.tar.gz
 ```
 
 > [!NOTE]
@@ -34,7 +34,7 @@ tar -xzf judeccaFIR-v1.4.10-linux-x86_64.tar.gz
 
 ## 2. 60-Second Quickstart
 
-### Zero-CLI Start: Native Compiler Studio & Interactive Wizard (`v1.4.10`)
+### Zero-CLI Start: Native Compiler Studio & Interactive Wizard (`v1.4.11`)
 ```bash
 # Open the built-in native desktop Compiler Studio (zero browser, libc.so.6 only)
 ./judeccaFIR gui
@@ -125,7 +125,7 @@ make selfhost
 make test
 ```
 
-## 3. Practical End-to-End Recipes (`v1.4.10`)
+## 3. Practical End-to-End Recipes (`v1.4.11`)
 
 ### Recipe 1: Zero-Linkage Vulkan 3D App (`vk3d_light` + `vk3d_open` + `vk3d_key_down`)
 
@@ -215,9 +215,9 @@ KEY="$(openssl rand -hex 32)"
 
 # 3) Prepare a symbol dictionary and neutral license notice
 printf 'alpha\nbravo\ncharlie\ndelta\n' > words.txt
-printf 'License: Commercial; Build: v1.4.10\n' > NOTICE.txt
+printf 'License: Commercial; Build: v1.4.11\n' > NOTICE.txt
 
-# 4) Build a Tier 1 hardened native binary (Hardened Poly-VM + MBA v2, 64-slot computed-goto)
+# 4) Build a Tier 1 hardened native binary (Hardened Poly-VM v4 + MBA v2, raw inline syscalls, affine stack)
 ./judeccaFIR build hello.jds --fir \
   --shield=max \
   --2fa-local \
@@ -225,24 +225,24 @@ printf 'License: Commercial; Build: v1.4.10\n' > NOTICE.txt
   --embed-note-file NOTICE.txt \
   -o app_release
 
-# Optional Tier 2 (zero embedded keys): --external-key (FIR_EXEC_KEY) or --fir-lease (firl-keygen + firl-serve V3 + FIR_USER_TOKEN)
-# Optional Tier 3 (0 secret bytes in client): --fir-enclave (0600 .firsrv server sandbox)
+# Optional Tier 2 (zero embedded keys): --external-key --key-out ext.key or --fir-lease (FBN5 Poly-VM PIC + firl-serve V5 + FIR_USER_TOKEN)
+# Optional Tier 3 (0 secret bytes in client): --fir-enclave --key-out enc.key (0600 .firsrv server sandbox)
 ```
 
-### Recipe 4: Hardened WebAssembly Site (Tier 2 WASM Shield V3 + `firl-web-serve` V3 + Strict CSP)
+### Recipe 4: Hardened WebAssembly Site (Tier 2 WASM Shield V5 + `firl-web-serve` V5 + Strict CSP)
 
-Ship a shielded `.wasm` web bundle (**233 B decoy-only `app.wasm`** with 0 user functions + **`JWE3` AEAD `payload.enc`**) backed by an origin-pinned `firl-web-serve` V3 behind `/api/lease-proof` (and optional Tier 3 `POST /rpc` for `.firsrv` enclaves) with a strict Content Security Policy without `'unsafe-eval'`:
+Ship a shielded `.wasm` web bundle (**233 B decoy-only `app.wasm`** with 0 user functions + server-hosted **`FWM5` X25519 `.firwasm`** with per-user live watermarking) backed by an origin-pinned `firl-web-serve` V5 behind `/api/lease-proof` (and optional Tier 3 `POST /rpc` for `.firsrv` enclaves) with a strict Content Security Policy without `'unsafe-eval'`:
 
 ```bash
 KEY="$(openssl rand -hex 32)"
 
-# 1) Emit Tier 2 shielded WASM bundle (233 B decoy app.wasm + JWE3 AEAD payload.enc, random forge_id if --seed omitted)
+# 1) Emit Tier 2 shielded WASM bundle (233 B decoy app.wasm + server-hosted FWM5 .firwasm, random forge_id if --seed omitted)
 ./judeccaFIR build examples/web_demo.jjs \
   --target wasm32 \
   --fir-shield \
   --web-out dist_web
 
-# 2) Start the origin-pinned firl-web-serve V3 server (rate-limited, IP-bound nonces, /api/lease-proof + POST /rpc)
+# 2) Start the origin-pinned firl-web-serve V5 server (X25519 key exchange, live watermark, /api/lease-proof + POST /rpc)
 ./judeccaFIR firl-web-serve \
   --bind 127.0.0.1:9444 \
   --key-hex "$KEY" \
@@ -257,14 +257,14 @@ Configure your reverse proxy serving `dist_web/` with a strict CSP header (no `'
 Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://app.example.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'
 ```
 
-## CLI Command Reference (`judeccaFIR 1.4.10`)
+## CLI Command Reference (`judeccaFIR 1.4.11`)
 
 | Command | Description |
 |---|---|
 | `judeccaFIR` / `judeccaFIR wizard` | Auto-launches the interactive terminal wizard on a TTY (KO/EN/JA, `L` to switch); prints `Usage:` cleanly in non-TTY scripts |
 | `judeccaFIR gui [--size WxH] [--web [--port N]]` | Launch the built-in Native Compiler Studio (4 tabs, code editor, 5-target build, live 2FA, offline QR/TOTP; `--web` for headless servers; see [Native Studio & Interactive Wizard](Native-Studio-and-Wizard)) |
 | `judeccaFIR --help` / `-h` / `help` | Print full CLI usage and exit `0` |
-| `judeccaFIR --version` | Print standalone compiler version (`judeccaFIR 1.4.10`) |
+| `judeccaFIR --version` | Print standalone compiler version (`judeccaFIR 1.4.11`) |
 | `judeccaFIR init <dir>` | Scaffold a new `.jds` starter project |
 | `judeccaFIR styx <init\|add\|remove\|install\|list\|build\|run\|publish\|search>` | Zero-dependency package manager with `judecca.toml` / `judecca.lock` and default registry `https://jud.a2side.com` (alias `pkg`; see [Package Manager](Package-Manager)) |
 | `judeccaFIR lsp` | Built-in zero-Rust LSP 3.17 server over JSON-RPC 2.0 stdio (diagnostics `E1001`–`E1005`, hover, definition, completion, `documentSymbol`; see [Tools & IDE](Tools-and-IDE)) |
@@ -272,17 +272,18 @@ Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval
 | `judeccaFIR fmt <file> [-w\|--write]` | Canonical `.jds` formatter |
 | `judeccaFIR run <file> [--with-stdlib] [--function <name>] [--print-result]` | Compile & execute `.jds`/`.jai`/`.jud`/`.j9` (auto-unseals `.j9` in `v1.4.3`, silently running the decoy if the seed is missing or wrong) |
 | `judeccaFIR build <file> [--with-stdlib] [--function <name>] [--embed-note <text>\|--embed-note-file <path>] [--sym-dict <file>] -o <out>` | Build native ELF64 executable (with optional stdlib runtime, `JNOTE1` metadata note, and 1:1 internal symbol dictionary remapping) |
-| `judeccaFIR build <file> --fir [--shield=max\|stealth] [--with-stdlib] [--external-key] [--key-out <path>] [--fir-lease <host:port>] [--fir-on-the-fly] [--enc-strings] [--2fa-local\|--2fa-discord] [--target linux-x86_64\|windows-x86_64\|aarch64-linux\|aarch64-macos] [--allow-experimental-stub] -o <out>` | **Tier 1** offline Linux builds compile into **Hardened Poly-VM + MBA v2** (per-fn `HMAC-SHA256` keys, 64-slot computed-goto runners `~4.2×` faster than `v1.4.3`: `5.7×` vs `24×` on 20M mod-LCG, dual MBA aliases, affine stack, `FPVM_STR` & `FPVM_HOSTCALL` covering `galaga.jds` 7/7 fn, silent anti-debug taint). **Tier 2** adds zero-embedded-key `--external-key` (`FIR3` AEAD + `FIR_EXEC_KEY`) and `--fir-lease` (X25519 Lease V3 + revocable `FIR_USER_TOKEN`). Non-Linux native targets require `--allow-experimental-stub` and emit experimental/stub containers (see [3-Tier Security, Streaming V4 & Enclave](FIR2-Shield-and-Server-Lease)). |
-| `judeccaFIR build <file> --fir-enclave [--enclave-export <fn1,fn2>] [--enclave-sign-key-hex <hex>] [--key-out <path>] -o <out>` | (`v1.4.7`+, **Tier 3**) Compiles pure secret functions into a `0600` `HMAC-SHA256`-signed `.firsrv` v3 bundle (`v1.4.9`; `FIR_ENCLAVE_FLAG_PUBLIC` export allowlist, legacy v1 removed, unsigned v2 requires `--allow-unsigned-enclave`) hosted on `firl-serve` / `firl-web-serve` (zero-syscall, 1M-instruction fuel-limited sandbox) while leaving **0 bytes of secret logic** in the client binary (authenticated X25519 / session-HMAC RPC stubs only) |
-| `judeccaFIR build <file.jds\|file.jjs> --target wasm32 [--fir-shield \| --fir-enclave] [-o <out.wasm> \| --web-out <dir>]` | Emit a Zero-LLVM WebAssembly 1.0 `.wasm` binary (~455 B–955 B) or `app.wasm` + `loader.js` + `index.html` bundle; in `v1.4.7`, `--fir-shield` (**Tier 2**) ships a **233 B decoy-only `app.wasm`** (0 user functions/code) + encrypted `JWE3` AEAD `payload.enc` served via `firl-web-serve` V3 behind `/api/lease-proof` with random `/dev/urandom` `forge_id` when `--seed` is omitted (see [WebAssembly 1.0 & `.jjs`](WebAssembly-and-JJS)) |
+| `judeccaFIR build <file> --fir [--shield=max\|stealth] [--with-stdlib] [--external-key] [--key-out <path>] [--print-key-unsafe] [--fir-lease <host:port>] [--fir-on-the-fly] [--enc-strings] [--2fa-local\|--2fa-discord] [--target linux-x86_64\|windows-x86_64\|aarch64-linux\|aarch64-macos] [--allow-experimental-stub] -o <out>` | **Tier 1** offline Linux builds compile into **Hardened Poly-VM v4 + MBA v2** (per-fn `HMAC-SHA256` keys, raw inline x86-64 syscalls, homomorphic affine stack `E(v)=(v*A+B) mod 2^64`, fast encrypted `.rodata` stream decryption `~4–6×`, `FPVM_STR` & `FPVM_HOSTCALL` covering `galaga.jds` 7/7 fn, `g_fir_ok_seal` + anti-debug). **Tier 2** adds zero-embedded-key `--external-key` (`FIR3` AEAD + default-required `--key-out`) and `--fir-lease` (Watermarked Streaming V5 `FBN5` Poly-VM PIC + revocable `FIR_USER_TOKEN`). Non-Linux native targets require `--allow-experimental-stub` and emit experimental/stub containers (see [3-Tier Security, Streaming V5 & Enclave](FIR2-Shield-and-Server-Lease)). |
+| `judeccaFIR build <file> --fir-enclave [--enclave-export <fn1,fn2>] [--enclave-sign-key-hex <hex>] [--key-out <path>] [--print-key-unsafe] -o <out>` | (`v1.4.7`+, **Tier 3**) Compiles pure secret functions into a `0600` `HMAC-SHA256`-signed `.firsrv` v3 bundle (`FIR_ENCLAVE_FLAG_PUBLIC` export allowlist; auto-generated keys require `--key-out` by default unless `--print-key-unsafe`; legacy v1 removed, unsigned v2 requires `--allow-unsigned-enclave`) hosted on `firl-serve` / `firl-web-serve` (zero-syscall, 1M-instruction fuel-limited sandbox with per-account RPC rate limits) while leaving **0 bytes of secret logic** in the client binary |
+| `judeccaFIR build <file.jds\|file.jjs> --target wasm32 [--fir-shield \| --fir-enclave] [-o <out.wasm> \| --web-out <dir>]` | Emit a Zero-LLVM WebAssembly 1.0 `.wasm` binary (~455 B–955 B) or `app.wasm` + `loader.js` + `index.html` bundle; `--fir-shield` (**Tier 2 V5**) ships a **233 B decoy-only `app.wasm`** + server-hosted `FWM5` X25519 `.firwasm` with per-user live watermark (no `session_key` in `/lease` JSON); `--fir-enclave` (**Tier 3**) executes secret functions on `firl-web-serve` `POST /rpc` with 0 secret bytes in browser (see [WebAssembly 1.0 & `.jjs`](WebAssembly-and-JJS)) |
 | `judeccaFIR transpile <in> <jud\|j9\|ghost> <out>` | Losslessly convert between syntax tiers |
 | `judeccaFIR forge-seal <real> <decoy> <seed64hex> <out.j9>` | Seal real source invisibly inside a runnable decoy `.j9` (keyed HMAC-SHA256 nonces as of `v1.4.3`) |
 | `judeccaFIR forge-unseal <sealed.j9> <seed64hex> <out>` | Unseal `.j9` (real source on owner seed, decoy on any other seed) |
 | `judeccaFIR forge-bind` / `forge-unbind` | (`v1.3.0`) Per-function, per-literal nonlinear `SplitMix64` source binding and restoration |
-| `judeccaFIR forge-2fa-init` | (`v1.3.0`) Initialize offline local OTP key file (RFC 6238 TOTP + 10,000-round PIN HMAC-SHA256; minimum **8-character** PIN as of `v1.4.4`; in `v1.4.5`, rejects repeated/sequential PINs and requires ≥12 chars or ≥2 character classes; in `v1.4.6`, rejects common patterns; in `v1.4.8`, adds leetspeak & keyboard denylist plus `JUDECCA_2FA_STRICT_PIN=1`; in `v1.4.9`, adds strength-based estimator with Unicode normalization, whitespace/control rejection, `Word+Year`/`Word+digits` detection, effective entropy floor `≥ 40` bits, and default-strict rejection of legacy `<8`-char files unless `JUDECCA_2FA_ALLOW_LEGACY_PIN=1`; in `v1.4.10`, rejects invisible Unicode `Cf` chars, strips internal spaces/emojis/separators, detects calendar dates, Dvorak/alternating-row walks, brand stems & sequential Hangul syllables, and enforces the full strength policy on unlock; pair with `--2fa-local` or Discord `--2fa-discord`) |
+| `judeccaFIR forge-2fa-init` | (`v1.3.0`) Initialize offline local OTP key file (RFC 6238 TOTP + 10,000-round PIN HMAC-SHA256; `v1.4.11` PIN v3 enforces ≥8 chars, Unicode NFKC + Cyrillic/Greek confusable normalization, invisible `Cf`/control/whitespace-padding rejection, expanded date detection including month names, Korean/CJK dates, 2-digit years & `2kYY`, QWERTY/Dvorak/Korean Dubeolsik Jamo keyboard walks, reversed+leet detection, effective entropy floor `≥ 40` bits, full unlock enforcement unless `JUDECCA_2FA_ALLOW_LEGACY_PIN=1`, and `0 / 10,000` false rejections on random strong 8-char PINs; pair with `--2fa-local` or Discord `--2fa-discord`) |
 | `judeccaFIR poly-vm <seed-hex>` | (`v1.3.0`) Generate a 46-opcode Fisher-Yates polymorphic VM permutation from `<seed-hex>` |
 | `judeccaFIR bindgen <header.h> <libname> [-o out.jds]` | (`v1.3.0`) Automatically generate `.jds` dynamic FFI bindings from a C header file (see [Dynamic FFI, OpenGL 3D & Vulkan](FFI-OpenGL-and-Vulkan)) |
-| `judeccaFIR firl-keygen` | (`v1.4.7`) Generate an X25519 (RFC 7748) server keypair for `firl-serve` V3 |
-| `judeccaFIR firl-serve --bind <addr:port> ... [--user-tokens-file <path>] [--allow-unbound-tokens] [--allow-static-key-lease] [--enclave-sign-key-hex <hex>] [--allow-unsigned-enclave] [--allow-fn <id>] [--max-requests N]` | Start the **Lease V3** TCP server (pure-C11 ephemeral X25519 + HKDF-SHA256 + AEAD, revocable per-`bin_id` token ACLs `<user>:<token>@<bin_id>` / `@*` via `--user-tokens-file` as of `v1.4.8`, per-binary key isolation `K_bin`, Tier 3 signed `.firsrv` v3 enclave sandbox RPC with narrowing `--allow-fn` allowlist; non-blocking `poll()` loop with idle timeouts; `--allow-legacy-lease` removed in `v1.4.5`, exit code `2`) |
-| `judeccaFIR firl-web-serve --bind <addr:port> ... --origin <origin> [--proof-secret <secret>] [--enclave-sign-key-hex <hex>] [--allow-unsigned-enclave] [--ttl <sec>] [--rate-limit <n>]` | Start the browser-facing **Lease V3 & Enclave** server (per-`bin_id` `JWE3` `payload.enc` keys behind `/api/lease-proof` using `"JUDECCA-WEB-LEASE-V3\0"`, Tier 3 signed `.firsrv` v3 `POST /rpc` using `"JUDECCA-WEB-RPC-V3\0"`, keyed **HMAC-SHA256** proof verification, OS CSPRNG IP-bound nonces, HTTP/FIRL smuggling rejection, constant-time `fir_ct_eq`, 5s Slowloris deadline, per-IP HTTP 429 rate limiting) |
+| `judeccaFIR firl-keygen` | (`v1.4.7`) Generate an X25519 (RFC 7748) server keypair for `firl-serve` |
+| `judeccaFIR firl-trace-watermark --dump <file> --key-hex <hex> --user-tokens-file <path>` | (`v1.4.11`) Extract the embedded customer watermark from a leaked native RAM dump or leaked `.wasm` and pinpoint the exact leaking customer token or `user_id` for immediate revocation |
+| `judeccaFIR firl-serve --bind <addr:port> ... [--user-tokens-file <path>] [--allow-unbound-tokens] [--allow-static-key-lease] [--enclave-sign-key-hex <hex>] [--allow-unsigned-enclave] [--allow-fn <id>] [--max-requests N]` | Start the **Watermarked Streaming V5 & Enclave** TCP server (`FBN5` Poly-VM v4 PIC `.firbin` streaming over ephemeral X25519 + HKDF-SHA256 + AEAD with per-customer live watermarking, per-`bin_id` token ACLs `<user>:<token>@<bin_id>` / `@*`, Tier 3 signed `.firsrv` v3 enclave sandbox RPC with `--allow-fn` and per-token RPC rate limits + enumeration alerts; non-blocking `poll()` loop with idle timeouts) |
+| `judeccaFIR firl-web-serve --bind <addr:port> ... --origin <origin> [--proof-secret <secret>] [--enclave-sign-key-hex <hex>] [--allow-unsigned-enclave] [--ttl <sec>] [--rate-limit <n>]` | Start the browser-facing **Streaming V5 & Enclave** server (`FWM5` `.firwasm` ephemeral X25519 key exchange with no `session_key` in `/lease` JSON and per-user live 10-byte SLEB128 watermark, `"JUDECCA-WEB-LEASE-V3\0"`, Tier 3 signed `.firsrv` v3 `POST /rpc` `"JUDECCA-WEB-RPC-V3\0"` with per-`user_id` RPC rate limits + enumeration alerts, keyed **HMAC-SHA256** proof verification, OS CSPRNG IP-bound nonces, HTTP/FIRL smuggling rejection, constant-time `fir_ct_eq`, 5s Slowloris deadline, per-IP HTTP 429 rate limiting) |
 | `judeccaFIR selfc build-standalone <out> [--self-dir <dir>] [--driver-c <file>]` | Rebuild `judeccaFIR` itself from `compiler-self/*.jud` with 0% Rust |

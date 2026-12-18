@@ -1,6 +1,6 @@
 **日本語** · [English](Tools-and-IDE) · [한국어](Tools-and-IDE-ko)
 
-# ツール・IDE・セルフホスティング (`v1.4.10`)
+# ツール・IDE・セルフホスティング (`v1.4.11`)
 
 ## 内蔵ネイティブ・コンパイラ Studio (`judeccaFIR gui`) & 対話型ウィザード (`judeccaFIR`)
 
@@ -76,22 +76,31 @@
 python3 tools/fir-studio/studio.py
 ```
 
+## フォレンジック電子透かし追跡（`judeccaFIR firl-trace-watermark`、`v1.4.11`）
+
+Tier 2 ネイティブストリーミング V5（`FBN5`）または Web WASM V5（`FWM5`）を配信する場合、`firl-serve` と `firl-web-serve` はサーバー RAM 内で各ペイロードに顧客別のライブ電子透かしを刻印します。認可ユーザーがメモリから復号済みバイナリや `.wasm` をダンプして流出させた場合、`firl-trace-watermark` で埋め込み透かしを抽出し、流出した顧客トークンまたは `user_id` を即座に特定して失効処理を行えます：
+
+```bash
+./judeccaFIR firl-trace-watermark leaked_dump.bin --tokens tokens.txt
+./judeccaFIR firl-trace-watermark leaked_app.wasm --users users.txt
+```
+
 ## 100% Rust フリーのセルフホスティング (`compiler-self/`)
 
-`v1.4.10` 時点で、`main` ブランチには **Rust ファイルが 0 個** であり、コンパイラコアは **LLVM 不使用** です。コンパイラ全体が **20 個の純粋な `.jud` モジュール（865 個のコンパイル済み関数。実行検証済みの Linux x86_64 ELF64・WebAssembly 1.0 `.wasm` に加え、Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O 向けの実験的／スタブ出力）** で記述されており、ビット単位で同一のスタンドアロンバイナリ（`libc.so.6` のみ依存、再現可能な SHA-256 検証のため全ユーザーで同一）へと自己再ビルドできます。*（注：ネイティブ Linux の `--fir` および `--with-stdlib` ビルドは一時 C（`0600`）へローワリングし、システムの `cc` でコンパイルします。）*
+`v1.4.11` 時点で、`main` ブランチには **Rust ファイルが 0 個** であり、コンパイラコアは **LLVM 不使用** です。コンパイラ全体が **20 個の純粋な `.jud` モジュール（865 個のコンパイル済み関数。実行検証済みの Linux x86_64 ELF64・WebAssembly 1.0 `.wasm` に加え、Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O 向けの実験的／スタブ出力）** で記述されており、ビット単位で同一のスタンドアロンバイナリ（`libc.so.6` のみ依存、再現可能な SHA-256 検証のため全ユーザーで同一）へと自己再ビルドできます。*（注：ネイティブ Linux の `--fir` および `--with-stdlib` ビルドは一時 C（`0600`）へローワリングし、システムの `cc` でコンパイルします。）*
 
-| フォレンジック検証項目 | 検証結果（`v1.4.10`） |
+| フォレンジック検証項目 | 検証結果（`v1.4.11`） |
 |---|---|
 | `ldd judeccaFIR` | `libc.so.6` のみ（GUI・暗号・LLVM の静的リンクゼロ） |
 | `nm -C` の Rust シンボル数 | **0**（純粋な `judecca_fn_*` 関数が `865` 個） |
 | `strings` の Rust 痕跡 | **0** |
-| セルフ再ビルド不動点（`B1 == B2`） | `sha256(B1) == sha256(B2)` = `5467e6275b51acf8326ee69d9e8dcc2b540b9b73dd3e18a2ad6ecc886af4892a`（ビット完全一致の再現ビルド） |
+| セルフ再ビルド不動点（`B1 == B2`） | `sha256(B1) == sha256(B2)` = `1f3be7cce5494a7e5374cf9638f9c287208018a7fec5891a3c3470c968aeab63`（ビット完全一致の再現ビルド） |
 | `rustc` / `cargo` トラップテスト（`exit 99`） | **呼び出し 0 回** |
 
 ### コンパイラの再ビルド & 全 8 件のテストスイート実行（Rust ゼロ）
 
 ```bash
-make download-seed   # v1.4.10 judeccaFIR スタンドアロンバイナリを取得
+make download-seed   # v1.4.11 judeccaFIR スタンドアロンバイナリを取得
 make selfhost        # compiler-self/*.jud から ./judeccaFIR を自己再ビルド
 make test            # tests/run_tests.sh（全 8 件の E2E テスト、約 12 秒）
 ```

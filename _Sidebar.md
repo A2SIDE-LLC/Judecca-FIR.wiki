@@ -1,4 +1,4 @@
-### Judecca FIR Wiki (`v1.4.10`)
+### Judecca FIR Wiki (`v1.4.11`)
 
 [EN](Home-en) · [한국어](Home-ko) · [日本語](Home)
 
@@ -19,7 +19,7 @@
 
 **Security & 2FA**
 - [Personal Forge (FIRF1)](Personal-Forge-ja)
-- [3 層セキュリティ・ストリーミング V4・エンクレーブ](FIR2-Shield-and-Server-Lease-ja)
+- [3 層セキュリティ・ストリーミング V5・エンクレーブ](FIR2-Shield-and-Server-Lease-ja)
 
 **Language & Targets**
 - [JDS 言語リファレンス](JDS-Language-Reference-ja)
@@ -49,7 +49,7 @@
 
 **Security & 2FA**
 - [Personal Forge (FIRF1)](Personal-Forge)
-- [3-Tier Security, Streaming V4 & Enclave](FIR2-Shield-and-Server-Lease)
+- [3-Tier Security, Streaming V5 & Enclave](FIR2-Shield-and-Server-Lease)
 
 **Language & Targets**
 - [JDS Language Reference](JDS-Language-Reference)
@@ -79,7 +79,7 @@
 
 **보안 & 2FA**
 - [Personal Forge (FIRF1)](Personal-Forge-ko)
-- [3티어 보안, 스트리밍 V4 & 엔클레이브](FIR2-Shield-and-Server-Lease-ko)
+- [3티어 보안, 스트리밍 V5 & 엔클레이브](FIR2-Shield-and-Server-Lease-ko)
 
 **언어 & 타깃**
 - [JDS 언어 레퍼런스](JDS-Language-Reference-ko)

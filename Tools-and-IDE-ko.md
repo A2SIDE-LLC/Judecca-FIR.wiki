@@ -1,6 +1,6 @@
 [日本語](Tools-and-IDE-ja) · [English](Tools-and-IDE) · **한국어**
 
-# 도구, IDE 및 셀프 호스팅 (`v1.4.10`)
+# 도구, IDE 및 셀프 호스팅 (`v1.4.11`)
 
 ## 내장 네이티브 컴파일러 스튜디오 (`judeccaFIR gui`) & 대화형 마법사 (`judeccaFIR`)
 
@@ -76,22 +76,31 @@
 python3 tools/fir-studio/studio.py
 ```
 
+## 포렌식 워터마크 추적 (`judeccaFIR firl-trace-watermark`, `v1.4.11`)
+
+Tier 2 네이티브 스트리밍 V5(`FBN5`) 또는 웹 WASM V5(`FWM5`) 빌드를 배포할 때 `firl-serve`와 `firl-web-serve`는 서버 RAM에서 각 페이로드마다 고유한 고객별 라이브 워터마크를 각인합니다. 인가 사용자가 메모리에서 복호화된 바이너리나 `.wasm`을 덤프해 유출하더라도, `firl-trace-watermark`로 삽입된 워터마크를 추출해 유출 고객 토큰이나 `user_id`를 즉시 특정하고 폐기할 수 있습니다:
+
+```bash
+./judeccaFIR firl-trace-watermark leaked_dump.bin --tokens tokens.txt
+./judeccaFIR firl-trace-watermark leaked_app.wasm --users users.txt
+```
+
 ## 100% Rust-Free 셀프 호스팅 (`compiler-self/`)
 
-`v1.4.10` 기준으로 `main` 브랜치에는 **Rust 파일이 0개**이며 컴파일러 코어는 **LLVM 미사용**입니다. 전체 컴파일러가 **20개의 순수 `.jud` 모듈(865개 컴파일 함수; 런타임 검증이 완료된 Linux x86_64 ELF64 및 WebAssembly 1.0 `.wasm`, 그리고 Windows PE32+ `.exe`·ARM64 Linux ELF64·Apple Silicon ARM64 Mach-O용 실험적/스텁 컨테이너 출력)**로 작성되어, 바이트 단위로 동일한 단독 바이너리(`libc.so.6` 단일 의존성, 재현 가능한 SHA-256 검증을 위해 모든 사용자에게 동일)로 스스로 재빌드할 수 있습니다. *(참고: 네이티브 Linux `--fir` 및 `--with-stdlib` 빌드는 코드를 임시 C(`0600`)로 내려보낸 뒤 시스템 `cc`로 컴파일합니다.)*
+`v1.4.11` 기준으로 `main` 브랜치에는 **Rust 파일이 0개**이며 컴파일러 코어는 **LLVM 미사용**입니다. 전체 컴파일러가 **20개의 순수 `.jud` 모듈(865개 컴파일 함수; 런타임 검증이 완료된 Linux x86_64 ELF64 및 WebAssembly 1.0 `.wasm`, 그리고 Windows PE32+ `.exe`·ARM64 Linux ELF64·Apple Silicon ARM64 Mach-O용 실험적/스텁 컨테이너 출력)**로 작성되어, 바이트 단위로 동일한 단독 바이너리(`libc.so.6` 단일 의존성, 재현 가능한 SHA-256 검증을 위해 모든 사용자에게 동일)로 스스로 재빌드할 수 있습니다. *(참고: 네이티브 Linux `--fir` 및 `--with-stdlib` 빌드는 코드를 임시 C(`0600`)로 내려보낸 뒤 시스템 `cc`로 컴파일합니다.)*
 
-| 포렌식 검증 항목 | 검증 결과 (`v1.4.10`) |
+| 포렌식 검증 항목 | 검증 결과 (`v1.4.11`) |
 |---|---|
 | `ldd judeccaFIR` | `libc.so.6` 단일 의존성 (GUI·암호·LLVM 정적 링크 0) |
 | `nm -C` Rust 심볼 | **0** (순수 `judecca_fn_*` 함수 `865`개) |
 | `strings` Rust 흔적 | **0** |
-| 자가 재빌드 고정점 (`B1 == B2`) | `sha256(B1) == sha256(B2)` = `5467e6275b51acf8326ee69d9e8dcc2b540b9b73dd3e18a2ad6ecc886af4892a` (비트 단위 완전 일치 재현 빌드) |
+| 자가 재빌드 고정점 (`B1 == B2`) | `sha256(B1) == sha256(B2)` = `1f3be7cce5494a7e5374cf9638f9c287208018a7fec5891a3c3470c968aeab63` (비트 단위 완전 일치 재현 빌드) |
 | `rustc`/`cargo` 트랩 테스트 (`exit 99`) | **호출 0회** |
 
 ### 컴파일러 재빌드 및 전체 8개 테스트 스위트 실행 (Rust 0%)
 
 ```bash
-make download-seed   # v1.4.10 judeccaFIR 단독 바이너리 다운로드
+make download-seed   # v1.4.11 judeccaFIR 단독 바이너리 다운로드
 make selfhost        # compiler-self/*.jud에서 ./judeccaFIR 자가 재빌드
 make test            # tests/run_tests.sh 전체 8개 E2E 테스트 실행 (~12초)
 ```

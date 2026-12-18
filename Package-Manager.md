@@ -1,8 +1,8 @@
 [日本語](Package-Manager-ja) · **English** · [한국어](Package-Manager-ko)
 
-# Package Manager (`styx` — `v1.4.10`)
+# Package Manager (`styx` — `v1.4.11`)
 
-`judeccaFIR 1.4.10` ships with **`styx`** (with `pkg` kept as a backwards-compatible alias), a zero-dependency package manager written in pure `.jud`. It handles local path, Git URL, and official registry (`https://jud.a2side.com`) dependencies, `judecca.toml` manifests, tamper-evident `judecca.lock` lockfiles, and project-wide builds and execution from a single CLI.
+`judeccaFIR 1.4.11` ships with **`styx`** (with `pkg` kept as a backwards-compatible alias), a zero-dependency package manager written in pure `.jud`. It handles local path, Git URL, and official registry (`https://jud.a2side.com`) dependencies, `judecca.toml` manifests, tamper-evident `judecca.lock` lockfiles, and project-wide builds and execution from a single CLI.
 
 ## Subcommand Reference
 
@@ -117,7 +117,7 @@ JDS
 ../../judeccaFIR styx run
 # -> 25
 
-# Build a Tier 1 hardened binary (Hardened Poly-VM + MBA v2)
+# Build a Tier 1 hardened binary (Hardened Poly-VM v4 + MBA v2)
 ../../judeccaFIR styx build --fir --target linux-x86_64
 ```
 
