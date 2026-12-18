@@ -1,6 +1,6 @@
 [日本語](FIR2-Shield-and-Server-Lease-ja) · **English** · [한국어](FIR2-Shield-and-Server-Lease-ko)
 
-# FIR2 Shield & Server Lease (`FIRL:` — `v1.4.5`)
+# FIR2 Shield & Server Lease (`FIRL:` — `v1.4.6`)
 
 `--fir` compiles JUDECCA programs into standalone, protected native executables for **Linux x86-64 (ELF64)** (plus `--target wasm32 --fir-shield` for WebAssembly). For non-Linux native targets — **Windows x86-64 (PE32+ `.exe`)**, **AArch64 Linux (static ELF64)**, and **Apple Silicon macOS (ARM64 Mach-O 64-bit)** — the compiler currently emits valid container/file-format outputs at an **experimental/stub** level and **rejects them by default unless `--allow-experimental-stub` is explicitly passed** (as of `v1.4.4`); full runtime verification is focused on Linux x86-64 and WASM32. The compiler core uses **0% Rust and 0 LLVM**; native Linux `--fir` builds lower code to temporary C (`0600`) and compile it using the system `cc` (e.g., GCC/Clang) with `-fno-ident -Wl,--build-id=none` (as of `v1.4.3`).
 
@@ -22,7 +22,7 @@ flowchart TD
 3. **46-Handler Polymorphic Stack-VM (`--with-stdlib --shield=max`)**: Runs **only** on the `--with-stdlib --shield=max` C path (**not** standalone `--fir`). Eligible functions are lowered into a per-build randomized **46-handler polymorphic stack-VM** (permuted opcodes + XOR-stream-masked bytecode via `fir_poly_vm_build_map`) with **MBA (Mixed Boolean-Arithmetic)** and `volatile` split-constant encoding so raw constants do not appear as plain immediates in `.text`/`.rodata`. Expect roughly **~21× runtime overhead** on tight arithmetic loops (measured in independent `v1.4.3` testing).
 4. **Decoy Paths**: Argument- and check-dependent decoy functions are interwoven with real code.
 
-## Building Cross-Platform Executables (`judeccaFIR 1.4.5`)
+## Building Cross-Platform Executables (`judeccaFIR 1.4.6`)
 
 | Target | Alias | Output Format | Status |
 |---|---|---|---|
@@ -118,6 +118,8 @@ Serve origin-pinned `FIRL:` leases to `--fir-shield` WebAssembly apps with keyed
 ```
 
 > **`v1.4.5` `--web-out` `loader.js` note**: Legacy `proofMix` has been removed. `loader.js` now fetches signed proofs (or proxied leases) from `/api/lease-proof` (override via `window.__JUDECCA_LEASE_PROOF_URL__`, using `credentials: 'include'`). Keep `FIRL_PROOF_SECRET` strictly on the authenticated backend and **never** embed it in browser JS.
+>
+> **`v1.4.6` `lease_proxy_example.py` note**: Emitted whenever `--fir-lease` is configured (including `--fir-shield` builds). It defaults to `127.0.0.1:19460`, refuses to start without both `FIRL_PROOF_SECRET` and `SESSION_TOKEN`, and verifies Bearer/cookie auth in constant time (`401` otherwise). Do **not** serve it from a public webroot.
 
 ## `v1.3.0` Opt-In Protection Suite
 
@@ -135,7 +137,7 @@ Cryptographically bind `.jds` source code to a forge key using **per-function, p
 
 ### 2. Local Offline 2FA (`forge-2fa-init`, `--2fa-local`), Discord Bot 2FA & Native Studio (`--2fa-discord`)
 Gate sensitive forge and build operations with two-factor authentication — either completely offline, via the built-in **Native Studio (`judeccaFIR gui`)**, or via out-of-band Discord approval:
-- **Local Offline 2FA (`forge-2fa-init` + `--2fa-local`)**: Initializes an offline OTP key file combining **RFC 6238 TOTP** with a **10,000-round PIN HMAC-SHA256** key derivation (enforcing a minimum PIN length of **8 characters** as of `v1.4.4`; in `v1.4.5`, also rejects repeated/sequential PINs and requires either ≥12 characters or ≥2 character classes, logging a warning when unlocking legacy `<8`-char OTP key files).
+- **Local Offline 2FA (`forge-2fa-init` + `--2fa-local`)**: Initializes an offline OTP key file combining **RFC 6238 TOTP** with a **10,000-round PIN HMAC-SHA256** key derivation (enforcing a minimum PIN length of **8 characters** as of `v1.4.4`; in `v1.4.5`, also rejects repeated/sequential PINs and requires either ≥12 characters or ≥2 character classes, logging a warning when unlocking legacy `<8`-char OTP key files; as of `v1.4.6`, also rejects common predictable patterns such as `password*`, `qwerty*`, `abcd1234`, and `123456*`).
   ```bash
   # Initialize the offline TOTP + 10,000-round PIN HMAC-SHA256 OTP key file
   ./judeccaFIR forge-2fa-init
@@ -206,6 +208,14 @@ Judecca FIR is designed to eliminate low-effort static extraction, unauthorized 
 | **Source + compiler binary theft** | **Blocked without 2FA** | `--2fa-local` (TOTP + PIN) / `--2fa-discord` (1-time approval + alert) | Protected builds fail closed unless verified via offline RFC 6238 TOTP + 10,000-round PIN HMAC-SHA256 (`--2fa-local`) or interactive out-of-band Discord approval (`--2fa-discord`, which alerts the owner). |
 | **Unauthorized web cloning** (`wget`, mirror, cross-origin embed) | **Silent decoy (`4040`)** | `--fir-shield` + `firl-web-serve` + `ui.enc` + strict CSP | Origin-pinned `firl-web-serve` rejects foreign `Origin` headers; `--fir-shield` / `fir_decoy_guard` silently diverts clones to decoy code `4040` without decrypting `ui.enc` (AES-256-GCM); strict CSP blocks script injection. |
 | **Determined attacker with dynamic analysis / memory dumping / debugger** | **Cost-amplified only** | `--fir-on-the-fly` + `--with-stdlib --shield=max` (`0xCC`/`TracerPid`) + `poly-vm` | **Any self-contained offline binary executes in user space.** Determined attackers with dynamic analysis or memory dumping can still inspect runtime behavior, and **offline `--fir` and `--shield=max` binaries can also be statically unpacked/devirtualized without execution** (keys/masks reside inside the binary and the permutation algorithm is open-source). `--shield=max` raises casual static/automated reversing cost (at roughly **~21× runtime overhead** on tight arithmetic loops, measured in independent `v1.4.3` testing) rather than providing mathematically unbreakable DRM; keep irreplaceable secrets, billing logic, and authoritative state on a server-side API. |
+
+## `v1.4.6` Security Hardening
+
+| Area | Hardening Measure |
+|---|---|
+| **`styx` `.versions` Streaming** | `pkg_versions_contains` streams `.versions` line-by-line with no 4 MiB cap and fails closed (`HTTP 500`) on read errors, preventing large-history overwrite bypasses. |
+| **`lease_proxy_example.py` Auth & Placement** | Emitted whenever `--fir-lease` is configured (including `--fir-shield` builds), defaults to `127.0.0.1:19460`, refuses to start without both `FIRL_PROOF_SECRET` and `SESSION_TOKEN`, and verifies Bearer/cookie auth in constant time (`401` otherwise). Do not serve it from a public webroot. |
+| **2FA PIN Denylist** | `forge-2fa-init` additionally rejects common predictable patterns (`password*`, `qwerty*`, `abcd1234`, `123456*`, etc.). |
 
 ## `v1.4.5` Security Hardening
 

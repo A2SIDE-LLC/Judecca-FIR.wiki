@@ -1,8 +1,8 @@
 [日本語](Package-Manager-ja) · **English** · [한국어](Package-Manager-ko)
 
-# Package Manager (`styx` — `v1.4.5`)
+# Package Manager (`styx` — `v1.4.6`)
 
-`judeccaFIR 1.4.5` ships with **`styx`** (with `pkg` kept as a backwards-compatible alias), a zero-dependency package manager written in pure `.jud`. It handles local path, Git URL, and official registry (`https://jud.a2side.com`) dependencies, `judecca.toml` manifests, tamper-evident `judecca.lock` lockfiles, and project-wide builds and execution from a single CLI.
+`judeccaFIR 1.4.6` ships with **`styx`** (with `pkg` kept as a backwards-compatible alias), a zero-dependency package manager written in pure `.jud`. It handles local path, Git URL, and official registry (`https://jud.a2side.com`) dependencies, `judecca.toml` manifests, tamper-evident `judecca.lock` lockfiles, and project-wide builds and execution from a single CLI.
 
 ## Subcommand Reference
 
@@ -57,6 +57,7 @@ To protect against supply-chain tampering, archive extraction escapes, and unsaf
 | **Safe `git clone --`** | Git URL option injection | Passes `--` before repository URLs when invoking `git clone` so malicious URLs starting with `-` cannot inject Git CLI flags. |
 | **Registry overwrite & slowloris (`v1.4.4`)** | Same-version publish / idle stalls | Blocks same-version package overwrites (`HTTP 409 Conflict`) and hardens the `styx` registry against slowloris idle stalls. Rate limiting ignores spoofed `X-Forwarded-For` / `CF-Connecting-IP` unless proxy trust is explicitly enabled on loopback. |
 | **Version history & concurrency caps (`v1.4.5`)** | Version ping-pong / worker exhaustion | Adds append-only `<name>.versions` tracking to prevent version ping-pong overwrites (`0.1.0 → 0.1.1 → 0.1.0` returns `HTTP 409 Conflict`), and raises max concurrent workers to 64 with a per-IP cap of 4 (`HTTP 429`). |
+| **Streaming `.versions` & fail-closed (`v1.4.6`)** | Large-history overwrite bypass | `pkg_versions_contains` streams `.versions` line-by-line with no 4 MiB cap and fails closed (`HTTP 500`) on read errors. |
 
 ## Copy-Paste Walkthrough: `mymath` + `myapp`
 

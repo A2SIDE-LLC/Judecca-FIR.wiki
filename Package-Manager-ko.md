@@ -1,8 +1,8 @@
 [日本語](Package-Manager-ja) · [English](Package-Manager) · **한국어**
 
-# 패키지 매니저 (`styx` — `v1.4.5`)
+# 패키지 매니저 (`styx` — `v1.4.6`)
 
-`judeccaFIR 1.4.5`에는 순수 `.jud`로 작성된 제로 의존성 패키지 매니저 **`styx`**(하위 호환 별칭 `pkg` 유지)가 내장됩니다. 로컬 경로, Git URL 및 공식 레지스트리(`https://jud.a2side.com`) 의존성 해석, `judecca.toml` 매니페스트 관리, 위변조 탐지 기능이 담긴 `judecca.lock` 락파일 생성, 그리고 프로젝트 전체 빌드 및 실행을 단일 CLI로 처리합니다.
+`judeccaFIR 1.4.6`에는 순수 `.jud`로 작성된 제로 의존성 패키지 매니저 **`styx`**(하위 호환 별칭 `pkg` 유지)가 내장됩니다. 로컬 경로, Git URL 및 공식 레지스트리(`https://jud.a2side.com`) 의존성 해석, `judecca.toml` 매니페스트 관리, 위변조 탐지 기능이 담긴 `judecca.lock` 락파일 생성, 그리고 프로젝트 전체 빌드 및 실행을 단일 CLI로 처리합니다.
 
 ## 서브커맨드 레퍼런스
 
@@ -57,6 +57,7 @@ digest = "a1b2c3d4e5f6..."
 | **안전한 `git clone --`** | Git URL 옵션 인젝션 방지 | `git clone` 호출 시 저장소 URL 앞에 `--`를 삽입하여 `-`로 시작하는 URL을 통한 Git CLI 옵션 주입을 차단합니다. |
 | **레지스트리 덮어쓰기 & slowloris 방어 (`v1.4.4`)** | 동일 버전 배포 / 유휴 지연 | 동일 버전 패키지 덮어쓰기를 차단(`HTTP 409 Conflict`)하고 `styx` 레지스트리의 slowloris 유휴 지연 공격을 방어합니다. 속도 제한은 루프백에서 프록시 신뢰를 명시하지 않는 한 위조된 `X-Forwarded-For` / `CF-Connecting-IP` 헤더를 무시합니다. |
 | **버전 이력 & 동시성 상한 (`v1.4.5`)** | 핑퐁 덮어쓰기 / 워커 고갈 | 추가 전용 `<name>.versions` 추적을 도입해 버전 핑퐁 덮어쓰기(`0.1.0 → 0.1.1 → 0.1.0` 시 `HTTP 409 Conflict`)를 막고, 최대 동시 워커를 64개(IP당 상한 4개, 초과 시 `HTTP 429`)로 높였습니다. |
+| **`.versions` 스트리밍 & 페일 클로즈 (`v1.4.6`)** | 대용량 이력 덮어쓰기 우회 | `pkg_versions_contains`가 4 MiB 상한 없이 `.versions`를 한 줄씩 스트리밍하며, 읽기 오류 시 페일 클로즈(`HTTP 500`)로 차단합니다. |
 
 ## 복사·붙여넣기 실습: `mymath` + `myapp`
 

@@ -7,7 +7,7 @@
 > [!NOTE]
 > The published release binary is **identical for all users** so anyone can verify its reproducible SHA-256 digest. Uniqueness comes from each user's 256-bit `--seed` (or from rebuilding the compiler locally from source).
 
-## How `FIRF1` Works in `judeccaFIR 1.4.5`
+## How `FIRF1` Works in `judeccaFIR 1.4.6`
 
 Using **Speck128/128-CTR** + **keyed HMAC-SHA256** nonces (introduced in `v1.4.3`, replacing FNV-1a) + **SplitMix64** (implemented in pure JUDECCA inside `compiler-self/fir_forge_self.jud`):
 1. **Dual-Layer `.j9` Sealing (`forge-seal` / `forge-unseal`)**: Encrypts your real source inside invisible Unicode Variation Selectors (`U+FE00..U+FE0F`) authenticated by a 64-bit MAC, while leaving a valid runnable decoy on the surface. As of `v1.4.3`, `build` and `run` **automatically unseal `.j9` inputs** — silently compiling the decoy when the seed is missing or wrong.

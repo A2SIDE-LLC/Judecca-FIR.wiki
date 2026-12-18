@@ -1,6 +1,6 @@
 [日本語](FIR2-Shield-and-Server-Lease-ja) · [English](FIR2-Shield-and-Server-Lease) · **한국어**
 
-# FIR2 Shield 및 서버 리스 (`FIRL:` — `v1.4.5`)
+# FIR2 Shield 및 서버 리스 (`FIRL:` — `v1.4.6`)
 
 `--fir`는 JUDECCA 프로그램을 **Linux x86-64 (ELF64)**용 보호된 단독 네이티브 실행 파일(및 WebAssembly용 `--target wasm32 --fir-shield`)로 컴파일합니다. 비-Linux 네이티브 타깃(**Windows x86-64 (PE32+ `.exe`)**, **AArch64 Linux (정적 ELF64)**, **Apple Silicon macOS (ARM64 Mach-O 64-bit)**)은 현재 유효한 컨테이너/파일 형식 출력을 생성하는 **실험적/스텁** 수준이며, `v1.4.4`부터 **`--allow-experimental-stub`을 명시하지 않으면 기본 거부**됩니다. 전체 런타임 검증은 Linux x86-64와 WASM32에 집중되어 있습니다. 컴파일러 코어는 **Rust 0% · LLVM 미사용**이며, 네이티브 Linux `--fir` 빌드는 코드를 임시 C 파일(`0600`)로 내려보낸 뒤 시스템 `cc`(GCC/Clang 등)로 `-fno-ident -Wl,--build-id=none` 옵션을 붙여 컴파일합니다(`v1.4.3` 기준).
 
@@ -22,7 +22,7 @@ flowchart TD
 3. **46-핸들러 다형성 스택 VM (`--with-stdlib --shield=max`)**: `--with-stdlib --shield=max` C 경로 **전용**(단독 `--fir`에서는 **미동작**). 대상 함수를 빌드마다 무작위화된 **46-핸들러 다형성 스택 VM**(`fir_poly_vm_build_map`을 통한 옵코드 순열화 + XOR 스트림 마스킹 바이트코드)으로 내리고, **MBA(Mixed Boolean-Arithmetic)** 및 `volatile` 분할 상수 인코딩을 적용해 원본 상수가 `.text`/`.rodata`에 평문 즉시값으로 노출되지 않게 합니다. 촘촘한 산술 루프에서 **약 21× 실행 시간 오버헤드**가 발생합니다(독립 `v1.4.3` 테스트 실측).
 4. **디코이 함수 풀**: 인자와 검사 결과에 의존하는 디코이 함수가 실제 코드와 교차 배치됩니다.
 
-## 크로스 플랫폼 실행 파일 빌드 (`judeccaFIR 1.4.5`)
+## 크로스 플랫폼 실행 파일 빌드 (`judeccaFIR 1.4.6`)
 
 | 타깃 | 별칭 | 출력 형식 | 상태 |
 |---|---|---|---|
@@ -118,6 +118,8 @@ KEY="$(printf '%02x' $(seq 1 32))"
 ```
 
 > **`v1.4.5` `--web-out` `loader.js` 안내**: 구형 `proofMix`가 제거되었습니다. 이제 `loader.js`는 `/api/lease-proof`(`window.__JUDECCA_LEASE_PROOF_URL__`로 재정의 가능, `credentials: 'include'`)에서 서명된 증명(또는 프록시 리스)을 받아옵니다. `FIRL_PROOF_SECRET`은 반드시 인증된 백엔드에만 보관하고 브라우저 JS에는 **절대** 포함하지 마세요.
+>
+> **`v1.4.6` `lease_proxy_example.py` 안내**: `--fir-lease`가 설정될 때(`--fir-shield` 빌드 포함) 생성됩니다. 기본 `127.0.0.1:19460`에서 동작하며, `FIRL_PROOF_SECRET`과 `SESSION_TOKEN`이 모두 없으면 시작을 거부하고 Bearer/쿠키 인증을 상수 시간으로 검증합니다(불일치 시 `401`). 공개 웹루트에서는 **절대** 제공하지 마세요.
 
 ## `v1.3.0` 옵트인 보호 스위트 (Opt-In Protection Suite)
 
@@ -135,7 +137,7 @@ KEY="$(printf '%02x' $(seq 1 32))"
 
 ### 2. 로컬 오프라인 2FA (`forge-2fa-init`, `--2fa-local`), Discord Bot 2FA 및 네이티브 스튜디오 (`--2fa-discord`)
 민감한 포지·빌드 작업에 완전 오프라인, 내장 **네이티브 스튜디오(`judeccaFIR gui`)**, 또는 Discord 대역 외(out-of-band) 2단계 인증을 적용할 수 있습니다.
-- **로컬 오프라인 2FA (`forge-2fa-init` + `--2fa-local`)**: **RFC 6238 TOTP**와 **10,000라운드 PIN HMAC-SHA256** 기반 OTP 키 파일을 결합한 오프라인 2FA 검증입니다(`v1.4.4`부터 PIN 최소 길이 **8자** 강제; `v1.4.5`부터 반복·연속 PIN을 거부하고 12자 이상 또는 2종 이상 문자 조합을 요구하며, 기존 8자 미만 OTP 키 파일 해제 시 경고 기록).
+- **로컬 오프라인 2FA (`forge-2fa-init` + `--2fa-local`)**: **RFC 6238 TOTP**와 **10,000라운드 PIN HMAC-SHA256** 기반 OTP 키 파일을 결합한 오프라인 2FA 검증입니다(`v1.4.4`부터 PIN 최소 길이 **8자** 강제; `v1.4.5`부터 반복·연속 PIN을 거부하고 12자 이상 또는 2종 이상 문자 조합을 요구하며, 기존 8자 미만 OTP 키 파일 해제 시 경고 기록; `v1.4.6`부터 `password*`, `qwerty*`, `abcd1234`, `123456*` 등 흔히 예측 가능한 패턴 추가 거부).
   ```bash
   # 오프라인 TOTP + 10,000라운드 PIN HMAC-SHA256 기반 OTP 키 파일 초기화
   ./judeccaFIR forge-2fa-init
@@ -206,6 +208,14 @@ Judecca FIR는 오프라인 정적 추출, 무단 재배포, 빌드 자산 유�
 | **소스 코드 + 컴파일러 바이너리 동시 유출** | **2FA 없이 차단 (Blocked without 2FA)** | `--2fa-local` (TOTP + PIN) / `--2fa-discord` (1회성 승인 + 알림) | 오프라인 RFC 6238 TOTP + 10,000라운드 PIN HMAC-SHA256(`--2fa-local`) 또는 대역 외 1회성 Discord 승인(`--2fa-discord`, 소유자 알림 포함)을 통과하지 못하면 보호 빌드가 fail-closed로 중단됩니다. |
 | **무단 웹 복제** (`wget`, 미러링, 크로스 오리진 임베딩) | **무음 디코이 (`4040`)** | `--fir-shield` + `firl-web-serve` + `ui.enc` + 엄격한 CSP | 오리진 고정 `firl-web-serve`가 비인가 `Origin`을 거부하며, `--fir-shield` / `fir_decoy_guard`는 `ui.enc`(AES-256-GCM)를 복호화하지 않고 조용히 디코이 코드 `4040`으로 분기합니다. 엄격한 CSP가 스크립트 주입을 제한합니다. |
 | **동적 분석 / 메모리 덤프 / 디버거를 보유한 숙련 공격자** | **분석 비용 증폭만 가능 (Cost-amplified only)** | `--fir-on-the-fly` + `--with-stdlib --shield=max` (`0xCC`/`TracerPid`) + `poly-vm` | **자체 포함된 오프라인 바이너리는 모두 사용자 공간에서 실행됩니다.** 동적 분석이나 메모리 덤프를 활용하는 공격자는 실행 중 동작을 여전히 관찰할 수 있으며, **오프라인 `--fir` 및 `--shield=max` 바이너리는 실행 없이도 정적으로 언팩·디버추얼라이즈할 수 있습니다**(키/마스크가 바이너리 내부에 있고 순열 알고리즘이 오픈소스이기 때문). `--shield=max`는 수학적으로 깨지지 않는 DRM이 아니라 가벼운 정적·자동 역공학 비용을 높이는 장치(촘촘한 산술 루프에서 **약 21× 실행 시간 오버헤드**, 독립 `v1.4.3` 테스트 실측)이므로, 대체 불가능한 비밀 키와 결제·권위 상태는 반드시 서버 측 API에 유지해야 합니다. |
+
+## `v1.4.6` 보안 강화 내역
+
+| 영역 | 강화 조치 |
+|---|---|
+| **`styx` `.versions` 스트리밍** | `pkg_versions_contains`가 4 MiB 상한 없이 `.versions`를 한 줄씩 스트리밍하고 읽기 오류 시 페일 클로즈(`HTTP 500`)로 동작해 대용량 이력 덮어쓰기 우회를 차단합니다. |
+| **`lease_proxy_example.py` 인증 및 배치** | `--fir-lease`가 설정될 때(`--fir-shield` 빌드 포함) 생성되며 기본 `127.0.0.1:19460`에서 동작합니다. `FIRL_PROOF_SECRET`과 `SESSION_TOKEN`이 모두 없으면 시작을 거부하고 Bearer/쿠키 인증을 상수 시간으로 검증합니다(불일치 시 `401`). 공개 웹루트에서 제공하지 마세요. |
+| **2FA PIN 차단 목록** | `forge-2fa-init`는 `password*`, `qwerty*`, `abcd1234`, `123456*` 등 흔히 예측 가능한 패턴을 추가로 거부합니다. |
 
 ## `v1.4.5` 보안 강화 내역
 
