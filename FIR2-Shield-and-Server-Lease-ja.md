@@ -1,26 +1,26 @@
 **日本語** · [English](FIR2-Shield-and-Server-Lease) · [한국어](FIR2-Shield-and-Server-Lease-ko)
 
-# 3 層セキュリティ・アーキテクチャ、リース V3 & リモート・エンクレーブ（`v1.4.9`）
+# 3 層セキュリティ・アーキテクチャ、ストリーミング V4 & リモート・エンクレーブ（`v1.4.10`）
 
 `--fir` は JUDECCA プログラムを **Linux x86-64（ELF64）** 向けの保護されたスタンドアロンネイティブ実行ファイル（および WebAssembly 向けの `--target wasm32 --fir-shield`）へコンパイルします。非 Linux のネイティブターゲット（**Windows x86-64（PE32+ `.exe`）**、**AArch64 Linux（静的 ELF64）**、**Apple Silicon macOS（ARM64 Mach-O 64-bit）**）については、現時点では**実験的／スタブ**レベルの有効なコンテナ形式出力にとどまり、`v1.4.4` 以降は **`--allow-experimental-stub` を明示しない限り既定で拒否**されます。完全な実行検証は Linux x86-64 と WASM32 を対象としています。コンパイラコアは **Rust 0%・LLVM 不使用** ですが、ネイティブ Linux の `--fir` ビルドではコードを一時 C ファイル（`0600`）へローワリングし、システムの `cc`（GCC や Clang など）で `-fno-ident -Wl,--build-id=none` を付けてコンパイルします（`v1.4.3` 以降）。
 
-## 3 つの正直なセキュリティ層（`v1.4.9`）
+## 3 つの正直なセキュリティ層（`v1.4.10`）
 
 **`v1.4.7`** では、オフライン Linux ビルド向けの旧自己鍵付き `FIR2` 素 x86 ラッパーを廃止し、実際の脅威モデルに合わせて選択できる **3 つの明確で正直なセキュリティ層** へ再設計しました。
 
 ```mermaid
 flowchart TD
     SRC["ソース (.jds / .jjs / .j9) + forge-bind"] --> GATE["2FA ゲート (--2fa-local TOTP+PIN / --2fa-discord / Studio 03 2FA)"]
-    GATE --> T1["Tier 1: オフライン強化<br/>--fir / --shield=max / --with-stdlib --fir<br/>64 スロット Poly-VM + MBA v2 (関数別 HMAC-SHA256)"]
-    GATE --> T2["Tier 2: 鍵埋め込みゼロ<br/>--external-key (FIR3 AEAD) · --fir-lease (X25519 V3)<br/>WASM --fir-shield (233 B デコイ + JWE3 payload.enc)"]
-    GATE --> T3["Tier 3: サーバー側リモート・エンクレーブ<br/>--fir-enclave (ネイティブ X25519 RPC) / POST /rpc<br/>0600 .firsrv サンドボックス (クライアント内機密コード 0 B)"]
+    GATE --> T1["Tier 1: オフライン強化<br/>--fir / --shield=max / --with-stdlib --fir<br/>64 スロット Poly-VM v3 + MBA v2 (オンザフライ .rodata · g_fir_ok_seal)"]
+    GATE --> T2["Tier 2: 鍵埋め込みゼロ & ストリーミング V4<br/>--external-key (FIR3 + --key-out) · --fir-lease (FBN4 op=0x03)<br/>WASM --fir-shield (233 B デコイ + FWM4, K_bin サーバー限定)"]
+    GATE --> T3["Tier 3: サーバー側リモート・エンクレーブ<br/>ネイティブ --fir-enclave & WASM --target wasm32 --fir-enclave<br/>0600 .firsrv サンドボックス (クライアント/ブラウザ内機密コード 0 B)"]
 ```
 
 | 層（Tier） | モード / フラグ | 鍵とコードの配置 | 正直なセキュリティ境界 |
 |---|---|---|---|
 | **Tier 1 — オフライン強化** | `--fir`、`--fir --shield=max`、`--with-stdlib --fir` | 関数別 `HMAC-SHA256` 鍵を内蔵する自己完結オフラインバイナリ | 静的・自動リバースコストを引き上げます（20M mod-LCG で `5.7×`、`v1.4.3` 比 約 4.2× 高速化）。外部シークレットなしでローカル実行されるため、専用の動的・シンボリック解析ツールを用いる熟練解析者なら最終的に解析可能です。 |
-| **Tier 2 — 外部鍵 & 認証付き X25519 リース V3** | `--fir --external-key`、`--fir --fir-lease` + `firl-serve` V3、WASM `--fir-shield` + `firl-web-serve` V3 | クライアントバイナリ・ブラウザファイル内の復号鍵は **0 バイト**（`233 B` デコイ専用 `app.wasm`） | オフライン静的抽出を遮断し、ユーザー単位の即時失効（`--user-tokens-file`）に対応します。ただし、有効なトークン／セッションを持つ**正規ユーザー**がローカル実行中に自身の RAM から復号済みコードをダンプすることは依然可能です。 |
-| **Tier 3 — サーバー側リモート・エンクレーブ** | `--fir-enclave`、`--enclave-export`、`--enclave-sign-key-hex`、`firl-serve`（`--allow-fn`）、`firl-web-serve` `POST /rpc`、`0600` 署名付き `.firsrv` v3 | クライアント内の機密関数は **0 バイト**。`FIR_ENCLAVE_FLAG_PUBLIC` 付きの入口関数のみサーバー上のゼロシステムコール・100 万命令フューエル制限サンドボックスで実行 | 正規ユーザーがクライアント上で `gdb` を実行しても機密ロジックをダンプできず、`FIR_USER_TOKEN` の失効で即座に実行を停止できます。*正直な注意点：*入力空間が極端に狭い関数（例：単一の `u8` 引数）は正規呼び出し元によるブラックボックス総当たりで列挙され得るため、広い入力・コンテキストとレート制限を前提に設計してください。 |
+| **Tier 2 — 外部鍵 & エフェメラル・サーバーストリーミング V4** | `--fir --external-key`（`--key-out`）、`--fir --fir-lease`（`FBN4` `.firbin`）+ `firl-serve` V4、WASM `--fir-shield`（`FWM4` `.firwasm`）+ `firl-web-serve` V4 | クライアント／ブラウザ内の復号鍵は **0 バイト**（`233 B` デコイ専用 `app.wasm`）、さらにストリーミング V4（`v1.4.10`）では静的 **`K_bin` がサーバー外へ一切出ません** | オフライン静的抽出を遮断しユーザー単位の即時失効（`--user-tokens-file`）に対応します。ただしエフェメラル配信であってもローカルのユーザー／ブラウザ RAM で実行されるコードは、**正規ユーザー**が `mmap`/`WebAssembly.instantiate` をフックして取得し得ます。 |
+| **Tier 3 — サーバー側リモート・エンクレーブ** | `--fir-enclave`（ネイティブ＆`--target wasm32 --fir-enclave`）、`--enclave-export`、`--enclave-sign-key-hex`、`--key-out`、`firl-serve`（`--allow-fn`）、`firl-web-serve` `POST /rpc`、`0600` 署名付き `.firsrv` v3 | クライアント内の機密関数は **0 バイト**。`FIR_ENCLAVE_FLAG_PUBLIC` 付きの入口関数のみサーバー上のゼロシステムコール・100 万命令フューエル制限サンドボックスで実行 | 正規ユーザーがクライアント上で `gdb` を実行しても機密ロジックをダンプできず、`FIR_USER_TOKEN` の失効で即座に実行を停止できます。*正直な注意点：*入力空間が極端に狭い関数（例：単一の `u8` 引数）は正規呼び出し元によるブラックボックス総当たりで列挙され得るため、広い入力・コンテキストとレート制限を前提に設計してください。 |
 
 ### Tier 1 — オフライン強化（`--fir` / `--fir --shield=max` / `--with-stdlib --fir`）
 オフライン Linux ビルドでは、`v1.4.7` より旧自己鍵付き `FIR2` 素 x86 ラッパーを **強化ポリモーフィック VM + MBA v2** へ置き換えました。
@@ -28,11 +28,11 @@ flowchart TD
 2. **64 スロット computed-goto ランナー**: **`v1.4.3` 比 約 4.2× 高速**（20M mod-LCG ループで `24×` → `5.7×`）。
 3. **二重 MBA エイリアス & アフィン・スタック符号化**: 二重の Mixed Boolean-Arithmetic エイリアスとアフィン・スタック符号化により演算・スタック挙動を難読化します。
 4. **`FPVM_STR` & `FPVM_HOSTCALL`**: 文字列暗号化と標準ライブラリ・ホストコールを VM 内で直接処理し、**`examples/galaga.jds` 全 7/7 関数**を VM 内でコンパイル・実行できます。
-5. **サイレントなアンチデバッグ汚染（taint corruption）**: デバッガや改ざんを検知した場合、目立つエラーを出さず静かに実行状態を汚染します。
+5. **Poly-VM v3 強化（`v1.4.10`）**: オンザフライ `.rodata` バイト復号により書き込み可能な平文 `_db` スタックバッファを廃止し、オフセット結合の非線形即値＋`_ret_ok` センチネル検証（自動トレース／オラクル探索・線形差分リークを遮断）、非ゼロ整合シール `g_fir_ok_seal`＋関数ごとのインライン `TracerPid` 検査（1 回書き込みによるフラグゼロ化を防止）をサイレントなアンチデバッグ汚染と併せて適用します。
 
 > **正直な脅威モデル（Tier 1）:** 外部シークレットなしでローカル実行される自己完結オフラインバイナリである以上、専用の動的・シンボリック解析ツールを用いる熟練解析者なら最終的に解析可能です。Tier 1 は「破られないオフライン DRM」ではなく、静的・自動リバースコストを引き上げるための層です。
 
-## クロスプラットフォーム実行ファイルのビルド（`judeccaFIR 1.4.9`）
+## クロスプラットフォーム実行ファイルのビルド（`judeccaFIR 1.4.10`）
 
 | ターゲット | エイリアス | 出力形式 | ステータス |
 |---|---|---|---|
@@ -70,7 +70,7 @@ file app_arm64_macos
 # app_arm64_macos: Mach-O 64-bit arm64 executable
 ```
 
-## Tier 2 — 外部鍵（`FIR3` AEAD）& 認証付き X25519 リース V3
+## Tier 2 — 外部鍵（`FIR3` AEAD）& エフェメラル・サーバーストリーミング V4（`K_bin` サーバー限定）
 
 Tier 2 では、**クライアントバイナリおよびブラウザ配信ファイル内に復号鍵バイトを 1 バイトも含めません**。
 
@@ -78,12 +78,12 @@ Tier 2 では、**クライアントバイナリおよびブラウザ配信フ�
 ペイロードを **`FIR3` AEAD**（`SHA-256 CTR` + Encrypt-then-MAC `HMAC-SHA256`）で暗号化し、`v1.4.9` よりマスター鍵そのものではなくバイナリ固有の導出鍵 `FIR_EXEC_KEY` = `K_ext = HMAC-SHA256(key, "JUDECCA-EXT-KEY-V3\0" || bin_id)` を出力・要求します（`--fir-lease` の `"JUDECCA-BIN-KEY-V3\0"` とドメイン分離され、マスター鍵再利用時でもモード間の鍵導出を防止）。出力バイナリ内に復号鍵は一切存在せず、実行時に出力されたバイナリ固有 `FIR_EXEC_KEY` を渡します。
 
 ```bash
-./judeccaFIR build app.jds --fir --external-key -o app_ext
-FIR_EXEC_KEY="$KEY_HEX" ./app_ext
+./judeccaFIR build app.jds --fir --external-key --key-out app_ext.key -o app_ext
+FIR_EXEC_KEY="$(cat app_ext.key)" ./app_ext
 ```
 
-### ネイティブ認証付き X25519 リース V3（`firl-keygen` + `firl-serve` V3 + `--fir-lease`）
-`v1.4.7` では `firl-serve` と `--fir-lease` を純 C11 の **リース V3** へ刷新しました。
+### ネイティブ エフェメラル・サーバーストリーミング V4（`firl-keygen` + `firl-serve` V4 + `--fir-lease`）
+`v1.4.10` ではリース V3（`v1.4.7`）を純 C11 の **エフェメラル・サーバーストリーミング V4** へ刷新しました。`--fir-lease` はサーバー側ホストの署名付き `.firbin` バンドル（`FBN4`）を生成し、実行ごとに X25519 で再暗号化したペイロードを配信します（`op=0x03`、`F4` フレーミング；**静的 `K_bin` はサーバー外へ出ない**。静的鍵リース `op=0x01` は `--allow-static-key-lease` 未指定時は既定で無効）。
 - **エフェメラル X25519（RFC 7748）+ HKDF-SHA256（RFC 5869）+ AEAD**（TCP 上）：バイナリ内の静的 `AK`/`MK` を廃止、平文の `CHALLENGE`/`LEASE` を廃止、`FIR_LEASE` リプレイも不可。
 - **失効可能な `bin_id` 拘束トークン（`FIR_USER_TOKEN` + `--user-tokens-file`、`v1.4.8` ACL）**: 実行ごとにユーザー別 `FIR_USER_TOKEN` で認証し、`--user-tokens-file` から削除するだけで即座に失効できます。`v1.4.8` 以降、`firl-serve` は特定の `bin_id` に紐づけたトークン（`<user>:<token>@<bin_id>`、明示的ワイルドカード `@*`、または `--allow-unbound-tokens`）を必須とし、アプリ A 向けトークンによるアプリ B のリース取得や実行を防ぎます。
 - **バイナリ別鍵分離**: バイナリ固有鍵 `K_bin = HMAC-SHA256(master_key, "JUDECCA-BIN-KEY-V3\0" || bin_id)` を導出するため、バイナリ L1 が侵害されてもバイナリ L2 の情報は一切露出しません。
@@ -101,9 +101,9 @@ FIR_USER_TOKEN="<user-token>" ./app_leased; echo "server ON exit=$?"
 # サーバー停止または FIR_USER_TOKEN 未設定・失効時 -> フェイルクローズ (exit=5)
 ```
 
-### WASM Shield V3（`--target wasm32 --fir-shield` + `firl-web-serve` V3）
+### WASM Shield V4（`--target wasm32 --fir-shield` + `firl-web-serve` V4）
 - **233 B のデコイ専用 `app.wasm`** を配信（**ユーザー関数・コードは 0 バイト** — `main` の再エクスポートや `global 0` の 1 バイトパッチは原理的に不可能）。
-- 本物の WebAssembly モジュールは `payload.enc`（**`JWE3` AEAD**）へ暗号化し、認証済み `/api/lease-proof` の背後の `firl-web-serve` V3 から `bin_id` 固有鍵で配信します（`v1.4.9` より `/lease` は `"JUDECCA-WEB-LEASE-V3\0"` を使用し、`POST /rpc` の `"JUDECCA-WEB-RPC-V3\0"` とドメイン分離）。
+- `v1.4.10` より、サーバー側ホストの署名付き `.firwasm` バンドル（`FWM4`、公開ウェブルートに静的 `payload.enc` を置かない）を生成し、`firl-web-serve` `POST /lease` がリクエストごとに新しい使い捨てランダム `session_key` と再暗号化ペイロードを返却します（`Cache-Control: no-store`、静的 `K_bin` は非送信；`/lease` の `"JUDECCA-WEB-LEASE-V3\0"` と `POST /rpc` の `"JUDECCA-WEB-RPC-V3\0"` はドメイン分離を維持）。
 - `--seed` を省略した場合は `/dev/urandom` からランダムな `forge_id` を生成します。
 - サーバーシークレット付き **HMAC-SHA256** `/lease` 証明検証（`FIRL_PROOF_SECRET` / `--proof-secret` / 一時 CSPRNG）、OS CSPRNG IP 紐付けナンス、HTTP/FIRL スマグリング拒否、定数時間 `fir_ct_eq`、IP 単位レート制限（HTTP `429`、ループバック上のプロキシ信頼なしでは偽装 `X-Forwarded-For` / `CF-Connecting-IP` を無視）、Slowloris 5 秒デッドラインを継続適用します。
 
@@ -113,9 +113,9 @@ FIR_USER_TOKEN="<user-token>" ./app_leased; echo "server ON exit=$?"
 
 > **`v1.4.5` `--web-out` `loader.js` の変更**: 旧 `proofMix` は削除されました。`loader.js` は `/api/lease-proof`（`window.__JUDECCA_LEASE_PROOF_URL__` で上書き可能、`credentials: 'include'`）から署名済み証明（またはプロキシ経由リース）を取得します。`FIRL_PROOF_SECRET` は必ず認証済みバックエンドにのみ保持し、ブラウザ JS には**決して**埋め込まないでください。
 >
-> **`v1.4.6`–`v1.4.9` `lease_proxy_example.py` の変更**: `--fir-lease` 設定時（`--fir-shield` ビルドを含む）に生成されます。既定で `127.0.0.1:19460` を使用し、必須資格情報がないと起動を拒否、Bearer／Cookie 認証を定数時間で検証します（不一致時は `401`）。`v1.4.8` からは `Origin` ヘッダーが必須（欠如・不一致時は `403`）となり、`SESSION_TOKENS` または `SESSION_TOKEN` + `ALLOWED_BIN_IDS` によるユーザーごとの明示的な `bin_id` 拘束も要求し、`v1.4.9` からは IP 単位の同時接続上限を備えた `ThreadingHTTPServer` で動作します。公開ウェブルートからは**絶対に**配信しないでください。
+> **`v1.4.6`–`v1.4.10` `lease_proxy_example.py` の変更**: `--fir-lease` 設定時（`--fir-shield` ビルドを含む）に生成されます。既定で `127.0.0.1:19460` を使用し、必須資格情報がないと起動を拒否、Bearer／Cookie 認証を定数時間で検証します（不一致時は `401`）。`v1.4.8` からは `Origin` ヘッダーが必須（欠如・不一致時は `403`）となり、`SESSION_TOKENS` または `SESSION_TOKEN` + `ALLOWED_BIN_IDS` によるユーザーごとの明示的な `bin_id` 拘束も要求、`v1.4.9` からは `ThreadingHTTPServer` で動作し、`v1.4.10` からは厳格な `3.0 s` 総時間デッドライン（分散スロードリップ枯渇対策）・`MAX_PER_IP = 4`・トークン単位の `:lease` / `:rpc` スコープ分離を強制します。公開ウェブルートからは**絶対に**配信しないでください。
 >
-> **正直な注意点（Tier 2）:** 有効なトークン／セッションを持つ**正規ユーザー**がローカルでバイナリ／WASM を実行する場合、実行中の自身の RAM から復号済みコードをダンプすることは依然可能です。機密ロジックをクライアント RAM に一切入れてはならない場合は **Tier 3** を使用してください。
+> **正直な注意点（Tier 2）:** エフェメラル配信であってもローカルのユーザー／ブラウザ RAM 上で実行されるコードは、**正規ユーザー**が `mmap` や `WebAssembly.instantiate` をフックすることで取得し得ます。機密ロジックをクライアント RAM に一切入れてはならない場合は **Tier 3**（ネイティブまたは WASM `--fir-enclave`）を使用してください。
 
 ### ネイティブ揮発ワイプ（`--fir-on-the-fly`）
 実行直後に復号済みランタイムバッファを `fir_secure_zero` で揮発ゼロ消去します。
@@ -134,8 +134,11 @@ FIR_USER_TOKEN="<user-token>" ./app_leased; echo "server ON exit=$?"
 > **正直な注意点（Tier 3）:** サーバーエンクレーブ内であっても、入力空間が極端に狭い関数（例：単一の `u8` 引数）は正規呼び出し元によるブラックボックス総当たりで列挙され得ます。エンクレーブ API は広い入力・コンテキストとレート制限を前提に設計してください。
 
 ```bash
-# 認証済み RPC スタブ付きクライアント＋0600 署名付き .firsrv v3 サーバーバンドルをビルド（詳細は ./judeccaFIR --help）
-./judeccaFIR build app.jds --fir-enclave [--enclave-export fn1,fn2] -o app_enclave
+# ネイティブクライアント＋0600 署名付き .firsrv v3 サーバーバンドル（--key-out で 0600 ファイル出力）
+./judeccaFIR build app.jds --fir-enclave [--enclave-export fn1,fn2] --key-out enclave.key -o app_enclave
+
+# WASM Tier 3 エンクレーブ（デコイ app.wasm + RPC loader.js -> firl-web-serve POST /rpc、ブラウザ内機密コード 0 B）
+./judeccaFIR build examples/web_demo.jjs --target wasm32 --fir-enclave --web-out dist_enclave
 ```
 
 ## `v1.3.0` オプトイン保護スイート
@@ -154,7 +157,7 @@ FIR_USER_TOKEN="<user-token>" ./app_leased; echo "server ON exit=$?"
 
 ### 2. ローカルオフライン 2FA（`forge-2fa-init`, `--2fa-local`）、Discord Bot 2FA & ネイティブ Studio（`--2fa-discord`）
 機密性の高いビルドやアンバインド操作に 2 要素認証（完全オフライン、内蔵 **ネイティブ Studio（`judeccaFIR gui`）**、または Discord 経由の帯域外承認）を要求できます。
-- **ローカルオフライン 2FA（`forge-2fa-init` + `--2fa-local`）**：**RFC 6238 TOTP** と **10,000 ラウンド PIN HMAC-SHA256** ベースの OTP 鍵ファイルを組み合わせたオフライン 2FA 保護です（`v1.4.4` 以降は PIN 最小長 **8 文字**を強制；`v1.4.5` 以降は反復・連番 PIN を拒否し 12 文字以上または 2 文字種以上を必須化；`v1.4.6` 以降は定番パターンを拒否；`v1.4.8` 以降はリート文字正規化 `@`/`4`→`a`・`3`→`e`・`1`/`!`→`i`/`l`・`0`→`o`・`$`/`5`→`s`・`7`→`t` と拡張キーボード配列・定番パスワード拒否リストを適用し、既存 8 文字未満 OTP 鍵ファイル開封時は `JUDECCA_2FA_STRICT_PIN=1` でフェイルクローズ拒否；`v1.4.9` 以降は前後空白パディング（` `・`\t`・`\r`・`\n`・`\v`・`\f`・`U+00A0`・`U+3000`）と制御文字を拒否し、全角 ASCII・Latin-1 アクセント・結合記号（`U+0300..U+036F`）を正規化、横／縦／斜め／Shift キーボード配列や `Word+Year`/`Word+digits` を検出して実効エントロピー下限（`≥ 40` bit）を検証する強度評価へ刷新し、旧 8 文字未満 OTP 鍵ファイルは**既定で拒否**（`JUDECCA_2FA_ALLOW_LEGACY_PIN=1` でのみ移行許可）します）。
+- **ローカルオフライン 2FA（`forge-2fa-init` + `--2fa-local`）**：**RFC 6238 TOTP** と **10,000 ラウンド PIN HMAC-SHA256** ベースの OTP 鍵ファイルを組み合わせたオフライン 2FA 保護です（`v1.4.4` 以降は PIN 最小長 **8 文字**を強制；`v1.4.5` 以降は反復・連番 PIN を拒否し 12 文字以上または 2 文字種以上を必須化；`v1.4.6` 以降は定番パターンを拒否；`v1.4.8` 以降はリート文字正規化 `@`/`4`→`a`・`3`→`e`・`1`/`!`→`i`/`l`・`0`→`o`・`$`/`5`→`s`・`7`→`t` と拡張キーボード配列・定番パスワード拒否リストを適用し、既存 8 文字未満 OTP 鍵ファイル開封時は `JUDECCA_2FA_STRICT_PIN=1` でフェイルクローズ拒否；`v1.4.9` 以降は前後空白パディング（` `・`\t`・`\r`・`\n`・`\v`・`\f`・`U+00A0`・`U+3000`）と制御文字を拒否し、全角 ASCII・Latin-1 アクセント・結合記号（`U+0300..U+036F`）を正規化、横／縦／斜め／Shift キーボード配列や `Word+Year`/`Word+digits` を検出して実効エントロピー下限（`≥ 40` bit）を検証する強度評価へ刷新し、旧 8 文字未満 OTP 鍵ファイルは**既定で拒否**（`JUDECCA_2FA_ALLOW_LEGACY_PIN=1` でのみ移行許可）します；`v1.4.10` 以降は不可視 Unicode `Cf` 拒否、内部空白／絵文字／区切り除去再検査、カレンダー日付・Dvorak／交互行配列・ブランド語・連続ハングル検出（非連続韓国語パスフレーズは許可）を追加し、OTP 鍵ファイル解除時にも完全な強度ポリシーを強制します）。
   ```bash
   # オフライン TOTP + 10,000 ラウンド PIN HMAC-SHA256 ベースの OTP 鍵ファイルを初期化
   ./judeccaFIR forge-2fa-init
@@ -215,7 +218,7 @@ Tier 1 と組み合わせて利用できるオプトイン強化プロファイ�
 ./judeccaFIR build app.jds --fir --sym-dict words.txt -o app_remapped
 ```
 
-## 正直な脅威モデルとセキュリティ境界マトリクス（`v1.4.9`）
+## 正直な脅威モデルとセキュリティ境界マトリクス（`v1.4.10`）
 
 Judecca FIR はオフラインバイナリに不可能な保証を主張せず、**3 つの正直なセキュリティ層**へ役割を分離しています。要件に合わせて適切な層を選択してください。
 
@@ -226,6 +229,17 @@ Judecca FIR はオフラインバイナリに不可能な保証を主張せず�
 | **正規ユーザーがクライアントで `gdb` / RAM ダンプして機密ロジックを抽出** | **遮断 — クライアント内機密コード 0 B（Tier 3）** | **Tier 3**（`--fir-enclave`、`--enclave-export`、`--enclave-sign-key-hex`、`firl-serve` X25519 RPC、`firl-web-serve` `POST /rpc`、`0600` 署名付き `.firsrv` v3） | 純粋な機密関数を `0600` `HMAC-SHA256` 署名付き `.firsrv` v3 バンドル（`FIR_ENCLAVE_FLAG_PUBLIC` 公開許可リスト付き、`--allow-fn` でさらに絞り込み可）へコンパイルし、サーバー側のゼロシステムコール・100 万命令フューエル制限サンドボックス上で実行します。クライアントバイナリには機密関数が **0 バイト** しか存在せず（認証済み RPC スタブのみ）、正規ユーザーが `gdb` を動かしても機密ロジックをダンプできず、`FIR_USER_TOKEN` 失効で即座に停止します。**正直な限界:** 入力空間が極端に狭い関数（例：単一の `u8` 引数）は正規呼び出し元によるブラックボックス総当たりで列挙され得るため、広い入力・コンテキストとレート制限を前提に設計してください。 |
 | **256-bit `--seed` 無しのソースコード流出** | **サイレントデコイ** | `forge-bind` + Personal Forge `.j9` | 公開リリースバイナリは全ユーザーで同一であり、固有性は 256-bit `--seed`（またはローカル再ビルド）から得られます。一致するシードが無い場合、封印済み `.j9`（鍵付き HMAC-SHA256 ナンス）は `build`/`run` 時に静かにデコイへコンパイル・展開されます。 |
 | **ソースコード＋コンパイラ本体の同時流出** | **2FA 無しで遮断** | `--2fa-local`（TOTP + PIN） / `--2fa-discord`（1 回限りの承認＋通知） | オフラインの RFC 6238 TOTP + 10,000 ラウンド PIN HMAC-SHA256（`--2fa-local`）、または Discord 上の帯域外 1 回限り承認（`--2fa-discord`、所有者へ通知）を通過しない限り保護ビルドは fail-closed で停止します。 |
+
+## `v1.4.10` セキュリティ強化＆コンパイラ修正
+
+| 領域 | `v1.4.10` 強化・修正内容 |
+|---|---|
+| **Poly-VM v3（K1 オフライン強化）** | オンザフライ `.rodata` バイト復号で書き込み可能な平文 `_db` スタックバッファを廃止し、オフセット結合非線形即値＋`_ret_ok` センチネル検証（自動トレース／オラクル探索・線形差分リークを遮断）、非ゼロ整合シール `g_fir_ok_seal`＋関数ごとのインライン `TracerPid` 検査（1 回書き込みゼロ化防止）を追加。*正直な注意点：*オフライン自己完結バイナリはローカル実行されるため、専用動的・シンボリック解析ツールを用いる熟練解析者なら最終的に解析可能です。 |
+| **エフェメラル・サーバーストリーミング V4（K2 & K4 — `K_bin` はサーバー外へ出ない）** | ネイティブ `--fir-lease` はサーバー側ホストの署名付き `.firbin` バンドル（`FBN4`）を生成して実行ごとに X25519 再暗号化ペイロードを配信（`op=0x03`、`F4` フレーミング；静的 `op=0x01` は `--allow-static-key-lease` 未指定時は無効）。WASM `--target wasm32 --fir-shield` はサーバー側ホストの署名付き `.firwasm` バンドル（`FWM4`、公開ウェブルートに静的 `payload.enc` なし）を生成し、`firl-web-serve` `POST /lease` がリクエストごとに新しい使い捨て `session_key`＋再暗号化ペイロードを返却（`Cache-Control: no-store`、静的 `K_bin` 非送信）。*正直な注意点：*エフェメラル配信でもローカル RAM 上で実行されるコードは正規ユーザーが `mmap`/`WebAssembly.instantiate` をフックして取得し得るため、クライアント RAM へ載せてはならないロジックには `--fir-enclave` を使用してください。 |
+| **WASM Tier 3 エンクレーブ（`--target wasm32 --fir-enclave`）** | デコイ `app.wasm`＋RPC `loader.js` を生成し、純粋な機密関数を `firl-web-serve` `POST /rpc` で実行（**ブラウザ内の機密ロジック 0 バイト**）。 |
+| **`--key-out <path>`（`0600`）** | `FIR_EXEC_KEY` / `FIRL_ENCLAVE_KEY_HEX` を `stderr` や CI ログに出さず `0600` ファイルへ直接書き出します。 |
+| **`lease_proxy_example.py` 総時間制限＆スコープ分離** | 厳格な `3.0 s` 総時間デッドライン（分散スロードリップ枯渇対策）、`MAX_PER_IP = 4`、トークンごとの `:lease` / `:rpc` スコープ分離を強制。 |
+| **2FA PIN 強化＆解除時のフルポリシー適用** | 不可視 Unicode `Cf` 拒否、内部空白／絵文字／区切り除去再検査、カレンダー日付・Dvorak／交互行配列・ブランド語・連続ハングル検出（非連続韓国語パスフレーズは許可）を追加し、OTP 鍵ファイル解除時にも完全な強度ポリシーを適用（`JUDECCA_2FA_ALLOW_LEGACY_PIN=1` でバイパス可）。 |
 
 ## `v1.4.9` セキュリティ強化＆コンパイラ修正
 

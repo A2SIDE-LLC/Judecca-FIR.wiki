@@ -1,26 +1,26 @@
 [日本語](FIR2-Shield-and-Server-Lease-ja) · **English** · [한국어](FIR2-Shield-and-Server-Lease-ko)
 
-# 3-Tier Security Architecture, Lease V3 & Remote Enclave (`v1.4.9`)
+# 3-Tier Security Architecture, Streaming V4 & Remote Enclave (`v1.4.10`)
 
 `--fir` compiles JUDECCA programs into protected native executables for **Linux x86-64 (ELF64)** (plus `--target wasm32 --fir-shield` for WebAssembly). For non-Linux native targets — **Windows x86-64 (PE32+ `.exe`)**, **AArch64 Linux (static ELF64)**, and **Apple Silicon macOS (ARM64 Mach-O 64-bit)** — the compiler currently emits valid container/file-format outputs at an **experimental/stub** level and **rejects them by default unless `--allow-experimental-stub` is explicitly passed** (as of `v1.4.4`); full runtime verification is focused on Linux x86-64 and WASM32. The compiler core uses **0% Rust and 0 LLVM**; native Linux `--fir` builds lower code to temporary C (`0600`) and compile it using the system `cc` (e.g., GCC/Clang) with `-fno-ident -Wl,--build-id=none` (as of `v1.4.3`).
 
-## 3 Honest Security Tiers (`v1.4.9`)
+## 3 Honest Security Tiers (`v1.4.10`)
 
 In **`v1.4.7`**, Judecca FIR replaces the legacy self-keyed `FIR2` whole-blob plain-x86 wrapper for offline Linux builds with **three explicit security tiers** — each documented with its exact cryptographic mechanism and honest boundary:
 
 ```mermaid
 flowchart TD
     SRC["Source (.jds / .jjs / .j9) + forge-bind"] --> GATE["2FA Gate (--2fa-local TOTP+PIN / --2fa-discord / Studio 03 2FA)"]
-    GATE --> T1["Tier 1: Offline Hardened<br/>--fir / --shield=max / --with-stdlib --fir<br/>64-Slot Poly-VM + MBA v2 (Per-Fn HMAC-SHA256)"]
-    GATE --> T2["Tier 2: Zero Embedded Keys<br/>--external-key (FIR3 AEAD) · --fir-lease (X25519 V3)<br/>WASM --fir-shield (233 B Decoy + JWE3 payload.enc)"]
-    GATE --> T3["Tier 3: Server-Side Remote Enclave<br/>--fir-enclave (Native X25519 RPC) / POST /rpc<br/>0600 .firsrv Sandbox (0 Secret Bytes in Client)"]
+    GATE --> T1["Tier 1: Offline Hardened<br/>--fir / --shield=max / --with-stdlib --fir<br/>64-Slot Poly-VM v3 + MBA v2 (On-the-Fly .rodata · g_fir_ok_seal)"]
+    GATE --> T2["Tier 2: Zero Embedded Keys & Streaming V4<br/>--external-key (FIR3 + --key-out) · --fir-lease (FBN4 op=0x03)<br/>WASM --fir-shield (233 B Decoy + FWM4, K_bin Server-Only)"]
+    GATE --> T3["Tier 3: Server-Side Remote Enclave<br/>Native --fir-enclave & WASM --target wasm32 --fir-enclave<br/>0600 .firsrv Sandbox (0 Secret Bytes in Client/Browser)"]
 ```
 
 | Tier | Mode / Flags | Key & Code Placement | Honest Boundary |
 |---|---|---|---|
 | **Tier 1 — Offline Hardened** | `--fir`, `--fir --shield=max`, `--with-stdlib --fir` | Self-contained offline binary with per-function `HMAC-SHA256` keys | Raises static/automated reversing cost (`5.7×` on 20M mod-LCG, `~4.2×` faster than `v1.4.3`); determined analysts with custom dynamic/symbolic tooling can still eventually reverse an offline binary. |
-| **Tier 2 — External-Key & Authenticated X25519 Lease V3** | `--fir --external-key`, `--fir --fir-lease` + `firl-serve` V3, WASM `--fir-shield` + `firl-web-serve` V3 | **0 decryption key bytes** in client binary or browser files (`233 B` decoy-only `app.wasm`) | Stops offline static extraction and supports instant per-user revocation (`--user-tokens-file`); an *authorized* user with a valid token/session can still dump decrypted code from their own RAM during local execution. |
-| **Tier 3 — Server-Side Remote Enclave** | `--fir-enclave`, `--enclave-export`, `--enclave-sign-key-hex`, `firl-serve` (`--allow-fn`), `firl-web-serve` `POST /rpc`, `0600` signed `.firsrv` v3 | **0 bytes of secret functions** in client; only `FIR_ENCLAVE_FLAG_PUBLIC` entrypoints run on the server in a zero-syscall, 1M-instruction fuel-limited sandbox | Even an authorized user running `gdb` on the client cannot dump the secret logic, and revoking `FIR_USER_TOKEN` halts execution immediately. *Honest caveat:* functions with a tiny input domain (e.g., a single `u8` argument) can still be enumerated by an authorized caller via black-box queries — design enclave interfaces around wide inputs/context and rate limits. |
+| **Tier 2 — External-Key & Ephemeral Server Streaming V4** | `--fir --external-key` (`--key-out`), `--fir --fir-lease` (`FBN4` `.firbin`) + `firl-serve` V4, WASM `--fir-shield` (`FWM4` `.firwasm`) + `firl-web-serve` V4 | **0 decryption key bytes** in client/browser (`233 B` decoy `app.wasm`), and in Streaming V4 (`v1.4.10`) static **`K_bin` never leaves the server** | Stops offline static extraction and supports instant per-user revocation (`--user-tokens-file`); any code executed locally in user/browser RAM (even ephemerally streamed) can still be captured by an *authorized* user hooking `mmap`/`WebAssembly.instantiate`. |
+| **Tier 3 — Server-Side Remote Enclave** | `--fir-enclave` (native & `--target wasm32 --fir-enclave`), `--enclave-export`, `--enclave-sign-key-hex`, `--key-out`, `firl-serve` (`--allow-fn`), `firl-web-serve` `POST /rpc`, `0600` signed `.firsrv` v3 | **0 bytes of secret functions** in client; only `FIR_ENCLAVE_FLAG_PUBLIC` entrypoints run on the server in a zero-syscall, 1M-instruction fuel-limited sandbox | Even an authorized user running `gdb` on the client cannot dump the secret logic, and revoking `FIR_USER_TOKEN` halts execution immediately. *Honest caveat:* functions with a tiny input domain (e.g., a single `u8` argument) can still be enumerated by an authorized caller via black-box queries — design enclave interfaces around wide inputs/context and rate limits. |
 
 ### Tier 1 — Offline Hardened (`--fir` / `--fir --shield=max` / `--with-stdlib --fir`)
 For offline Linux builds, `v1.4.7` replaces the legacy self-keyed `FIR2` plain-x86 wrapper with **Hardened Polymorphic VM + MBA v2**:
@@ -28,11 +28,11 @@ For offline Linux builds, `v1.4.7` replaces the legacy self-keyed `FIR2` plain-x
 2. **64-Slot Computed-Goto Runners**: **`~4.2×` faster than `v1.4.3`** (`5.7×` vs `24×` overhead on a 20M mod-LCG loop).
 3. **Dual MBA Aliases & Affine Stack Encoding**: Applies dual Mixed Boolean-Arithmetic aliases and affine stack encoding to conceal arithmetic and stack operations.
 4. **`FPVM_STR` & `FPVM_HOSTCALL`**: Encrypts strings and routes stdlib hostcalls directly through the VM — compiling **7/7 functions of `examples/galaga.jds`** inside the VM.
-5. **Silent Anti-Debug Taint Corruption**: Active debugging or tampering silently corrupts execution state without noisy error messages.
+5. **Poly-VM v3 Hardening (`v1.4.10`)**: Eliminates the writable `_db` plaintext stack buffer via on-the-fly `.rodata` byte decryption, adds offset-bound non-linear immediates + `_ret_ok` sentinel guard (blocking automated trace/oracle probing and linear difference leaks), and enforces a non-zero intact seal `g_fir_ok_seal` + inline per-function `TracerPid` check (blocking 1-write flag zeroing) alongside silent anti-debug taint corruption.
 
 > **Honest threat model (Tier 1):** Because an offline self-contained binary runs locally without external secrets, determined analysts using custom dynamic or symbolic tooling can still eventually reverse it. Tier 1 raises static and automated reversing cost rather than providing unbreakable offline DRM.
 
-## Building Cross-Platform Executables (`judeccaFIR 1.4.9`)
+## Building Cross-Platform Executables (`judeccaFIR 1.4.10`)
 
 | Target | Alias | Output Format | Status |
 |---|---|---|---|
@@ -70,7 +70,7 @@ file app_arm64_macos
 # app_arm64_macos: Mach-O 64-bit arm64 executable
 ```
 
-## Tier 2 — External-Key (`FIR3` AEAD) & Authenticated X25519 Lease V3
+## Tier 2 — External-Key (`FIR3` AEAD) & Ephemeral Server Streaming V4 (`K_bin` Server-Only)
 
 Tier 2 guarantees **zero decryption key bytes inside the client binary or browser files**.
 
@@ -78,12 +78,12 @@ Tier 2 guarantees **zero decryption key bytes inside the client binary or browse
 Encrypts the binary payload with **`FIR3` AEAD** (`SHA-256 CTR` + Encrypt-then-MAC `HMAC-SHA256`), and as of `v1.4.9` prints and expects the derived per-binary `FIR_EXEC_KEY` = `K_ext = HMAC-SHA256(key, "JUDECCA-EXT-KEY-V3\0" || bin_id)` (never the master key itself; domain-separated from `--fir-lease`'s `"JUDECCA-BIN-KEY-V3\0"` to prevent cross-mode key derivation even if an operator reuses a master key). No decryption key exists anywhere in the output binary; pass the printed per-binary `FIR_EXEC_KEY` at runtime:
 
 ```bash
-./judeccaFIR build app.jds --fir --external-key -o app_ext
-FIR_EXEC_KEY="$KEY_HEX" ./app_ext
+./judeccaFIR build app.jds --fir --external-key --key-out app_ext.key -o app_ext
+FIR_EXEC_KEY="$(cat app_ext.key)" ./app_ext
 ```
 
-### Native Authenticated X25519 Lease V3 (`firl-keygen` + `firl-serve` V3 + `--fir-lease`)
-`v1.4.7` upgrades `firl-serve` and `--fir-lease` to **Lease V3** in pure C11:
+### Native Ephemeral Server Streaming V4 (`firl-keygen` + `firl-serve` V4 + `--fir-lease`)
+`v1.4.10` upgrades Lease V3 (`v1.4.7`) to **Ephemeral Server Streaming V4** in pure C11: `--fir-lease` emits a server-hosted signed `.firbin` bundle (`FBN4`) and streams ephemerally X25519-re-encrypted payloads (`op=0x03`, `F4` framing) per execution — **static `K_bin` never leaves the server**, and legacy static key lease `op=0x01` is disabled by default unless `--allow-static-key-lease` is passed:
 - **Ephemeral X25519 (RFC 7748) + HKDF-SHA256 (RFC 5869) + AEAD** over TCP — eliminates static `AK`/`MK` inside the binary, eliminates plaintext `CHALLENGE`/`LEASE`, and blocks `FIR_LEASE` replay.
 - **Revocable Per-`bin_id` Tokens (`FIR_USER_TOKEN` + `--user-tokens-file`, ACL Binding in `v1.4.8`)**: Every execution authenticates with a per-user `FIR_USER_TOKEN`; removing a token from `--user-tokens-file` revokes access immediately. As of `v1.4.8`, `firl-serve` requires tokens bound to specific `bin_id`(s) (`<user>:<token>@<bin_id>`, explicit `@*` wildcard, or `--allow-unbound-tokens`), preventing a token for app A from leasing or invoking app B.
 - **Per-Binary Key Isolation**: Derives unique per-binary keys `K_bin = HMAC-SHA256(master_key, "JUDECCA-BIN-KEY-V3\0" || bin_id)` so compromising binary L1 reveals zero information about binary L2.
@@ -101,9 +101,9 @@ FIR_USER_TOKEN="<user-token>" ./app_leased; echo "server ON exit=$?"
 # Offline server or missing/revoked FIR_USER_TOKEN -> fails closed (exit=5)
 ```
 
-### WASM Shield V3 (`--target wasm32 --fir-shield` + `firl-web-serve` V3)
+### WASM Shield V4 (`--target wasm32 --fir-shield` + `firl-web-serve` V4)
 - Ships a **233 B decoy-only `app.wasm`** with **zero user functions or code in `app.wasm`** — re-exporting `main` or patching 1 byte of `global 0` is impossible.
-- Encrypts the real WebAssembly module into `payload.enc` (**`JWE3` AEAD**) using per-`bin_id` keys served by `firl-web-serve` V3 behind authenticated `/api/lease-proof` (using `"JUDECCA-WEB-LEASE-V3\0"` for `/lease`, separate from `POST /rpc`'s `"JUDECCA-WEB-RPC-V3\0"` as of `v1.4.9`).
+- As of `v1.4.10`, emits a server-hosted signed `.firwasm` bundle (`FWM4`, no static `payload.enc` in public webroot) and `firl-web-serve` `POST /lease` returns a fresh random one-time `session_key` + re-encrypted payload per request (`Cache-Control: no-store`; static `K_bin` is never transmitted; `/lease` proof domain `"JUDECCA-WEB-LEASE-V3\0"` remains separate from `POST /rpc`'s `"JUDECCA-WEB-RPC-V3\0"`).
 - Generates a random `/dev/urandom` `forge_id` when `--seed` is omitted.
 - Retains keyed **HMAC-SHA256** `/lease` proof verification (`FIRL_PROOF_SECRET` / `--proof-secret` / ephemeral CSPRNG), OS CSPRNG IP-bound nonces, HTTP/FIRL smuggling rejection, constant-time `fir_ct_eq`, per-IP rate limiting (HTTP `429`; ignores spoofed `X-Forwarded-For` / `CF-Connecting-IP` unless loopback proxy trust is enabled), and a 5-second Slowloris deadline.
 
@@ -113,9 +113,9 @@ FIR_USER_TOKEN="<user-token>" ./app_leased; echo "server ON exit=$?"
 
 > **`v1.4.5` `--web-out` `loader.js` note**: Legacy `proofMix` has been removed. `loader.js` fetches signed proofs (or proxied leases) from `/api/lease-proof` (override via `window.__JUDECCA_LEASE_PROOF_URL__`, using `credentials: 'include'`). Keep `FIRL_PROOF_SECRET` strictly on the authenticated backend and **never** embed it in browser JS.
 >
-> **`v1.4.6`–`v1.4.9` `lease_proxy_example.py` note**: Emitted whenever `--fir-lease` is configured (including `--fir-shield` builds). It defaults to `127.0.0.1:19460`, refuses to start without required credentials, verifies Bearer/cookie auth in constant time (`401` otherwise), requires a matching `Origin` header (`403` when missing or mismatched) plus explicit per-user `bin_id` binding (`SESSION_TOKENS` or `SESSION_TOKEN` + `ALLOWED_BIN_IDS`) as of `v1.4.8`, and runs on `ThreadingHTTPServer` with per-IP concurrency caps as of `v1.4.9`. Do **not** serve it from a public webroot.
+> **`v1.4.6`–`v1.4.10` `lease_proxy_example.py` note**: Emitted whenever `--fir-lease` is configured (including `--fir-shield` builds). It defaults to `127.0.0.1:19460`, refuses to start without required credentials, verifies Bearer/cookie auth in constant time (`401` otherwise), requires a matching `Origin` header (`403` when missing or mismatched) plus explicit per-user `bin_id` binding (`SESSION_TOKENS` or `SESSION_TOKEN` + `ALLOWED_BIN_IDS`) as of `v1.4.8`, runs on `ThreadingHTTPServer` as of `v1.4.9`, and as of `v1.4.10` enforces a strict `3.0 s` total-request wall-clock deadline (defeating distributed slow-drip exhaustion), `MAX_PER_IP = 4`, and per-token `:lease` / `:rpc` scope separation. Do **not** serve it from a public webroot.
 >
-> **Honest caveat (Tier 2):** An *authorized* user with a valid token or session who runs the binary/WASM locally can still dump decrypted code from their own RAM during execution — use **Tier 3** when secret logic must never enter client RAM.
+> **Honest caveat (Tier 2):** Any code executed locally in user or browser RAM (even when ephemerally streamed) can still be captured by an *authorized* user hooking `mmap` or `WebAssembly.instantiate` — use **Tier 3** (`--fir-enclave`, native or WASM) when secret logic must never enter client RAM.
 
 ### Native Volatile Wipe (`--fir-on-the-fly`)
 Wipes decoded runtime buffers with volatile zero-wipe (`fir_secure_zero`) after execution:
@@ -135,8 +135,11 @@ When secret logic must **never enter client RAM** even for authorized users:
 > **Honest caveat (Tier 3):** Functions with a tiny input domain (e.g., a single `u8` argument) can still be enumerated by an authorized caller via black-box queries even inside an enclave — design enclave interfaces around wide inputs/context and rate limits.
 
 ```bash
-# Compile client with authenticated RPC stubs + 0600 signed .firsrv v3 server bundle (see ./judeccaFIR --help)
-./judeccaFIR build app.jds --fir-enclave [--enclave-export fn1,fn2] -o app_enclave
+# Native client stub + 0600 signed .firsrv v3 server bundle (--key-out writes key to 0600 file)
+./judeccaFIR build app.jds --fir-enclave [--enclave-export fn1,fn2] --key-out enclave.key -o app_enclave
+
+# WASM Tier 3 enclave (decoy app.wasm + RPC loader.js -> firl-web-serve POST /rpc; 0 secret bytes in browser)
+./judeccaFIR build examples/web_demo.jjs --target wasm32 --fir-enclave --web-out dist_enclave
 ```
 
 ## `v1.3.0` Opt-In Protection Suite
@@ -155,7 +158,7 @@ Cryptographically bind `.jds` source code to a forge key using **per-function, p
 
 ### 2. Local Offline 2FA (`forge-2fa-init`, `--2fa-local`), Discord Bot 2FA & Native Studio (`--2fa-discord`)
 Gate sensitive forge and build operations with two-factor authentication — either completely offline, via the built-in **Native Studio (`judeccaFIR gui`)**, or via out-of-band Discord approval:
-- **Local Offline 2FA (`forge-2fa-init` + `--2fa-local`)**: Initializes an offline OTP key file combining **RFC 6238 TOTP** with a **10,000-round PIN HMAC-SHA256** key derivation (enforcing a minimum PIN length of **8 characters** as of `v1.4.4`; in `v1.4.5`, rejects repeated/sequential PINs and requires either ≥12 characters or ≥2 character classes; in `v1.4.6`, rejects common predictable patterns; in `v1.4.8`, adds leetspeak normalization `@`/`4`→`a`, `3`→`e`, `1`/`!`→`i`/`l`, `0`→`o`, `$`/`5`→`s`, `7`→`t` plus an expanded keyboard/common password denylist, and `JUDECCA_2FA_STRICT_PIN=1` fails closed on legacy `<8`-char files; in `v1.4.9`, upgraded to a strength-based PIN estimator that rejects leading/trailing whitespace padding (` `, `\t`, `\r`, `\n`, `\v`, `\f`, `U+00A0`, `U+3000`) and control characters, normalizes fullwidth ASCII / Latin-1 accents / combining diacritics (`U+0300..U+036F`), detects horizontal/vertical/diagonal/shifted keyboard walks and `Word+Year`/`Word+digits` patterns, enforces an effective entropy floor (`≥ 40` bits), and rejects legacy `<8`-char OTP key files **by default** unless `JUDECCA_2FA_ALLOW_LEGACY_PIN=1` is set).
+- **Local Offline 2FA (`forge-2fa-init` + `--2fa-local`)**: Initializes an offline OTP key file combining **RFC 6238 TOTP** with a **10,000-round PIN HMAC-SHA256** key derivation (enforcing a minimum PIN length of **8 characters** as of `v1.4.4`; in `v1.4.5`, rejects repeated/sequential PINs and requires either ≥12 characters or ≥2 character classes; in `v1.4.6`, rejects common predictable patterns; in `v1.4.8`, adds leetspeak normalization `@`/`4`→`a`, `3`→`e`, `1`/`!`→`i`/`l`, `0`→`o`, `$`/`5`→`s`, `7`→`t` plus an expanded keyboard/common password denylist, and `JUDECCA_2FA_STRICT_PIN=1` fails closed on legacy `<8`-char files; in `v1.4.9`, upgraded to a strength-based PIN estimator that rejects leading/trailing whitespace padding (` `, `\t`, `\r`, `\n`, `\v`, `\f`, `U+00A0`, `U+3000`) and control characters, normalizes fullwidth ASCII / Latin-1 accents / combining diacritics (`U+0300..U+036F`), detects horizontal/vertical/diagonal/shifted keyboard walks and `Word+Year`/`Word+digits` patterns, enforces an effective entropy floor (`≥ 40` bits), and rejects legacy `<8`-char OTP key files **by default** unless `JUDECCA_2FA_ALLOW_LEGACY_PIN=1` is set; in `v1.4.10`, rejects invisible Unicode `Cf` format characters, strips internal spaces/emojis/separators to catch obfuscated weak patterns, detects calendar dates, Dvorak/alternating-row walks, brand/device stems, and sequential Hangul syllables while accepting genuine non-sequential Korean passphrases, and enforces the full strength policy on unlock unless `JUDECCA_2FA_ALLOW_LEGACY_PIN=1`).
   ```bash
   # Initialize the offline TOTP + 10,000-round PIN HMAC-SHA256 OTP key file
   ./judeccaFIR forge-2fa-init
@@ -216,7 +219,7 @@ Rewrite declared internal `fn` / `function` identifiers 1:1 to `<dict_word>_<hex
 ./judeccaFIR build app.jds --fir --sym-dict words.txt -o app_remapped
 ```
 
-## Honest Threat Model & Security Boundaries Matrix (`v1.4.9`)
+## Honest Threat Model & Security Boundaries Matrix (`v1.4.10`)
 
 Judecca FIR separates its protection into **three honest tiers** rather than making impossible claims about offline binaries. Use the matrix below to choose the exact tier your threat model requires:
 
@@ -227,6 +230,17 @@ Judecca FIR separates its protection into **three honest tiers** rather than mak
 | **Authorized client with `gdb` / RAM dump trying to extract secret logic** | **Blocked — 0 secret bytes in client (Tier 3)** | **Tier 3** (`--fir-enclave`, `--enclave-export`, `--enclave-sign-key-hex`, `firl-serve` X25519 RPC, `firl-web-serve` `POST /rpc`, `0600` signed `.firsrv` v3) | Pure secret functions are compiled into a `0600` `HMAC-SHA256`-signed `.firsrv` v3 bundle (with `FIR_ENCLAVE_FLAG_PUBLIC` export allowlist, optionally narrowed by `--allow-fn`) executed server-side in a zero-syscall, 1M-instruction fuel-limited sandbox. Client binaries contain **0 bytes of the secret functions** (authenticated RPC stubs only), so even an authorized user running `gdb` on the client cannot dump the secret logic, and revoking `FIR_USER_TOKEN` stops execution immediately. **Honest limit:** functions with a tiny input domain (e.g., a single `u8` argument) can still be enumerated by an authorized caller via black-box queries — design enclave interfaces around wide inputs/context and rate limits. |
 | **Source code theft without 256-bit `--seed`** | **Silent decoy** | `forge-bind` + Personal Forge `.j9` | The published release binary is identical for all users; uniqueness comes from the 256-bit `--seed` (or a local rebuild). Without the matching seed, sealed `.j9` files (keyed HMAC-SHA256 nonces) silently compile/unseal into the decoy logic during `build`/`run`. |
 | **Source + compiler binary theft** | **Blocked without 2FA** | `--2fa-local` (TOTP + PIN) / `--2fa-discord` (1-time approval + alert) | Protected builds fail closed unless verified via offline RFC 6238 TOTP + 10,000-round PIN HMAC-SHA256 (`--2fa-local`) or interactive out-of-band Discord approval (`--2fa-discord`, which alerts the owner). |
+
+## `v1.4.10` Security Hardening & Compiler Fixes
+
+| Area | `v1.4.10` Hardening / Fix |
+|---|---|
+| **Poly-VM v3 (K1 Offline Hardening)** | Eliminated the writable `_db` plaintext stack buffer via on-the-fly `.rodata` byte decryption, added offset-bound non-linear immediates + `_ret_ok` sentinel guard (blocking automated trace/oracle probing and linear difference leaks), and introduced non-zero intact seal `g_fir_ok_seal` + inline per-function `TracerPid` check (blocking 1-write flag zeroing). *Honest caveat:* offline self-contained binaries still execute locally without external secrets, so determined analysts with custom dynamic/symbolic tooling can eventually reverse them. |
+| **Ephemeral Server Streaming V4 (K2 & K4 — `K_bin` Never Leaves Server)** | Native `--fir-lease` emits a server-hosted signed `.firbin` bundle (`FBN4`) and streams ephemerally X25519-re-encrypted payloads (`op=0x03`, `F4` framing) per execution (static key lease `op=0x01` disabled by default unless `--allow-static-key-lease`). Web WASM `--target wasm32 --fir-shield` emits a server-hosted signed `.firwasm` bundle (`FWM4`, no static `payload.enc` in public webroot) and `firl-web-serve` `POST /lease` returns a fresh random one-time `session_key` + re-encrypted payload per request (`Cache-Control: no-store`, static `K_bin` never transmitted). *Honest caveat:* any code executed locally in user/browser RAM (even ephemerally streamed) can still be captured by an authorized user hooking `mmap`/`WebAssembly.instantiate`; use `--fir-enclave` when secret logic must never enter client RAM. |
+| **WASM Tier 3 Enclave (`--target wasm32 --fir-enclave`)** | Ships a decoy `app.wasm` + RPC `loader.js` executing pure secret functions on `firl-web-serve` `POST /rpc` (**0 bytes of secret logic in browser**). |
+| **`--key-out <path>` (`0600`)** | Writes `FIR_EXEC_KEY` / `FIRL_ENCLAVE_KEY_HEX` to a `0600` file instead of logging secrets to `stderr` or CI logs. |
+| **`lease_proxy_example.py` Deadlines & Scopes** | Enforces a strict `3.0 s` total-request wall-clock deadline (defeating distributed slow-drip exhaustion), `MAX_PER_IP = 4`, and per-token `:lease` / `:rpc` scope separation. |
+| **2FA PIN Hardening & Full Unlock Policy** | Rejects invisible Unicode `Cf` format characters, strips internal spaces/emojis/separators to detect obfuscated weak patterns, detects calendar dates, Dvorak / alternating-row walks, brand/device stems, and sequential Hangul syllables (while accepting genuine non-sequential Korean passphrases), and enforces the full strength policy on OTP key file unlock (`JUDECCA_2FA_ALLOW_LEGACY_PIN=1` to bypass). |
 
 ## `v1.4.9` Security Hardening & Compiler Fixes
 

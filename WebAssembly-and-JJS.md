@@ -1,8 +1,8 @@
 [日本語](WebAssembly-and-JJS-ja) · **English** · [한국어](WebAssembly-and-JJS-ko)
 
-# WebAssembly 1.0 (`--target wasm32`) & `.jjs` Web Frontend (`v1.4.9`)
+# WebAssembly 1.0 (`--target wasm32`) & `.jjs` Web Frontend (`v1.4.10`)
 
-`judeccaFIR 1.4.9` provides **WebAssembly 1.0 (`.wasm`)** as the **5th native compilation target** alongside Linux x86-64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, and Apple Silicon ARM64 Mach-O — plus a JavaScript-friendly **`.jjs`** web frontend, one-command **`--web-out <dir>`** browser bundler, Tier 2 **`--fir-shield` (`JWE3` AEAD + 233 B decoy-only `app.wasm`) + `firl-web-serve` V3**, and Tier 3 **`POST /rpc`** server-side enclave execution.
+`judeccaFIR 1.4.10` provides **WebAssembly 1.0 (`.wasm`)** as the **5th native compilation target** alongside Linux x86-64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, and Apple Silicon ARM64 Mach-O — plus a JavaScript-friendly **`.jjs`** web frontend, one-command **`--web-out <dir>`** browser bundler, Tier 2 **`--fir-shield` Streaming V4 (`FWM4` `.firwasm` + 233 B decoy-only `app.wasm`, `K_bin` never transmitted) + `firl-web-serve` V4**, and Tier 3 **`--target wasm32 --fir-enclave` (`POST /rpc`, 0 secret bytes in browser)**.
 
 ---
 
@@ -29,7 +29,7 @@ Judecca FIR emits standard **WebAssembly 1.0** binary modules directly from its 
 
 ## 2. `.jjs` JS-Friendly Web Syntax
 
-Alongside `.jds`, `judeccaFIR 1.4.9` accepts **`.jjs`** files written in clean, JavaScript-familiar syntax that compiles straight into WebAssembly 1.0:
+Alongside `.jds`, `judeccaFIR 1.4.10` accepts **`.jjs`** files written in clean, JavaScript-familiar syntax that compiles straight into WebAssembly 1.0:
 
 - **Declarations & Functions**: `function name(a, b) { ... }`, `let x = ...;`, `const C = ...;`
 - **Control Flow**: `if (...) { ... } else { ... }`, `while (...) { ... }`, `for (let i = 0; i < n; i = i + 1) { ... }`
@@ -127,14 +127,14 @@ JUDECCA_FIR_FORGE_KEY="0123456789abcdef0123456789abcdef0123456789abcdef012345678
 
 ---
 
-## 5. Tier 2 WASM Shield V3 (`--fir-shield`), `firl-web-serve` V3 & Tier 3 `POST /rpc` (`v1.4.9`)
+## 5. Tier 2 WASM Shield V4 (`--fir-shield`), `firl-web-serve` V4 & Tier 3 `--fir-enclave` (`v1.4.10`)
 
-### Tier 2 — `--fir-shield` V3 (233 B Decoy-Only `app.wasm` + `JWE3` AEAD `payload.enc`)
+### Tier 2 — `--fir-shield` Streaming V4 (233 B Decoy-Only `app.wasm` + Server-Hosted `FWM4` `.firwasm`)
 
 In **`v1.4.7`**, `--target wasm32 --fir-shield` eliminates client-side decryption keys completely (**zero decryption key bytes in browser files**):
 
 - **233 B Decoy-Only `app.wasm`**: `app.wasm` shipped to unauthenticated browsers contains **zero user functions and zero user code** — re-exporting `main` or patching 1 byte of `global 0` is impossible because the real module does not exist inside `app.wasm`.
-- **Encrypted `payload.enc` (`JWE3` AEAD)**: The real compiled WebAssembly module is encrypted into `payload.enc` using per-`bin_id` keys served by **`firl-web-serve` V3** behind authenticated `/api/lease-proof`.
+- **Server-Hosted `.firwasm` (`FWM4`, `v1.4.10`)**: Emits a signed `.firwasm` bundle hosted on `firl-web-serve` (no static `payload.enc` in public webroot). Each `POST /lease` returns a fresh random one-time `session_key` + re-encrypted payload (`Cache-Control: no-store`; static `K_bin` is never transmitted).
 - **Random `forge_id`**: When `--seed` is omitted, `v1.4.7` generates a fresh random `/dev/urandom` `forge_id` per build.
 - **Brand-neutral & silent fail-closed bundle**: `--web-out --fir-shield` emits a brand-neutral `<title>Service</title>`, responsive `<canvas>` defaults, and a silent fail-closed `loader.js` with no diagnostic leaks on rejection, plus optional encrypted `ui.enc` (AES-256-GCM).
 
@@ -142,7 +142,7 @@ In **`v1.4.7`**, `--target wasm32 --fir-shield` eliminates client-side decryptio
 ./judeccaFIR build examples/web_demo.jjs --target wasm32 --fir-shield --web-out dist_web
 ```
 
-> **Honest caveat (Tier 2):** An *authorized* user with a valid session who loads and executes the decrypted WASM locally in their browser can still dump decrypted WASM code from browser RAM during execution. When secret logic must never enter client RAM at all, move pure secret functions to **Tier 3 (`POST /rpc`)** below.
+> **Honest caveat (Tier 2):** Any code executed locally in browser RAM (even when ephemerally streamed with a one-time `session_key`) can still be captured by an *authorized* user hooking `WebAssembly.instantiate`. When secret logic must never enter browser RAM at all, use **Tier 3 (`--target wasm32 --fir-enclave` / `POST /rpc`)** below.
 
 ### `firl-web-serve` V3 (Browser-Facing Lease V3 & Tier 3 `POST /rpc` Enclave)
 
@@ -161,11 +161,11 @@ KEY="$(printf '%02x' $(seq 1 32))"
 - **`--origin <origin>`**: Strict CORS / `Origin` header enforcement so unauthorized origins cannot obtain leases.
 - **`--ttl <seconds>`**: Short lease expiration window.
 - **`--rate-limit <req/min>`**: Per-IP rate limiting (returns HTTP `429`) to throttle automated scraping.
-- **Hardening (`v1.2.7–v1.4.9`)**: Rejects HTTP/FIRL request smuggling (`Transfer-Encoding` and duplicate `Content-Length`), enforces a **5-second Slowloris deadline**, requires a keyed **HMAC-SHA256** `/lease` proof (`FIRL_PROOF_SECRET` / `--proof-secret` / ephemeral CSPRNG; unauthenticated proofs rejected as of `v1.4.4`) with separate domain strings for `/lease` (`"JUDECCA-WEB-LEASE-V3\0"`) vs `POST /rpc` (`"JUDECCA-WEB-RPC-V3\0"`) as of `v1.4.9`, issues **OS CSPRNG IP-bound nonces**, ignores spoofed `X-Forwarded-For` / `CF-Connecting-IP` unless loopback proxy trust is explicitly enabled, and compares secrets using constant-time **`fir_ct_eq`**.
+- **Hardening (`v1.2.7–v1.4.10`)**: Rejects HTTP/FIRL request smuggling (`Transfer-Encoding` and duplicate `Content-Length`), enforces a **5-second Slowloris deadline**, requires a keyed **HMAC-SHA256** `/lease` proof (`FIRL_PROOF_SECRET` / `--proof-secret` / ephemeral CSPRNG; unauthenticated proofs rejected as of `v1.4.4`) with separate domain strings for `/lease` (`"JUDECCA-WEB-LEASE-V3\0"`) vs `POST /rpc` (`"JUDECCA-WEB-RPC-V3\0"`) as of `v1.4.9`, issues **OS CSPRNG IP-bound nonces**, ignores spoofed `X-Forwarded-For` / `CF-Connecting-IP` unless loopback proxy trust is explicitly enabled, and compares secrets using constant-time **`fir_ct_eq`**.
 - **Backend proof endpoint (`v1.4.5` `--web-out` `loader.js`)**: Legacy `proofMix` is removed. `loader.js` fetches signed proofs (or proxied leases) from `/api/lease-proof` (override via `window.__JUDECCA_LEASE_PROOF_URL__`, `credentials: 'include'`). `FIRL_PROOF_SECRET` must stay strictly on your authenticated backend and must **never** be embedded in browser JS.
-- **Lease proxy example (`v1.4.6`–`v1.4.9` `lease_proxy_example.py`)**: Emitted whenever `--fir-lease` is configured (including `--fir-shield` builds). Defaults to `127.0.0.1:19460`, verifies Bearer/cookie auth in constant time (`401` otherwise), requires a mandatory matching `Origin` header (`403` when missing or mismatched) plus explicit per-user `bin_id` binding (`SESSION_TOKENS` or `SESSION_TOKEN` + `ALLOWED_BIN_IDS`) as of `v1.4.8`, and runs on `ThreadingHTTPServer` with per-IP concurrency caps as of `v1.4.9`. Do **not** serve it from a public webroot.
-- **Tier 3 — Server-Side Web Remote Enclave (`firl-web-serve` `POST /rpc`)**: Compiles pure secret functions into a `0600` `HMAC-SHA256`-signed `.firsrv` v3 bytecode bundle (`--enclave-sign-key-hex` / `FIRL_ENCLAVE_KEY_HEX`; legacy v1 removed and unsigned v2 rejected unless `--allow-unsigned-enclave` as of `v1.4.9`; `FIR_ENCLAVE_FLAG_PUBLIC` export allowlist customized at build time via `--enclave-export <fn1,fn2>` and optionally narrowed further on the server via `--allow-fn <id>`, which intersects with public exports and never widens private functions) executed on `firl-web-serve` inside a **zero-syscall, 1M-instruction fuel-limited sandbox** behind `"JUDECCA-WEB-RPC-V3\0"` session-HMAC-authenticated `POST /rpc` stubs. **0 bytes of the secret functions** ever reach the browser, preventing extraction even by an authorized user inspecting browser RAM or DevTools. *(Honest caveat: functions with a tiny input domain such as a single `u8` argument can still be enumerated by an authorized caller via black-box queries — design enclave interfaces around wide inputs/context and rate limits.)*
-- For native Tier 2 X25519 Lease V3 (`firl-serve` + `firl-keygen`) and Tier 3 `--fir-enclave`, see [3-Tier Security, Lease V3 & Enclave](FIR2-Shield-and-Server-Lease).
+- **Lease proxy example (`v1.4.6`–`v1.4.10` `lease_proxy_example.py`)**: Emitted whenever `--fir-lease` is configured (including `--fir-shield` builds). Defaults to `127.0.0.1:19460`, verifies Bearer/cookie auth in constant time (`401` otherwise), requires a mandatory matching `Origin` header (`403` when missing or mismatched) plus explicit per-user `bin_id` binding (`SESSION_TOKENS` or `SESSION_TOKEN` + `ALLOWED_BIN_IDS`) as of `v1.4.8`, runs on `ThreadingHTTPServer` (`v1.4.9`), and enforces a strict `3.0 s` total-request wall-clock deadline (defeating distributed slow-drip exhaustion), `MAX_PER_IP = 4`, and per-token `:lease` / `:rpc` scope separation as of `v1.4.10`. Do **not** serve it from a public webroot.
+- **Tier 3 — Server-Side Web Remote Enclave (`--target wasm32 --fir-enclave` + `firl-web-serve` `POST /rpc`, `v1.4.10`)**: Ships a decoy `app.wasm` + RPC `loader.js`. Compiles pure secret functions into a `0600` `HMAC-SHA256`-signed `.firsrv` v3 bytecode bundle (`--enclave-sign-key-hex` / `FIRL_ENCLAVE_KEY_HEX`; legacy v1 removed and unsigned v2 rejected unless `--allow-unsigned-enclave` as of `v1.4.9`; `FIR_ENCLAVE_FLAG_PUBLIC` export allowlist customized at build time via `--enclave-export <fn1,fn2>` and optionally narrowed further on the server via `--allow-fn <id>`, which intersects with public exports and never widens private functions) executed on `firl-web-serve` inside a **zero-syscall, 1M-instruction fuel-limited sandbox** behind `"JUDECCA-WEB-RPC-V3\0"` session-HMAC-authenticated `POST /rpc` stubs. **0 bytes of the secret functions** ever reach the browser, preventing extraction even by an authorized user inspecting browser RAM or DevTools. *(Honest caveat: functions with a tiny input domain such as a single `u8` argument can still be enumerated by an authorized caller via black-box queries — design enclave interfaces around wide inputs/context and rate limits.)*
+- For native Tier 2 X25519 Lease V3 (`firl-serve` + `firl-keygen`) and Tier 3 `--fir-enclave`, see [3-Tier Security, Streaming V4 & Enclave](FIR2-Shield-and-Server-Lease).
 
 ---
 
@@ -296,7 +296,7 @@ python3 -m http.server -d dist_web 8080
 
 ## Related Pages
 
-- [Getting Started](Getting-Started) — Download `judeccaFIR 1.4.9` and run your first program
+- [Getting Started](Getting-Started) — Download `judeccaFIR 1.4.10` and run your first program
 - [Personal Forge (FIRF1)](Personal-Forge) — Per-builder 256-bit identity and silent decoy protection
-- [3-Tier Security, Lease V3 & Enclave](FIR2-Shield-and-Server-Lease) — Tier 1 Poly-VM + MBA v2, Tier 2 `FIR3` / X25519 V3, and Tier 3 `--fir-enclave`
+- [3-Tier Security, Streaming V4 & Enclave](FIR2-Shield-and-Server-Lease) — Tier 1 Poly-VM + MBA v2, Tier 2 `FIR3` / X25519 V3, and Tier 3 `--fir-enclave`
 - [Tools, IDE & Self-Hosting](Tools-and-IDE) — VS Code extension, `check --json`, `fmt`, and 0%-Rust self-rebuild

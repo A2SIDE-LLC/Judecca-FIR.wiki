@@ -52,13 +52,13 @@
 ### チームメイトが同じ `.j9` ファイルを実行したのに結果が異なるのはなぜですか？
 **Personal Forge (`FIRF1`)** が `.j9` ペイロードを固有の 256-bit シードに紐づけるためです。チームや CI で同じ復号・ビルド環境を共有するには、64文字の16進シードを `.fir_forge.key` に保存し、`./judeccaFIR forge-seal` / `forge-unseal`（または `--seed`）へ渡してください。
 
-### `v1.4.9` の 3 つのセキュリティ層はどれを選ぶべきですか？
-- **Tier 1（`--fir` / `--fir --shield=max` / `--with-stdlib --fir`）**: オフライン強化 Poly-VM + MBA v2（20M mod-LCG で `5.7×`、`v1.4.3` 比 約 4.2× 高速化、`galaga.jds` 全 7/7 関数対応）。静的・自動解析コストを引き上げますが、自己完結オフラインバイナリは専用の動的・シンボリック解析ツールを用いる熟練解析者なら最終的に解析可能です。
-- **Tier 2（`--external-key`、`--fir-lease`、WASM `--fir-shield`）**: クライアントバイナリ・ブラウザファイル内の復号鍵 0 バイト（233 B デコイ専用 `app.wasm` + `JWE3` `payload.enc`）、ドメイン分離された `--external-key`（`"JUDECCA-EXT-KEY-V3\0"`）、`--user-tokens-file` による `bin_id` 拘束トークン ACL と即時失効。ただし有効なトークン／セッションを持つ**正規ユーザー**はローカル実行中に自身の RAM から復号済みコードをダンプできます。
-- **Tier 3（`--fir-enclave` / `firl-web-serve` `POST /rpc`）**: クライアント内の機密関数 **0 バイト**。純粋な機密関数はサーバー上の `0600` `HMAC-SHA256` 署名付き `.firsrv` v3（`FIR_ENCLAVE_FLAG_PUBLIC` 公開許可リスト付き・`--allow-fn` でさらに絞り込み可・ゼロシステムコール・100 万命令フューエル制限サンドボックス）で実行され、正規ユーザーがクライアント上で `gdb` を使っても機密ロジックをダンプできません。*（正直な注意点：単一の `u8` 引数のように入力空間が極端に狭い関数は正規呼び出し元でもブラックボックス総当たりで列挙され得るため、広い入力・コンテキストとレート制限を前提に設計してください。）*
+### `v1.4.10` の 3 つのセキュリティ層はどれを選ぶべきですか？
+- **Tier 1（`--fir` / `--fir --shield=max` / `--with-stdlib --fir`）**: オフライン強化 Poly-VM v3 + MBA v2（オンザフライ `.rodata` 復号による `_db` 廃止・オフセット結合即値＋`_ret_ok`・`g_fir_ok_seal`＋インライン `TracerPid`）（20M mod-LCG で `5.7×`、`v1.4.3` 比 約 4.2× 高速化、`galaga.jds` 全 7/7 関数対応）。静的・自動解析コストを引き上げますが、自己完結オフラインバイナリは専用の動的・シンボリック解析ツールを用いる熟練解析者なら最終的に解析可能です。
+- **Tier 2（`--external-key`、`--fir-lease`、WASM `--fir-shield`）**: クライアントバイナリ・ブラウザファイル内の復号鍵 0 バイト（エフェメラル・サーバーストリーミング V4 `FBN4` `.firbin` / `FWM4` `.firwasm` — 静的 `K_bin` はサーバー外へ出ない；233 B デコイ専用 `app.wasm`、`Cache-Control: no-store`）、`--key-out <path>`（`0600`）、ドメイン分離された `--external-key`（`"JUDECCA-EXT-KEY-V3\0"`）、`--user-tokens-file` による `bin_id` 拘束トークン ACL と即時失効。ただしエフェメラル配信でもローカルのユーザー／ブラウザ RAM で実行されるコードは**正規ユーザー**が `mmap`/`WebAssembly.instantiate` をフックして取得し得ます。
+- **Tier 3（ネイティブ `--fir-enclave` & WASM `--target wasm32 --fir-enclave` / `firl-web-serve` `POST /rpc`）**: クライアント内の機密関数 **0 バイト**。純粋な機密関数はサーバー上の `0600` `HMAC-SHA256` 署名付き `.firsrv` v3（`FIR_ENCLAVE_FLAG_PUBLIC` 公開許可リスト付き・`--allow-fn` でさらに絞り込み可・ゼロシステムコール・100 万命令フューエル制限サンドボックス）で実行され、正規ユーザーがクライアント上で `gdb` を使っても機密ロジックをダンプできません。*（正直な注意点：単一の `u8` 引数のように入力空間が極端に狭い関数は正規呼び出し元でもブラックボックス総当たりで列挙され得るため、広い入力・コンテキストとレート制限を前提に設計してください。）*
 
 ### Judecca FIR に外部 Rust クレートへの依存はありますか？
-**ゼロです。** `v1.4.9` の `main` ブランチには **Rust ファイルも外部クレートも 0 個**です。単体の `judeccaFIR` バイナリ（`make download-seed`、`libc.so.6` のみ依存、Rust 文字列 `0`、`B1 == B2` 不動点検証済み）とシステム `cc` だけで完全にオフライン開発・自己再ビルド（`make selfhost`）できます。
+**ゼロです。** `v1.4.10` の `main` ブランチには **Rust ファイルも外部クレートも 0 個**です。単体の `judeccaFIR` バイナリ（`make download-seed`、`libc.so.6` のみ依存、Rust 文字列 `0`、`B1 == B2` 不動点検証済み）とシステム `cc` だけで完全にオフライン開発・自己再ビルド（`make selfhost`）できます。
 
 ### Judecca FIR は本当に商用利用も含めて無料ですか？
 **はい。** Judecca FIR は **MIT ライセンス** の下で公開されています。
