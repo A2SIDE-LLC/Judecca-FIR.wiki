@@ -1,6 +1,6 @@
 **日本語** · [English](Tools-and-IDE) · [한국어](Tools-and-IDE-ko)
 
-# ツール・IDE・セルフホスティング (`v1.4.7`)
+# ツール・IDE・セルフホスティング (`v1.4.8`)
 
 ## 内蔵ネイティブ・コンパイラ Studio (`judeccaFIR gui`) & 対話型ウィザード (`judeccaFIR`)
 
@@ -78,20 +78,20 @@ python3 tools/fir-studio/studio.py
 
 ## 100% Rust フリーのセルフホスティング (`compiler-self/`)
 
-`v1.4.7` 時点で、`main` ブランチには **Rust ファイルが 0 個** であり、コンパイラコアは **LLVM 不使用** です。コンパイラ全体が **20 個の純粋な `.jud` モジュール（865 個のコンパイル済み関数。実行検証済みの Linux x86_64 ELF64・WebAssembly 1.0 `.wasm` に加え、Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O 向けの実験的／スタブ出力）** で記述されており、ビット単位で同一のスタンドアロンバイナリ（`libc.so.6` のみ依存、再現可能な SHA-256 検証のため全ユーザーで同一）へと自己再ビルドできます。*（注：ネイティブ Linux の `--fir` および `--with-stdlib` ビルドは一時 C（`0600`）へローワリングし、システムの `cc` でコンパイルします。）*
+`v1.4.8` 時点で、`main` ブランチには **Rust ファイルが 0 個** であり、コンパイラコアは **LLVM 不使用** です。コンパイラ全体が **20 個の純粋な `.jud` モジュール（865 個のコンパイル済み関数。実行検証済みの Linux x86_64 ELF64・WebAssembly 1.0 `.wasm` に加え、Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O 向けの実験的／スタブ出力）** で記述されており、ビット単位で同一のスタンドアロンバイナリ（`libc.so.6` のみ依存、再現可能な SHA-256 検証のため全ユーザーで同一）へと自己再ビルドできます。*（注：ネイティブ Linux の `--fir` および `--with-stdlib` ビルドは一時 C（`0600`）へローワリングし、システムの `cc` でコンパイルします。）*
 
-| フォレンジック検証項目 | 検証結果（`v1.4.7`） |
+| フォレンジック検証項目 | 検証結果（`v1.4.8`） |
 |---|---|
 | `ldd judeccaFIR` | `libc.so.6` のみ（GUI・暗号・LLVM の静的リンクゼロ） |
 | `nm -C` の Rust シンボル数 | **0**（純粋な `judecca_fn_*` 関数が `865` 個） |
 | `strings` の Rust 痕跡 | **0** |
-| セルフ再ビルド不動点（`B1 == B2`） | `sha256(B1) == sha256(B2)` = `2c14165585ccbd1c5c7af766c1ee00f8833e5b9f91ddf31372171ffedc108a4c`（ビット完全一致の再現ビルド） |
+| セルフ再ビルド不動点（`B1 == B2`） | `sha256(B1) == sha256(B2)` = `9f2c3d398db4eb5ebe578de7aeee48fdf2fe1d4304d5af90685d437795b3406a`（ビット完全一致の再現ビルド） |
 | `rustc` / `cargo` トラップテスト（`exit 99`） | **呼び出し 0 回** |
 
 ### コンパイラの再ビルド & 全 8 件のテストスイート実行（Rust ゼロ）
 
 ```bash
-make download-seed   # v1.4.7 judeccaFIR スタンドアロンバイナリを取得
+make download-seed   # v1.4.8 judeccaFIR スタンドアロンバイナリを取得
 make selfhost        # compiler-self/*.jud から ./judeccaFIR を自己再ビルド
 make test            # tests/run_tests.sh（全 8 件の E2E テスト、約 12 秒）
 ```

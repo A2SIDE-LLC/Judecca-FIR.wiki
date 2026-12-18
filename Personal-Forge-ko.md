@@ -7,7 +7,7 @@
 > [!NOTE]
 > 공개 릴리스 바이너리 자체는 재현 가능한 SHA-256을 검증할 수 있도록 **모든 사용자에게 동일**합니다. 고유성은 각 사용자의 256-bit `--seed`(또는 소스에서의 로컬 재빌드)에서 나옵니다.
 
-## `judeccaFIR 1.4.7`에서의 `FIRF1` 동작 방식
+## `judeccaFIR 1.4.8`에서의 `FIRF1` 동작 방식
 
 순수 JUDECCA(`compiler-self/fir_forge_self.jud`)로 구현된 **Speck128/128-CTR** + **키 기반 HMAC-SHA256** 논스(`v1.4.3`에서 FNV-1a 대체) + **SplitMix64**를 사용합니다:
 1. **이중 레이어 `.j9` 봉인 (`forge-seal` / `forge-unseal`)**: 진짜 소스를 비가시 Unicode Variation Selectors(`U+FE00..U+FE0F`) 안에 64-bit MAC과 함께 암호화해 숨기고, 겉면에는 정상 실행되는 가짜 미끼를 남깁니다. `v1.4.3`부터 `build`와 `run`은 **`.j9` 입력을 자동으로 해제**하며, 시드가 없거나 틀리면 조용히 디코이를 컴파일합니다.
