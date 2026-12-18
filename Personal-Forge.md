@@ -1,16 +1,47 @@
 [日本語](Personal-Forge-ja) · **English** · [한국어](Personal-Forge-ko)
 
-# Personal Forge (`FIRF1`)
+# Personal Forge (`FIRF1`) & Structurally Unique Compiler (`--forge-seed`)
 
-**Personal Forge** binds your sealed `.j9` source files, encrypted bytecode/MBA encodings, and opcode/hostcall permutations to a **256-bit cryptographic `--seed`** (`64` hex characters) — with **0% Rust** required.
+**Personal Forge** binds your sealed `.j9` source files, encrypted bytecode/MBA encodings, and opcode/hostcall permutations to a **256-bit cryptographic `--seed`** (`64` hex characters) — and as of **`v1.4.12`**, `--forge-seed` lets you forge your own **structurally unique private compiler** (`my_judeccaFIR`) with **0% Rust** required.
 
 > [!NOTE]
-> The published release binary is **identical for all users** so anyone can verify its reproducible SHA-256 digest. Uniqueness comes from each user's 256-bit `--seed` (or from rebuilding the compiler locally from source).
+> The official published release binary (built without `--forge-seed`) remains **100% bit-identical (`B1 == B2`)** for all users so anyone can independently verify its reproducible SHA-256 digest. Uniqueness comes from your per-build 256-bit `--seed` **and**, in `v1.4.12`, from forging your own private compiler with `--forge-seed` (which also verifies `B1 == B2` fixed-point reproducibility for your seed!).
 
-## How `FIRF1` Works in `judeccaFIR 1.4.11`
+## Forging a Structurally Unique Private Compiler (`v1.4.12` `--forge-seed`)
+
+```bash
+# Auto-generate a 256-bit forge seed (requires --key-out <path> with 0600 permissions by default;
+# pass --print-key-unsafe only if you intentionally want the seed printed to stderr)
+./judeccaFIR selfc build-standalone ./my_judeccaFIR --forge-seed auto --key-out my_forge.seed
+
+# Or rebuild deterministically from a saved 64-hex seed (still verifies B1 == B2 for your seed)
+./judeccaFIR selfc build-standalone ./my_judeccaFIR --forge-seed "$(cat my_forge.seed)"
+
+# Inspect the non-secret public Forge Fingerprint
+./my_judeccaFIR --version
+# -> judeccaFIR 1.4.12 (forge=<8-hex>, enc=F<n>, ks=F<n>, mba=F<n>, guard=P<n>)
+```
+
+### Compile-Time Structural Profile Baked Into `my_judeccaFIR`
+
+| Layer | Baked Compile-Time Structural Variation |
+|---|---|
+| **VM Stack Encoding** | **4 bijective families**: `F0` pure affine, `F1` bit-rotated affine, `F2` XOR-sandwich affine, `F3` byte-swapped XOR affine |
+| **Bytecode Stream Decryption** | **4 formulas (`F0`–`F3`)** with compiler-unique multipliers and rotations |
+| **MBA Algebraic Identities** | **4 algebraic identity families (`F0`–`F3`)** |
+| **Integrity Seal & Anti-Debug** | **4 `g_fir_ok_seal` derivation formulas (`F0`–`F3`)** + **6 raw-syscall anti-debug check permutations (`P0`–`P5`)** |
+| **WASM Constant Splitting** | **3 families**: `F0` XOR, `F1` ADD/SUB, `F2` mixed XOR+ADD |
+| **`.j9` & `forge-bind` Domain Binding** | Baked-in compiler domain: a `.j9` sealed by `my_judeccaFIR` only unlocks on `my_judeccaFIR` — even if both `.j9` AND `--seed` leak, official `judeccaFIR` or another forged compiler silently executes the decoy (pass `--standard-domain` to opt out) |
+
+> [!IMPORTANT]
+> **Honest Security & Operational Guidance:**
+> - Treat your forged compiler binary (`my_judeccaFIR`) as a **private build tool** — **do not publish or distribute it**, because it embeds your structural forge constants. Keep `my_forge.seed` (`0600`) in your secure build environment to deterministically re-forge identical compilers across CI or team machines.
+> - Forging a structurally unique compiler breaks public-source-derived tooling and increases single-binary reversing cost, while **not** making a local offline binary mathematically unbreakable against dedicated black-box dynamic analysis — use **Tier 2 V5** (Poly-VM + per-customer live watermarking) and **Tier 3** (`--fir-enclave`) according to your threat model. See [3-Tier Security, Streaming V5 & Enclave](FIR2-Shield-and-Server-Lease).
+
+## How `FIRF1` Works in `judeccaFIR 1.4.12`
 
 Using **Speck128/128-CTR** + **keyed HMAC-SHA256** nonces (introduced in `v1.4.3`, replacing FNV-1a) + **SplitMix64** (implemented in pure JUDECCA inside `compiler-self/fir_forge_self.jud`):
-1. **Dual-Layer `.j9` Sealing (`forge-seal` / `forge-unseal`)**: Encrypts your real source inside invisible Unicode Variation Selectors (`U+FE00..U+FE0F`) authenticated by a 64-bit MAC, while leaving a valid runnable decoy on the surface. As of `v1.4.3`, `build` and `run` **automatically unseal `.j9` inputs** — silently compiling the decoy when the seed is missing or wrong.
+1. **Dual-Layer `.j9` Sealing (`forge-seal` / `forge-unseal`)**: Encrypts your real source inside invisible Unicode Variation Selectors (`U+FE00..U+FE0F`) authenticated by a 64-bit MAC, while leaving a valid runnable decoy on the surface. As of `v1.4.3`, `build` and `run` **automatically unseal `.j9` inputs** — silently compiling the decoy when the seed (or forged compiler domain) is missing or wrong. Pass `--standard-domain` when sealing with a forged compiler if the `.j9` must also unlock on official `judeccaFIR`.
 2. **Per-Seed VM, MBA & Hostcall Customization (`--seed`)**: Drives per-function `HMAC-SHA256(seed, src_hash || fn_id)` keys inside Tier 1 Hardened Poly-VM v4 + MBA v2, shuffles the 24 stdlib hostcalls (`FPVM_HOSTCALL`), and sets the WASM `forge_id` (when `--seed` is omitted in WASM `--fir-shield` builds, a random `/dev/urandom` `forge_id` is generated).
 3. **Zero Unseal Runtime Overhead**: Unsealing adds ~18 µs at compile/load time and **0%** at runtime.
 
@@ -48,7 +79,11 @@ SEED_B="$(printf '%064d' 0 | tr '0' '2')"
 ## Rebuilding Your Standalone Compiler (Zero Rust)
 
 ```bash
+# Official reproducible build (B1 == B2, matches published release SHA-256)
 make selfhost
+
+# Private structurally unique compiler build (verifies B1 == B2 for your --forge-seed)
+./judeccaFIR selfc build-standalone ./my_judeccaFIR --forge-seed auto --key-out my_forge.seed
 ```
 
 > **Legacy Stage-0 Note:** If you ever use the archived Rust stage-0 compiler on the [`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) branch, it also supports `JUDECCA_FIR_FORGE_KEY` at compile time.

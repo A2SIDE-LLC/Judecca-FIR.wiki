@@ -1,6 +1,6 @@
 [日本語](Tools-and-IDE-ja) · **English** · [한국어](Tools-and-IDE-ko)
 
-# Tools, IDE & Self-Hosting (`v1.4.11`)
+# Tools, IDE & Self-Hosting (`v1.4.12`)
 
 ## Built-In Native Compiler Studio (`judeccaFIR gui`) & Interactive Wizard (`judeccaFIR`)
 
@@ -85,25 +85,34 @@ When distributing Tier 2 Native Streaming V5 (`FBN5`) or Web WASM V5 (`FWM5`) bu
 ./judeccaFIR firl-trace-watermark leaked_app.wasm --users users.txt
 ```
 
-## 100% Rust-Free Self-Hosting (`compiler-self/`)
+## 100% Rust-Free Self-Hosting (`compiler-self/`) & Private Compiler Forging (`--forge-seed`)
 
-As of `v1.4.11`, the `main` branch contains **0 Rust files** and the compiler core uses **0 LLVM**. The entire compiler is written in **20 pure `.jud` modules (865 compiled functions; runtime-verified Linux x86_64 ELF64 and WebAssembly 1.0 `.wasm`, plus experimental/stub container emitters for Windows PE32+ `.exe`, ARM64 Linux ELF64, and Apple Silicon ARM64 Mach-O)** that rebuild themselves into a byte-identical standalone binary (`libc.so.6` only, identical for all users for reproducible SHA-256 verification). *(Note: native Linux `--fir` and `--with-stdlib` builds lower code to temporary C (`0600`) and compile it using the system `cc`.)*
+As of `v1.4.12`, the `main` branch contains **0 Rust files** and the compiler core uses **0 LLVM**. The entire compiler is written in **20 pure `.jud` modules (865 compiled functions; runtime-verified Linux x86_64 ELF64 and WebAssembly 1.0 `.wasm`, plus experimental/stub container emitters for Windows PE32+ `.exe`, ARM64 Linux ELF64, and Apple Silicon ARM64 Mach-O)** that rebuild themselves into a byte-identical standalone binary (`libc.so.6` only; official builds without `--forge-seed` are 100% bit-identical for all users for public reproducible SHA-256 verification, while `--forge-seed` builds bake a structurally unique compile-time profile into a private compiler and still verify `B1 == B2` for your seed). *(Note: native Linux `--fir` and `--with-stdlib` builds lower code to temporary C (`0600`) and compile it using the system `cc`.)*
 
-| Forensic Check | Verified Result (`v1.4.11`) |
+| Forensic Check | Verified Result (`v1.4.12`) |
 |---|---|
 | `ldd judeccaFIR` | `libc.so.6` only (zero static GUI/crypto/LLVM linkage) |
 | `nm -C` Rust symbols | **0** (`865` pure `judecca_fn_*` functions) |
 | `strings` Rust artifacts | **0** |
-| Self-rebuild fixed point (`B1 == B2`) | `sha256(B1) == sha256(B2)` = `1f3be7cce5494a7e5374cf9638f9c287208018a7fec5891a3c3470c968aeab63` (bit-identical reproducible build) |
+| Official self-rebuild fixed point (`B1 == B2`) | `sha256(B1) == sha256(B2)` = `c30028a786b355e549845e0aa77d75e8f5044498a561d621324ec8469b93e0b6` (bit-identical reproducible public build) |
+| Forged compiler fixed point (`--forge-seed`) | `sha256(B1) == sha256(B2)` for your seed (structurally unique private build tool; do not publish) |
 | `rustc`/`cargo` trap test (`exit 99`) | **0 invocations** |
 
-### Rebuilding the Compiler & Running the 8-Test Suite (Zero Rust)
+### Rebuilding the Compiler, Forging a Private Compiler & Running the 8-Test Suite (Zero Rust)
 
 ```bash
-make download-seed   # fetches v1.4.11 judeccaFIR standalone binary
-make selfhost        # rebuilds ./judeccaFIR from compiler-self/*.jud
+make download-seed   # fetches v1.4.12 judeccaFIR standalone binary
+make selfhost        # rebuilds ./judeccaFIR from compiler-self/*.jud (official B1 == B2)
 make test            # runs tests/run_tests.sh (all 8 E2E tests in ~12s)
+
+# Optional (v1.4.12): Forge your own structurally unique private compiler (do NOT publish ./my_judeccaFIR)
+./judeccaFIR selfc build-standalone ./my_judeccaFIR --forge-seed auto --key-out my_forge.seed
+./my_judeccaFIR --version
+# -> judeccaFIR 1.4.12 (forge=<8-hex>, enc=F<n>, ks=F<n>, mba=F<n>, guard=P<n>)
 ```
+
+> [!IMPORTANT]
+> Treat `./my_judeccaFIR` as a **private build tool** (do not publish it, since it embeds your structural forge constants). See **[Personal Forge (`FIRF1`) & `--forge-seed`](Personal-Forge)** for the baked structural families (`F0`–`F3`, `P0`–`P5`, WASM `F0`–`F2`, and `.j9` compiler domain binding).
 
 > [!NOTE]
 > **Bootstrap Provenance:** The original Rust stage-0 compiler, independent semantic oracle (`oracle_run`), and 151 Cargo unit tests are preserved intact on the [`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) branch.

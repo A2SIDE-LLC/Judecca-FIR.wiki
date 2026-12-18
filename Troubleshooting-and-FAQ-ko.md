@@ -50,15 +50,18 @@
 **아니요.** `judeccaFIR build --fir`로 빌드한 실행 파일은 Rust 런타임 의존성이 전혀 없는 단독 네이티브 Linux ELF64, Windows PE32+ `.exe`, ARM64 Linux, Apple Silicon ARM64 Mach-O 바이너리입니다.
 
 ### 팀원이 같은 `.j9` 파일을 실행했는데 결과가 다른 이유는 무엇인가요?
-**Personal Forge (`FIRF1`)**가 `.j9` 페이로드를 특정 256-bit 시드에 묶기 때문입니다. 팀이나 CI에서 동일한 봉인 해제·빌드 환경을 공유하려면 64자리 16진 시드를 `.fir_forge.key`에 저장해 `./judeccaFIR forge-seal` / `forge-unseal`(또는 `--seed`)에 전달하세요.
+**Personal Forge (`FIRF1`)**가 `.j9` 페이로드를 특정 256-bit 시드에 묶기 때문입니다. 또한 `v1.4.12`부터 `--forge-seed` 비공개 컴파일러(`my_judeccaFIR`)로 봉인한 `.j9`는 해당 단조 컴파일러의 도메인에도 바인딩되므로, 올바른 `--seed`를 전달하더라도 공식 `judeccaFIR`나 다른 단조 컴파일러에서는 조용히 디코이가 실행됩니다. 팀이나 CI에서 동일한 봉인 해제·빌드 환경을 공유하려면 64자리 16진 시드를 `.fir_forge.key`에 저장하고(필요 시 공유 `--forge-seed`로 동일 컴파일러를 재단조), 공식 `judeccaFIR`에서도 해제할 수 있어야 한다면 봉인 시 `--standard-domain`을 지정하세요.
 
-### `v1.4.11`의 3개 보안 티어 중 어떤 것을 선택해야 하나요?
-- **Tier 1 (`--fir` / `--fir --shield=max` / `--with-stdlib --fir`)**: 오프라인 강화 Poly-VM v4 + MBA v2(`LD_PRELOAD` 후킹 무력화 직접 인라인 x86-64 시스템콜, 동형 아핀 스택 `E(v) = (v * A + B) mod 2^64`, `~4–6×` 속도 복원 고속 암호화 `.rodata` 스트림 복호화, 오프셋 결합 즉시값 + `_ret_ok`, `g_fir_ok_seal` + 인라인 `TracerPid`, `galaga.jds` 7/7 함수 전체). 정적·자동 역공학 비용을 높이지만, 단독 오프라인 바이너리는 맞춤형 커널·동적·심볼릭 도구를 쓰는 숙련 분석가라면 결국 역공학할 수 있습니다.
+### `--forge-seed`로 단조한 컴파일러(`my_judeccaFIR`)를 공개해도 되나요?
+**아니요.** `--forge-seed` 없이 빌드한 공식 릴리스 바이너리는 공개 검증을 위해 100% 비트 동일(`B1 == B2`)하지만, `judeccaFIR selfc build-standalone ./my_judeccaFIR --forge-seed <64-hex|auto> [--key-out <path>]`로 단조한 바이너리에는 나만의 컴파일 시점 구조 프로파일(`F0`–`F3` 스택·스트림·MBA·봉인 패밀리, `P0`–`P5` 안티디버그 순열, WASM `F0`–`F2` 상수 분할, `.j9` 도메인 바인딩)이 내장됩니다. `my_judeccaFIR`는 **비공개 빌드 도구**로 취급하고 배포하지 마세요. 아울러 구조 고유 컴파일러 단조는 공개 소스 기반 도구를 무력화하고 단일 바이너리 역공학 비용을 높이지만, 전담 블랙박스 동적 분석 앞에서 로컬 오프라인 바이너리를 수학적으로 해독 불가하게 만들지는 않으므로 위협 모델에 따라 Tier 2 V5 또는 Tier 3(`--fir-enclave`)를 선택하세요.
+
+### `v1.4.12`의 3개 보안 티어 중 어떤 것을 선택해야 하나요?
+- **Tier 1 (`--fir` / `--fir --shield=max` / `--with-stdlib --fir` + 선택적 `--forge-seed` 비공개 컴파일러)**: 오프라인 강화 Poly-VM v4 + MBA v2(`LD_PRELOAD` 후킹 무력화 직접 인라인 x86-64 시스템콜, 동형 아핀 스택 `E(v) = (v * A + B) mod 2^64`, `~4–6×` 속도 복원 고속 암호화 `.rodata` 스트림 복호화, 오프셋 결합 즉시값 + `_ret_ok`, `g_fir_ok_seal` + 인라인 `TracerPid`, `galaga.jds` 7/7 함수 전체; `v1.4.12`에서 `--forge-seed`와 결합해 고유 구조 패밀리 `F0`–`F3` / `P0`–`P5` 내장 가능). 공개 소스 기반 도구를 무력화하고 정적·단일 바이너리 역공학 비용을 높이지만, 단독 오프라인 바이너리는 전담 블랙박스 동적 분석을 쓰는 숙련 분석가라면 결국 역공학할 수 있습니다.
 - **Tier 2 (`--external-key`, `--fir-lease`, WASM `--fir-shield`)**: 클라이언트 바이너리와 브라우저 파일 내 복호화 키 0바이트(워터마크 스트리밍 V5: `FBN5` Poly-VM v4 PIC `.firbin` + 직접 인라인 syscall 러너 + 고객별 실시간 워터마크, `FWM5` `.firwasm` 임시 X25519(`/lease` JSON에 `session_key` 미포함) + 사용자별 실시간 10바이트 SLEB128 워터마크, `firl-trace-watermark` 포렌식 추적), 기본 필수 `--key-out <path>`(`0600`, `--print-key-unsafe` 명시 옵트인), 도메인 분리된 `--external-key`(`"JUDECCA-EXT-KEY-V3\0"`), `--user-tokens-file`의 `bin_id`별 토큰 ACL과 즉시 철회. 로컬 RAM 실행 코드는 맞춤형 커널/`ptrace`/브라우저 도구를 쓰는 인가된 사용자가 여전히 덤프할 수 있으나, 실시간 워터마크가 유출 귀속 추적을, Poly-VM v4가 덤프 후 역공학 비용 상승을 제공합니다.
 - **Tier 3 (네이티브 `--fir-enclave` & WASM `--target wasm32 --fir-enclave` / `firl-web-serve` `POST /rpc`)**: 클라이언트 내 비밀 함수 **0바이트**. 순수 비밀 함수가 서버의 `0600` `HMAC-SHA256` 서명 `.firsrv` v3(`FIR_ENCLAVE_FLAG_PUBLIC` 공개 허용 목록 포함·`--allow-fn`으로 추가 축소 가능·제로 시스템콜·100만 명령 연료 제한 샌드박스·**토큰/`user_id`별 RPC 속도 제한 + 고속 열거 이상 탐지 알림**)에서 실행되므로, 인가된 사용자가 클라이언트에서 `gdb`를 실행해도 비밀 로직을 덤프할 수 없습니다. *(정직한 한계: 단일 `u8` 인자처럼 입력 도메인이 매우 좁은 함수는 인가된 호출자가 블랙박스 질의로 전수 열거할 수 있으므로 넓은 입력·컨텍스트와 속도 제한을 전제로 설계하세요.)*
 
 ### Judecca FIR는 외부 Rust 크레이트 의존성이 있나요?
-**전혀 없습니다.** `v1.4.11` `main` 브랜치에는 **Rust 파일도 외부 크레이트도 0개**입니다. 단독 `judeccaFIR` 바이너리(`make download-seed`, `libc.so.6` 단일 의존성, Rust 문자열 `0`, `B1 == B2` 고정점 검증 완료)와 시스템 `cc`만으로 오프라인에서 바로 개발하고 자가 재빌드(`make selfhost`)할 수 있습니다.
+**전혀 없습니다.** `v1.4.12` `main` 브랜치에는 **Rust 파일도 외부 크레이트도 0개**입니다. 단독 `judeccaFIR` 바이너리(`make download-seed`, `libc.so.6` 단일 의존성, Rust 문자열 `0`, `B1 == B2` 고정점 검증 완료)와 시스템 `cc`만으로 오프라인에서 바로 개발하고 자가 재빌드(`make selfhost`)할 수 있습니다.
 
 ### Judecca FIR는 상업적 용도로도 정말 무료인가요?
 **네.** Judecca FIR는 **MIT 라이선스**로 배포됩니다.

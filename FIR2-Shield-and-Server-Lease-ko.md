@@ -1,10 +1,10 @@
 [日本語](FIR2-Shield-and-Server-Lease-ja) · [English](FIR2-Shield-and-Server-Lease) · **한국어**
 
-# 3티어 보안 아키텍처, 스트리밍 V5 & 원격 엔클레이브 (`v1.4.11`)
+# 3티어 보안 아키텍처, 스트리밍 V5 & 원격 엔클레이브 (`v1.4.12`)
 
 `--fir`는 JUDECCA 프로그램을 **Linux x86-64 (ELF64)**용 보호된 단독 네이티브 실행 파일(및 WebAssembly용 `--target wasm32 --fir-shield`)로 컴파일합니다. 비-Linux 네이티브 타깃(**Windows x86-64 (PE32+ `.exe`)**, **AArch64 Linux (정적 ELF64)**, **Apple Silicon macOS (ARM64 Mach-O 64-bit)**)은 현재 유효한 컨테이너/파일 형식 출력을 생성하는 **실험적/스텁** 수준이며, `v1.4.4`부터 **`--allow-experimental-stub`을 명시하지 않으면 기본 거부**됩니다. 전체 런타임 검증은 Linux x86-64와 WASM32에 집중되어 있습니다. 컴파일러 코어는 **Rust 0% · LLVM 미사용**이며, 네이티브 Linux `--fir` 빌드는 코드를 임시 C 파일(`0600`)로 내려보낸 뒤 시스템 `cc`(GCC/Clang 등)로 `-fno-ident -Wl,--build-id=none` 옵션을 붙여 컴파일합니다(`v1.4.3` 기준).
 
-## 3단계 정직한 보안 티어 (`v1.4.11`)
+## 3단계 정직한 보안 티어 (`v1.4.12`)
 
 **`v1.4.7`**에서는 오프라인 Linux 빌드의 기존 자체 키 `FIR2` 전체 블롭 평문 x86 래퍼를 **세 가지 명확하고 정직한 보안 티어**로 재설계해, 실제 위협 모델에 맞는 보호 수준을 직접 선택할 수 있습니다.
 
@@ -18,7 +18,7 @@ flowchart TD
 
 | 티어 | 모드 / 플래그 | 키 및 코드 위치 | 정직한 보안 경계 |
 |---|---|---|---|
-| **Tier 1 — 오프라인 강화** | `--fir`, `--fir --shield=max`, `--with-stdlib --fir` | Poly-VM v4 + MBA v2 안에 함수별 `HMAC-SHA256` 키를 포함한 단독 오프라인 바이너리 | 정적·자동 역공학 비용을 높입니다(고속 암호화 `.rodata` 스트림 복호화 `~4–6×`, 직접 인라인 syscall, 동형 아핀 스택). 외부 비밀 없이 로컬에서 실행되므로 맞춤형 커널·동적·심볼릭 도구를 쓰는 숙련 분석가라면 결국 역공학할 수 있습니다. |
+| **Tier 1 — 오프라인 강화** | `--fir`, `--fir --shield=max`, `--with-stdlib --fir` (+ 선택적 `--forge-seed` 비공개 컴파일러) | Poly-VM v4 + MBA v2 안에 함수별 `HMAC-SHA256` 키를 포함한 단독 오프라인 바이너리(`--forge-seed` 컴파일러 사용 시 고유 구조 패밀리 `F0`–`F3` / `P0`–`P5` 함께 내장) | 정적·자동 역공학 비용을 높이고(고속 암호화 `.rodata` 스트림 복호화 `~4–6×`, 직접 인라인 syscall, 동형 아핀 스택), `--forge-seed`로 공개 소스 기반 분석 도구를 무력화합니다. 외부 비밀 없이 로컬에서 실행되므로 전담 블랙박스 동적·심볼릭 도구를 쓰는 숙련 분석가라면 결국 역공학할 수 있습니다. |
 | **Tier 2 — 외부 키 및 워터마크 임시 스트리밍 V5** | `--fir --external-key` (`--key-out` 기본 필수), `--fir --fir-lease` (`FBN5` Poly-VM v4 PIC `.firbin`) + `firl-serve` V5, WASM `--fir-shield` (`FWM5` X25519 `.firwasm`) + `firl-web-serve` V5, `firl-trace-watermark` | 클라이언트/브라우저 내 복호화 키 **0바이트** (`233 B` 디코이 `app.wasm`); 정적 **`K_bin`은 서버 밖으로 나가지 않으며**, WASM `session_key`도 임시 X25519 유도(`/lease` JSON 미전송), 모든 스트림에 **고객별 실시간 워터마크** 각인 | 오프라인 정적 추출을 차단하고 사용자별 즉시 철회(`--user-tokens-file`)를 지원합니다. 로컬 RAM 실행 코드는 맞춤형 커널/`ptrace`/브라우저 도구를 쓰는 인가된 사용자가 여전히 덤프할 수 있으나, 실시간 워터마크가 유출 귀속 추적(`firl-trace-watermark`)을, Poly-VM v4가 덤프 후 역공학 비용 상승을 제공합니다. |
 | **Tier 3 — 서버 측 원격 엔클레이브** | `--fir-enclave` (네이티브 & `--target wasm32 --fir-enclave`), `--enclave-export`, `--enclave-sign-key-hex`, `--key-out` (자동 생성 키 기본 필수), `firl-serve` (`--allow-fn`), `firl-web-serve` `POST /rpc`, `0600` 서명 `.firsrv` v3 | 클라이언트 내 비밀 함수 **0바이트**; `FIR_ENCLAVE_FLAG_PUBLIC`이 표시된 진입점만 서버의 제로 시스템콜·100만 명령 연료 제한 샌드박스에서 실행(**토큰/`user_id`별 RPC 속도 제한 + 고속 열거 이상 탐지 알림**) | 인가된 사용자가 클라이언트에서 `gdb`를 돌려도 비밀 로직을 덤프할 수 없으며, `FIR_USER_TOKEN` 철회 시 실행이 즉시 중단됩니다. *정직한 한계:* 입력 도메인이 매우 좁은 함수(예: 단일 `u8` 인자)는 인가된 호출자가 블랙박스 질의로 전수 열거할 수 있으므로 넓은 입력·컨텍스트와 속도 제한을 전제로 설계하세요. |
 
@@ -29,10 +29,11 @@ flowchart TD
 3. **이중 MBA 별칭 & 아핀 스택 인코딩**: 이중 Mixed Boolean-Arithmetic 별칭과 아핀(affine) 스택 인코딩으로 연산과 스택 흐름을 감춥니다.
 4. **`FPVM_STR` & `FPVM_HOSTCALL`**: 문자열 암호화와 표준 라이브러리 호스트콜을 VM에서 직접 처리하여 **`examples/galaga.jds` 7/7 함수 전체**를 VM 안에서 컴파일·실행합니다.
 5. **Poly-VM v4 강화 (`v1.4.10`–`v1.4.11`)**: **고속 암호화 `.rodata` 스트림 복호화**로 평문 `_db` 스택 버퍼를 제거하면서 속도를 `15×`에서 `~4–6×`로 복원하고, **직접 인라인 x86-64 시스템콜**(`syscall`/`getenv`/`prctl`/`setrlimit`에 대한 `LD_PRELOAD` libc 후킹 무력화), **동형 아핀 스택 인코딩** `E(v) = (v * A + B) mod 2^64`(`PUSH_U64`/`EQ`/`ADD`/`SUB` 중 상수 평문 미노출), 오프셋 결합 비선형 즉시값 + `_ret_ok` 센티넬 가드, 비영 무결성 봉인 `g_fir_ok_seal` + 인라인 `TracerPid` 검사를 적용합니다.
+6. **구조 고유 비공개 컴파일러 (`v1.4.12` `--forge-seed`)**: `judeccaFIR selfc build-standalone ./my_judeccaFIR --forge-seed <64-hex|auto> [--key-out <path>]`로 개인 컴파일러를 단조하면 해당 시드에 대한 `B1 == B2` 고정점 재현성을 그대로 검증하면서 컴파일 시점 구조 프로파일이 `my_judeccaFIR`에 직접 내장됩니다 — **4종 전단사 VM 스택 인코딩 패밀리**(`F0` 순수 아핀, `F1` 비트 회전 아핀, `F2` XOR 샌드위치 아핀, `F3` 바이트 스왑 XOR 아핀), **4종 바이트코드 스트림 복호화 수식**(`F0`–`F3`, 고유 승수/회전), **4종 MBA 대수 항등식 패밀리**(`F0`–`F3`), **4종 `g_fir_ok_seal` 유도 수식**(`F0`–`F3`) + **6종 직접 시스템콜 안티디버그 검사 순열**(`P0`–`P5`), **3종 WASM 상수 분할 패밀리**(`F0` XOR, `F1` ADD/SUB, `F2` 혼합 XOR+ADD), 그리고 **`.j9` / `forge-bind` 내장 컴파일러 도메인 바인딩**(`--standard-domain`으로 옵트아웃). `my_judeccaFIR`는 **비공개 빌드 도구**로 취급하고 배포하지 마세요. 자세한 내용은 [Personal Forge (FIRF1)](Personal-Forge-ko)를 참고하세요.
 
-> **정직한 위협 모델 (Tier 1):** 외부 비밀 없이 로컬에서 단독 실행되는 오프라인 바이너리이므로 맞춤형 커널·동적·심볼릭 도구를 쓰는 숙련 분석가라면 결국 역공학할 수 있습니다. Tier 1은 깨지지 않는 오프라인 DRM이 아니라 정적·자동 역공학 비용을 높이는 계층입니다.
+> **정직한 위협 모델 (Tier 1):** 외부 비밀 없이 로컬에서 단독 실행되는 오프라인 바이너리이므로 `--forge-seed` 구조 고유 컴파일러로 빌드하더라도 전담 블랙박스 동적·심볼릭 도구를 쓰는 숙련 분석가라면 결국 역공학할 수 있습니다. Tier 1 + `--forge-seed`는 공개 소스 기반 도구를 무력화하고 단일 바이너리 역공학 비용을 높이는 계층이지 수학적으로 깨지지 않는 오프라인 DRM이 아니므로, 위협 모델에 따라 Tier 2 V5 및 Tier 3(`--fir-enclave`)를 함께 사용하세요.
 
-## 크로스 플랫폼 실행 파일 빌드 (`judeccaFIR 1.4.11`)
+## 크로스 플랫폼 실행 파일 빌드 (`judeccaFIR 1.4.12`)
 
 | 타깃 | 별칭 | 출력 형식 | 상태 |
 |---|---|---|---|
@@ -118,7 +119,7 @@ FIR_USER_TOKEN="<user-token>" ./app_leased; echo "server ON exit=$?"
 
 > **`v1.4.5` `--web-out` `loader.js` 안내**: 구형 `proofMix`가 제거되었습니다. 이제 `loader.js`는 `/api/lease-proof`(`window.__JUDECCA_LEASE_PROOF_URL__`로 재정의 가능, `credentials: 'include'`)에서 서명된 증명(또는 프록시 리스)을 받아옵니다. `FIRL_PROOF_SECRET`은 반드시 인증된 백엔드에만 보관하고 브라우저 JS에는 **절대** 포함하지 마세요.
 >
-> **`v1.4.6`–`v1.4.11` `lease_proxy_example.py` 안내**: `--fir-lease`가 설정될 때(`--fir-shield` 빌드 포함) 생성됩니다. 기본 `127.0.0.1:19460`에서 동작하며, 필수 자격 증명이 없으면 시작을 거부하고 Bearer/쿠키 인증을 상수 시간으로 검증합니다(불일치 시 `401`). `v1.4.8`부터는 일치하는 `Origin` 헤더가 필수(누락·불일치 시 `403`)이며 `SESSION_TOKENS` 또는 `SESSION_TOKEN` + `ALLOWED_BIN_IDS`로 사용자별 `bin_id` 바인딩을 명시해야 하고, `v1.4.9`부터 `ThreadingHTTPServer`로 동작하며, 엄격한 `3.0 s` 전체 요청 wall-clock 데드라인(분산 slow-drip 고갈 방어)·`MAX_PER_IP = 4`·토큰별 `:lease` / `:rpc` 스코프 분리를 강제합니다. 공개 웹루트에서는 **절대** 제공하지 마세요.
+> **`v1.4.6`–`v1.4.12` `lease_proxy_example.py` 안내**: `--fir-lease`가 설정될 때(`--fir-shield` 빌드 포함) 생성됩니다. 기본 `127.0.0.1:19460`에서 동작하며, 필수 자격 증명이 없으면 시작을 거부하고 Bearer/쿠키 인증을 상수 시간으로 검증합니다(불일치 시 `401`). `v1.4.8`부터는 일치하는 `Origin` 헤더가 필수(누락·불일치 시 `403`)이며 `SESSION_TOKENS` 또는 `SESSION_TOKEN` + `ALLOWED_BIN_IDS`로 사용자별 `bin_id` 바인딩을 명시해야 하고, `v1.4.9`부터 `ThreadingHTTPServer`로 동작하며, 엄격한 `3.0 s` 전체 요청 wall-clock 데드라인(분산 slow-drip 고갈 방어)·`MAX_PER_IP = 4`·토큰별 `:lease` / `:rpc` 스코프 분리를 강제합니다. 공개 웹루트에서는 **절대** 제공하지 마세요.
 >
 > **정직한 한계 (Tier 2):** 로컬 RAM 실행 코드는 맞춤형 커널/`ptrace`/브라우저 도구를 쓰는 **인가된 사용자**가 여전히 덤프할 수 있습니다. 실시간 워터마크는 유출 귀속 추적(`firl-trace-watermark`)을, Poly-VM v4는 덤프 후 역공학 비용 상승을 제공합니다. 비밀 로직이 클라이언트 RAM에 절대 들어가면 안 될 때는 **Tier 3**(네이티브 또는 WASM `--fir-enclave`)을 사용하세요.
 
@@ -223,17 +224,31 @@ Tier 1과 결합되는 옵트인 컴파일 타임·런타임 강화 프로파일
 ./judeccaFIR build app.jds --fir --sym-dict words.txt -o app_remapped
 ```
 
-## 정직한 위협 모델 및 보안 경계 매트릭스 (`v1.4.11`)
+## 정직한 위협 모델 및 보안 경계 매트릭스 (`v1.4.12`)
 
 Judecca FIR는 오프라인 바이너리에 불가능한 보장을 주장하지 않고 **세 가지 정직한 보안 티어**로 경계를 나눕니다. 배포 환경과 위협 모델에 맞는 티어를 선택하세요.
 
 | 위협 시나리오 | 방어 결과 | 적용 티어 / 기능 | 정직한 운영 지침 |
 |---|---|---|---|
-| **오프라인 정적 분석** (IDA, Ghidra, `strings`, 자동 언패커) | **정적·자동 분석 비용 상승 (Tier 1)** | **Tier 1** (`--fir` / `--fir --shield=max` / `--with-stdlib --fir`) | 강화 Poly-VM v4 + MBA v2는 함수별 독립 키 `HMAC-SHA256(seed, src_hash || fn_id)`(전역 `_fv_m`/`vm_seed` 없음), 직접 인라인 x86-64 시스템콜(`LD_PRELOAD` 후킹 무력화), 동형 아핀 스택 인코딩 `E(v) = (v * A + B) mod 2^64`, 고속 암호화 `.rodata` 스트림 복호화(`~4–6×`), 이중 MBA 별칭, `FPVM_STR` / `FPVM_HOSTCALL`(`galaga.jds` 7/7 함수), `g_fir_ok_seal` + 무음 안티디버그 오염을 적용합니다. **정직한 한계:** 외부 비밀 없이 로컬에서 실행되는 오프라인 바이너리는 맞춤형 커널·동적·심볼릭 도구를 쓰는 숙련 분석가라면 결국 역공학할 수 있습니다. |
+| **오프라인 정적 분석** (IDA, Ghidra, `strings`, 자동 언패커, 공개 소스 기반 역난독화 도구) | **공개 소스 도구 무력화 & 단일 바이너리 분석 비용 상승 (Tier 1 + `--forge-seed`)** | **Tier 1** (`--fir` / `--fir --shield=max` / `--with-stdlib --fir`) + 선택적 `--forge-seed` 비공개 컴파일러 | 강화 Poly-VM v4 + MBA v2는 함수별 독립 키 `HMAC-SHA256(seed, src_hash || fn_id)`(전역 `_fv_m`/`vm_seed` 없음), 직접 인라인 x86-64 시스템콜(`LD_PRELOAD` 후킹 무력화), 동형 아핀 스택 인코딩 `E(v) = (v * A + B) mod 2^64`, 고속 암호화 `.rodata` 스트림 복호화(`~4–6×`), 이중 MBA 별칭, `FPVM_STR` / `FPVM_HOSTCALL`(`galaga.jds` 7/7 함수), `g_fir_ok_seal` + 무음 안티디버그 오염을 적용합니다. `v1.4.12` `--forge-seed`를 사용하면 비공개 `my_judeccaFIR`에 고유 구조 패밀리(`F0`–`F3`, `P0`–`P5`, WASM `F0`–`F2`)가 내장됩니다. **정직한 한계:** 외부 비밀 없이 로컬에서 실행되는 오프라인 바이너리는 구조 고유 컴파일러가 공개 소스 기반 도구를 무력화하고 단일 바이너리 역공학 비용을 높이더라도, 전담 블랙박스 동적 분석 앞에서 수학적으로 해독 불가해지지는 않습니다. |
 | **키·토큰 없이 오프라인 추출 또는 웹 복제 시도** | **차단 — 클라이언트 내 복호화 키 0 B + 실시간 워터마크 (Tier 2)** | **Tier 2** (`--external-key`, `--fir-lease` + `firl-serve` V5, WASM `--fir-shield` + `firl-web-serve` V5, `firl-trace-watermark`) | 클라이언트 바이너리와 브라우저 파일 내부에 복호화 키가 1바이트도 없으며 정적 `K_bin`은 서버 밖으로 나가지 않습니다. `--external-key`(`FIR3` AEAD)는 기본 `--key-out`과 실행 시 `FIR_EXEC_KEY`가 필수이며, `--fir-lease`(`FBN5`)는 독립형 PIC Poly-VM v4를 직접 인라인 syscall + 임시 X25519 + 고객별 실시간 워터마크와 `bin_id` 바인딩 `FIR_USER_TOKEN` ACL로 스트리밍합니다. WASM `--fir-shield`(`FWM5`)는 **233 B 디코이 전용 `app.wasm`** + 임시 X25519 키 교환(`/lease` JSON에 `session_key` 미포함) + 사용자별 실시간 10바이트 SLEB128 워터마크로 보호합니다. **정직한 한계:** 로컬 RAM 실행 코드는 맞춤형 커널/`ptrace`/브라우저 도구를 쓰는 인가된 사용자가 여전히 덤프할 수 있습니다(실시간 워터마크가 유출 귀속 추적 `firl-trace-watermark`을, Poly-VM v4가 덤프 후 역공학 비용 상승을 제공합니다). |
 | **인가된 사용자가 클라이언트에서 `gdb` / RAM 덤프로 비밀 로직 추출 시도** | **차단 — 클라이언트 내 비밀 코드 0 B (Tier 3)** | **Tier 3** (`--fir-enclave`, `--enclave-export`, `--enclave-sign-key-hex`, `firl-serve` X25519 RPC, `firl-web-serve` `POST /rpc`, `0600` 서명 `.firsrv` v3) | 순수 비밀 함수를 `0600` `HMAC-SHA256` 서명 `.firsrv` v3 번들(`FIR_ENCLAVE_FLAG_PUBLIC` 공개 허용 목록 포함, `--allow-fn`으로 추가 축소 가능, 토큰/`user_id`별 RPC 속도 제한 + 고속 열거 이상 탐지 알림)로 컴파일해 서버의 제로 시스템콜·100만 명령 연료 제한 샌드박스에서 실행합니다. 클라이언트에는 비밀 함수가 **0바이트**뿐이며(인증된 RPC 스텁만 포함) 인가된 사용자가 `gdb`를 돌려도 비밀 로직을 덤프할 수 없고 `FIR_USER_TOKEN` 철회 시 즉시 차단됩니다. **정직한 한계:** 입력 도메인이 매우 좁은 함수(예: 단일 `u8` 인자)는 인가된 호출자가 블랙박스 질의로 전수 열거할 수 있으므로 넓은 입력·컨텍스트와 속도 제한을 전제로 설계하세요. |
-| **256-bit `--seed` 없는 소스 코드 유출** | **무음 디코이** | `forge-bind` + Personal Forge `.j9` | 공개 릴리스 바이너리는 모든 사용자에게 동일하며, 고유성은 256-bit `--seed`(또는 로컬 재빌드)에서 나옵니다. 일치하는 시드가 없으면 봉인된 `.j9`(키 기반 HMAC-SHA256 논스)는 `build`/`run` 시 조용히 디코이 로직으로 컴파일·해제됩니다. |
+| **256-bit `--seed` (또는 단조 컴파일러 도메인) 없는 소스 유출** | **무음 디코이** | `forge-bind` + Personal Forge `.j9` + `--forge-seed` 도메인 바인딩 | 공식 릴리스 바이너리는 공개 검증을 위해 모든 사용자에게 100% 비트 동일(`B1 == B2`)합니다. 일치하는 `--seed`가 없거나, `--forge-seed` 비공개 컴파일러(`my_judeccaFIR`)로 봉인한 `.j9`가 `my_judeccaFIR` 밖으로 유출되면(`.j9`와 `--seed`가 모두 유출돼도) 조용히 디코이 로직으로 컴파일·해제됩니다(`--standard-domain`으로 옵트아웃 가능). |
 | **소스 코드 + 컴파일러 바이너리 동시 유출** | **2FA 없이 차단** | `--2fa-local` (TOTP + PIN v3) / `--2fa-discord` (1회성 승인 + 알림) | 오프라인 RFC 6238 TOTP + 10,000라운드 PIN HMAC-SHA256(`--2fa-local`, PIN v3 강도 정책 적용) 또는 대역 외 1회성 Discord 승인(`--2fa-discord`, 소유자 알림 포함)을 통과하지 못하면 보호 빌드가 fail-closed로 중단됩니다. |
+
+## `v1.4.12` 사용자별 구조 고유 컴파일러 (`--forge-seed`)
+
+| 영역 | `v1.4.12` 기능 / 강화 내역 |
+|---|---|
+| **공식 재현 빌드 & 시드별 고정점** | `--forge-seed` 없는 공식 릴리스 바이너리는 공개 SHA-256 검증을 위해 **100% 비트 동일(`B1 == B2`)** 상태를 유지합니다. `judeccaFIR selfc build-standalone ./my_judeccaFIR --forge-seed <64-hex\|auto> [--key-out <path>]`로 비공개 컴파일러를 단조하면 컴파일 시점 구조 프로파일이 `my_judeccaFIR`에 직접 내장되며 **해당 시드에 대해서도 `B1 == B2` 고정점 재현성을 검증합니다**. |
+| **VM 스택 인코딩 패밀리 (`F0`–`F3`)** | 단조 컴파일러에 **4종 전단사 VM 스택 인코딩 패밀리** 중 하나를 선택·내장합니다: `F0` 순수 아핀, `F1` 비트 회전 아핀, `F2` XOR 샌드위치 아핀, `F3` 바이트 스왑 XOR 아핀. |
+| **바이트코드 스트림 복호화 (`F0`–`F3`)** | 컴파일러 고유 승수·회전을 적용한 **4종 바이트코드 스트림 복호화 수식**(`F0`–`F3`) 중 하나를 선택합니다. |
+| **MBA 대수 항등식 (`F0`–`F3`)** | **4종 MBA 대수 항등식 패밀리**(`F0`–`F3`) 중 하나를 선택합니다. |
+| **무결성 봉인 유도 & 안티디버그 순서 (`F0`–`F3`, `P0`–`P5`)** | **4종 `g_fir_ok_seal` 유도 수식**(`F0`–`F3`) + **6종 직접 시스템콜 안티디버그 검사 순열**(`P0`–`P5`)을 선택합니다. |
+| **WASM 상수 분할 (`F0`–`F2`)** | **3종 WASM 상수 분할 패밀리** 중 하나를 선택합니다: `F0` XOR, `F1` ADD/SUB, `F2` 혼합 XOR+ADD. |
+| **내장 컴파일러 도메인 바인딩 (`.j9` / `forge-bind`)** | `my_judeccaFIR`로 봉인한 `.j9`는 `my_judeccaFIR`에서만 해제됩니다. `.j9`와 `--seed`가 모두 유출돼도 공식 `judeccaFIR`나 다른 단조 컴파일러에서는 조용히 디코이를 실행합니다(`--standard-domain`으로 옵트아웃). |
+| **Forge 지문 & 기본 안전 `--key-out`** | `--version`이 비비밀 공개 Forge 지문(`judeccaFIR 1.4.12 (forge=<8-hex>, enc=F<n>, ks=F<n>, mba=F<n>, guard=P<n>)`)을 출력합니다. `--forge-seed auto`는 기본으로 `--key-out <path>`(`0600`)가 필수입니다(`--print-key-unsafe` 옵트인). |
+| **정직한 운영 및 보안 가이드** | 단조한 `my_judeccaFIR`에는 구조 단조 상수가 내장되므로 **비공개 빌드 도구**로 취급하고 외부에 배포하지 마세요. 구조 고유 컴파일러 단조는 공개 소스 기반 도구를 무력화하고 단일 바이너리 역공학 비용을 높이지만, 전담 블랙박스 동적 분석 앞에서 로컬 오프라인 바이너리를 수학적으로 해독 불가하게 만들지는 않습니다 — 위협 모델에 따라 **Tier 2 V5**(VM + 고객별 워터마크)와 **Tier 3**(`--fir-enclave`)를 함께 활용하세요. |
 
 ## `v1.4.11` 보안 강화 및 컴파일러 수정
 

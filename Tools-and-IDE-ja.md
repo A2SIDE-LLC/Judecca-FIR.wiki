@@ -1,6 +1,6 @@
 **日本語** · [English](Tools-and-IDE) · [한국어](Tools-and-IDE-ko)
 
-# ツール・IDE・セルフホスティング (`v1.4.11`)
+# ツール・IDE・セルフホスティング (`v1.4.12`)
 
 ## 内蔵ネイティブ・コンパイラ Studio (`judeccaFIR gui`) & 対話型ウィザード (`judeccaFIR`)
 
@@ -85,25 +85,34 @@ Tier 2 ネイティブストリーミング V5（`FBN5`）または Web WASM V5�
 ./judeccaFIR firl-trace-watermark leaked_app.wasm --users users.txt
 ```
 
-## 100% Rust フリーのセルフホスティング (`compiler-self/`)
+## 100% Rust フリーのセルフホスティング (`compiler-self/`) & プライベートコンパイラ鍛造 (`--forge-seed`)
 
-`v1.4.11` 時点で、`main` ブランチには **Rust ファイルが 0 個** であり、コンパイラコアは **LLVM 不使用** です。コンパイラ全体が **20 個の純粋な `.jud` モジュール（865 個のコンパイル済み関数。実行検証済みの Linux x86_64 ELF64・WebAssembly 1.0 `.wasm` に加え、Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O 向けの実験的／スタブ出力）** で記述されており、ビット単位で同一のスタンドアロンバイナリ（`libc.so.6` のみ依存、再現可能な SHA-256 検証のため全ユーザーで同一）へと自己再ビルドできます。*（注：ネイティブ Linux の `--fir` および `--with-stdlib` ビルドは一時 C（`0600`）へローワリングし、システムの `cc` でコンパイルします。）*
+`v1.4.12` 時点で、`main` ブランチには **Rust ファイルが 0 個** であり、コンパイラコアは **LLVM 不使用** です。コンパイラ全体が **20 個の純粋な `.jud` モジュール（865 個のコンパイル済み関数。実行検証済みの Linux x86_64 ELF64・WebAssembly 1.0 `.wasm` に加え、Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O 向けの実験的／スタブ出力）** で記述されており、ビット単位で同一のスタンドアロンバイナリ（`libc.so.6` のみ依存；`--forge-seed` なしの公式ビルドは公開 SHA-256 再現検証のため全ユーザーで 100% ビット同一、`--forge-seed` ビルドでは構造固有プロファイルを焼き込みつつシード別 `B1 == B2` 不動点も検証）へと自己再ビルドできます。*（注：ネイティブ Linux の `--fir` および `--with-stdlib` ビルドは一時 C（`0600`）へローワリングし、システムの `cc` でコンパイルします。）*
 
-| フォレンジック検証項目 | 検証結果（`v1.4.11`） |
+| フォレンジック検証項目 | 検証結果（`v1.4.12`） |
 |---|---|
 | `ldd judeccaFIR` | `libc.so.6` のみ（GUI・暗号・LLVM の静的リンクゼロ） |
 | `nm -C` の Rust シンボル数 | **0**（純粋な `judecca_fn_*` 関数が `865` 個） |
 | `strings` の Rust 痕跡 | **0** |
-| セルフ再ビルド不動点（`B1 == B2`） | `sha256(B1) == sha256(B2)` = `1f3be7cce5494a7e5374cf9638f9c287208018a7fec5891a3c3470c968aeab63`（ビット完全一致の再現ビルド） |
+| 公式セルフ再ビルド不動点（`B1 == B2`） | `sha256(B1) == sha256(B2)` = `c30028a786b355e549845e0aa77d75e8f5044498a561d621324ec8469b93e0b6`（ビット完全一致の公開再現ビルド） |
+| 鍛造コンパイラ不動点（`--forge-seed`） | 指定シードごとに `sha256(B1) == sha256(B2)`（構造固有の非公開ビルドツール・公開禁止） |
 | `rustc` / `cargo` トラップテスト（`exit 99`） | **呼び出し 0 回** |
 
-### コンパイラの再ビルド & 全 8 件のテストスイート実行（Rust ゼロ）
+### コンパイラの再ビルド・プライベート鍛造 & 全 8 件のテストスイート実行（Rust ゼロ）
 
 ```bash
-make download-seed   # v1.4.11 judeccaFIR スタンドアロンバイナリを取得
-make selfhost        # compiler-self/*.jud から ./judeccaFIR を自己再ビルド
+make download-seed   # v1.4.12 judeccaFIR スタンドアロンバイナリを取得
+make selfhost        # compiler-self/*.jud から ./judeccaFIR を自己再ビルド（公式 B1 == B2）
 make test            # tests/run_tests.sh（全 8 件の E2E テスト、約 12 秒）
+
+# 任意 (v1.4.12): 自分専用の構造固有コンパイラを鍛造（※ ./my_judeccaFIR は公開しないこと）
+./judeccaFIR selfc build-standalone ./my_judeccaFIR --forge-seed auto --key-out my_forge.seed
+./my_judeccaFIR --version
+# -> judeccaFIR 1.4.12 (forge=<8-hex>, enc=F<n>, ks=F<n>, mba=F<n>, guard=P<n>)
 ```
+
+> [!IMPORTANT]
+> 鍛造した `./my_judeccaFIR` には構造定数が埋め込まれるため、**非公開ビルドツール**として扱い公開しないでください。焼き込まれる構造ファミリ（`F0`–`F3`、`P0`–`P5`、WASM `F0`–`F2`、`.j9` コンパイラ・ドメイン結合）の詳細は **[Personal Forge (`FIRF1`) & `--forge-seed`](Personal-Forge-ja)** をご覧ください。
 
 > [!NOTE]
 > **ブートストラップの来歴:** オリジナルの Rust ステージ 0 コンパイラ、独立セマンティックオラクル（`oracle_run`）、および 151 件の Cargo ユニットテストは [`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) ブランチにそのまま保存されています。
