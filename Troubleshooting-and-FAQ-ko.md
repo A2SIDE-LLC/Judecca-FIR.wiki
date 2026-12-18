@@ -18,8 +18,8 @@
 
 ### Tier 2 (`--external-key` / `--fir-lease`) 또는 Tier 3 (`--fir-enclave`) 바이너리가 종료 코드 `5`로 즉시 종료됨
 - **원인:**
-  - Tier 2 `--external-key`(`FIR3` AEAD)에서는 `FIR_EXEC_KEY`가 누락되었거나 일치하지 않습니다(바이너리 내 복호화 키 0바이트).
-  - Tier 2 `--fir-lease`(`firl-serve` V3 임시 X25519 + HKDF-SHA256 + AEAD) 또는 Tier 3 `--fir-enclave`에서는 서버에 연결할 수 없거나 `FIR_USER_TOKEN`이 누락·철회되었거나 대상 `bin_id`에 바인딩되지 않았습니다(`v1.4.8`부터 `<user>:<token>@<bin_id>` 또는 `@*` 필수, 미바인딩 허용 시 `--allow-unbound-tokens`; 리스 V3는 구형 평문 `CHALLENGE`/`LEASE`와 `FIR_LEASE` 재전송을 허용하지 않음). Tier 3 `.firsrv` v2에서는 호출할 함수가 공개 허용 목록(`FIR_ENCLAVE_FLAG_PUBLIC` / `--enclave-export` / `--allow-fn`)에 포함되었는지도 확인하세요.
+  - Tier 2 `--external-key`(`FIR3` AEAD)에서는 `FIR_EXEC_KEY`가 누락되었거나 일치하지 않습니다(`v1.4.9`부터는 마스터 키 자체가 아니라 빌드 시 출력되는 바이너리별 유도 키 `K_ext = HMAC-SHA256(key, "JUDECCA-EXT-KEY-V3\0" || bin_id)`를 전달해야 합니다. 바이너리 내 복호화 키 0바이트).
+  - Tier 2 `--fir-lease`(`firl-serve` V3 임시 X25519 + HKDF-SHA256 + AEAD) 또는 Tier 3 `--fir-enclave`에서는 서버에 연결할 수 없거나 `FIR_USER_TOKEN`이 누락·철회되었거나 대상 `bin_id`에 바인딩되지 않았습니다(`v1.4.8`부터 `<user>:<token>@<bin_id>` 또는 `@*` 필수, 미바인딩 허용 시 `--allow-unbound-tokens`; 리스 V3는 구형 평문 `CHALLENGE`/`LEASE`와 `FIR_LEASE` 재전송을 허용하지 않음). Tier 3 `.firsrv` v3에서는 서버에 일치하는 `HMAC-SHA256` 서명 키(`--enclave-sign-key-hex` / `FIRL_ENCLAVE_KEY_HEX`; 구형 v1은 거부, 미서명 v2는 `--allow-unsigned-enclave` 필요)가 설정되어 있고 호출할 함수가 공개 허용 목록(`FIR_ENCLAVE_FLAG_PUBLIC` / `--enclave-export`, 선택적으로 `--allow-fn`으로 좁힘)에 포함되었는지도 확인하세요.
 - **해결:** `--external-key`에는 일치하는 `FIR_EXEC_KEY`를 전달하고, `--fir-lease` / `--fir-enclave`에서는 `firl-serve` V3 가동 상태와 `--user-tokens-file`에 등록된 유효한 `FIR_USER_TOKEN`을 확인하세요.
   ```bash
   FIR_EXEC_KEY="<64-hex-key>" ./your_ext_app
@@ -52,13 +52,13 @@
 ### 팀원이 같은 `.j9` 파일을 실행했는데 결과가 다른 이유는 무엇인가요?
 **Personal Forge (`FIRF1`)**가 `.j9` 페이로드를 특정 256-bit 시드에 묶기 때문입니다. 팀이나 CI에서 동일한 봉인 해제·빌드 환경을 공유하려면 64자리 16진 시드를 `.fir_forge.key`에 저장해 `./judeccaFIR forge-seal` / `forge-unseal`(또는 `--seed`)에 전달하세요.
 
-### `v1.4.8`의 3개 보안 티어 중 어떤 것을 선택해야 하나요?
+### `v1.4.9`의 3개 보안 티어 중 어떤 것을 선택해야 하나요?
 - **Tier 1 (`--fir` / `--fir --shield=max` / `--with-stdlib --fir`)**: 오프라인 강화 Poly-VM + MBA v2(`20M` mod-LCG `5.7×`, `v1.4.3` 대비 약 4.2× 빠름, `galaga.jds` 7/7 함수 전체). 정적·자동 역공학 비용을 높이지만, 단독 오프라인 바이너리는 맞춤형 동적·심볼릭 도구를 쓰는 숙련 분석가라면 결국 역공학할 수 있습니다.
 - **Tier 2 (`--external-key`, `--fir-lease`, WASM `--fir-shield`)**: 클라이언트 바이너리와 브라우저 파일 내 복호화 키 0바이트(233 B 디코이 전용 `app.wasm` + `JWE3` `payload.enc`), 도메인 분리된 `--external-key`(`"JUDECCA-EXT-KEY-V3\0"`), `--user-tokens-file`의 `bin_id`별 토큰 ACL과 즉시 철회. 단, 유효한 토큰/세션을 가진 **인가된 사용자**가 로컬 실행 중 자신의 RAM에서 복호화된 코드를 덤프하는 것은 여전히 가능합니다.
-- **Tier 3 (`--fir-enclave` / `firl-web-serve` `POST /rpc`)**: 클라이언트 내 비밀 함수 **0바이트**. 순수 비밀 함수가 서버의 `0600` `.firsrv` v2(`FIR_ENCLAVE_FLAG_PUBLIC` 공개 허용 목록 포함·제로 시스템콜·100만 명령 연료 제한 샌드박스)에서 실행되므로, 인가된 사용자가 클라이언트에서 `gdb`를 실행해도 비밀 로직을 덤프할 수 없습니다. *(정직한 한계: 단일 `u8` 인자처럼 입력 도메인이 매우 좁은 함수는 인가된 호출자가 블랙박스 질의로 전수 열거할 수 있으므로 넓은 입력·컨텍스트와 속도 제한을 전제로 설계하세요.)*
+- **Tier 3 (`--fir-enclave` / `firl-web-serve` `POST /rpc`)**: 클라이언트 내 비밀 함수 **0바이트**. 순수 비밀 함수가 서버의 `0600` `HMAC-SHA256` 서명 `.firsrv` v3(`FIR_ENCLAVE_FLAG_PUBLIC` 공개 허용 목록 포함·`--allow-fn`으로 추가 축소 가능·제로 시스템콜·100만 명령 연료 제한 샌드박스)에서 실행되므로, 인가된 사용자가 클라이언트에서 `gdb`를 실행해도 비밀 로직을 덤프할 수 없습니다. *(정직한 한계: 단일 `u8` 인자처럼 입력 도메인이 매우 좁은 함수는 인가된 호출자가 블랙박스 질의로 전수 열거할 수 있으므로 넓은 입력·컨텍스트와 속도 제한을 전제로 설계하세요.)*
 
 ### Judecca FIR는 외부 Rust 크레이트 의존성이 있나요?
-**전혀 없습니다.** `v1.4.8` `main` 브랜치에는 **Rust 파일도 외부 크레이트도 0개**입니다. 단독 `judeccaFIR` 바이너리(`make download-seed`, `libc.so.6` 단일 의존성, Rust 문자열 `0`, `B1 == B2` 고정점 검증 완료)와 시스템 `cc`만으로 오프라인에서 바로 개발하고 자가 재빌드(`make selfhost`)할 수 있습니다.
+**전혀 없습니다.** `v1.4.9` `main` 브랜치에는 **Rust 파일도 외부 크레이트도 0개**입니다. 단독 `judeccaFIR` 바이너리(`make download-seed`, `libc.so.6` 단일 의존성, Rust 문자열 `0`, `B1 == B2` 고정점 검증 완료)와 시스템 `cc`만으로 오프라인에서 바로 개발하고 자가 재빌드(`make selfhost`)할 수 있습니다.
 
 ### Judecca FIR는 상업적 용도로도 정말 무료인가요?
 **네.** Judecca FIR는 **MIT 라이선스**로 배포됩니다.

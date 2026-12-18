@@ -1,8 +1,8 @@
 [日本語](WebAssembly-and-JJS-ja) · [English](WebAssembly-and-JJS) · **한국어**
 
-# WebAssembly 1.0 (`--target wasm32`) 및 `.jjs` 웹 프론트엔드 (`v1.4.8`)
+# WebAssembly 1.0 (`--target wasm32`) 및 `.jjs` 웹 프론트엔드 (`v1.4.9`)
 
-`judeccaFIR 1.4.8`은 Linux x86-64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, Apple Silicon ARM64 Mach-O에 이은 **다섯 번째 네이티브 타깃**으로 **WebAssembly 1.0(`.wasm`)**을 지원하며, JavaScript 친화적인 **`.jjs`** 웹 프론트엔드, 단일 명령 브라우저 번들러 **`--web-out <dir>`**, Tier 2 **`--fir-shield` (`JWE3` AEAD + 233 B 디코이 전용 `app.wasm`) + `firl-web-serve` V3**, 그리고 Tier 3 **`POST /rpc`** 서버 측 엔클레이브 실행을 제공합니다.
+`judeccaFIR 1.4.9`은 Linux x86-64 ELF64, Windows PE32+ `.exe`, ARM64 Linux ELF64, Apple Silicon ARM64 Mach-O에 이은 **다섯 번째 네이티브 타깃**으로 **WebAssembly 1.0(`.wasm`)**을 지원하며, JavaScript 친화적인 **`.jjs`** 웹 프론트엔드, 단일 명령 브라우저 번들러 **`--web-out <dir>`**, Tier 2 **`--fir-shield` (`JWE3` AEAD + 233 B 디코이 전용 `app.wasm`) + `firl-web-serve` V3**, 그리고 Tier 3 **`POST /rpc`** 서버 측 엔클레이브 실행을 제공합니다.
 
 ---
 
@@ -29,7 +29,7 @@ Judecca FIR는 순수 `.jud` 컴파일러 백엔드에서 표준 **WebAssembly 1
 
 ## 2. `.jjs` JS 친화적 웹 문법
 
-`.jds`와 함께 `judeccaFIR 1.4.8`은 익숙한 JavaScript 스타일 문법의 **`.jjs`** 파일을 지원하며, 이를 WebAssembly 1.0으로 직접 컴파일합니다.
+`.jds`와 함께 `judeccaFIR 1.4.9`은 익숙한 JavaScript 스타일 문법의 **`.jjs`** 파일을 지원하며, 이를 WebAssembly 1.0으로 직접 컴파일합니다.
 
 - **선언 및 함수**: `function name(a, b) { ... }`, `let x = ...;`, `const C = ...;`
 - **제어문**: `if (...) { ... } else { ... }`, `while (...) { ... }`, `for (let i = 0; i < n; i = i + 1) { ... }`
@@ -127,7 +127,7 @@ JUDECCA_FIR_FORGE_KEY="0123456789abcdef0123456789abcdef0123456789abcdef012345678
 
 ---
 
-## 5. Tier 2 WASM Shield V3 (`--fir-shield`), `firl-web-serve` V3 및 Tier 3 `POST /rpc` (`v1.4.8`)
+## 5. Tier 2 WASM Shield V3 (`--fir-shield`), `firl-web-serve` V3 및 Tier 3 `POST /rpc` (`v1.4.9`)
 
 ### Tier 2 — `--fir-shield` V3 (233 B 디코이 전용 `app.wasm` + `JWE3` AEAD `payload.enc`)
 
@@ -161,10 +161,10 @@ KEY="$(printf '%02x' $(seq 1 32))"
 - **`--origin <origin>`**: 엄격한 CORS / `Origin` 헤더 검증으로 비인가 오리진의 리스 요청을 차단합니다.
 - **`--ttl <seconds>`**: 짧은 리스 유효 기간을 지정합니다.
 - **`--rate-limit <req/min>`**: IP별 속도 제한(HTTP `429` 응답)으로 자동 수집을 억제합니다.
-- **보안 강화 (`v1.2.7–v1.4.8`)**: HTTP/FIRL 요청 스머글링(`Transfer-Encoding` 및 중복 `Content-Length`)을 거부하고, **5초 Slowloris 데드라인**, 서버 비밀 기반 키드 **HMAC-SHA256** `/lease` 증명(`FIRL_PROOF_SECRET` / `--proof-secret` / 임시 CSPRNG; `v1.4.4`부터 미인증 증명 거부), **OS CSPRNG IP 바인딩 난스**, 루프백 프록시 신뢰 미설정 시 위조 `X-Forwarded-For` / `CF-Connecting-IP` 무시, 상수 시간 비교 **`fir_ct_eq`**를 강제합니다.
+- **보안 강화 (`v1.2.7–v1.4.9`)**: HTTP/FIRL 요청 스머글링(`Transfer-Encoding` 및 중복 `Content-Length`)을 거부하고, **5초 Slowloris 데드라인**, 서버 비밀 기반 키드 **HMAC-SHA256** `/lease` 증명(`FIRL_PROOF_SECRET` / `--proof-secret` / 임시 CSPRNG; `v1.4.4`부터 미인증 증명 거부; `v1.4.9`부터 `/lease`의 `"JUDECCA-WEB-LEASE-V3\0"`과 `POST /rpc`의 `"JUDECCA-WEB-RPC-V3\0"` 증명 도메인 분리), **OS CSPRNG IP 바인딩 난스**, 루프백 프록시 신뢰 미설정 시 위조 `X-Forwarded-For` / `CF-Connecting-IP` 무시, 상수 시간 비교 **`fir_ct_eq`**를 강제합니다.
 - **백엔드 증명 엔드포인트 (`v1.4.5` `--web-out` `loader.js`)**: 구형 `proofMix`를 제거하고, `loader.js`가 `/api/lease-proof`(`window.__JUDECCA_LEASE_PROOF_URL__`로 재정의 가능, `credentials: 'include'`)에서 서명된 증명(또는 프록시 리스)을 받아옵니다. `FIRL_PROOF_SECRET`은 반드시 인증된 백엔드에만 보관하고 브라우저 JS에는 **절대** 포함하지 마세요.
-- **리스 프록시 예제 (`v1.4.6`–`v1.4.8` `lease_proxy_example.py`)**: `--fir-lease`가 설정될 때(`--fir-shield` 빌드 포함) 생성됩니다. 기본 `127.0.0.1:19460`에서 동작하며 Bearer/쿠키 인증을 상수 시간으로 검증하고(불일치 시 `401`), `v1.4.8`부터 일치하는 `Origin` 헤더를 필수로 요구(누락·불일치 시 `403`)하며 `SESSION_TOKENS` 또는 `SESSION_TOKEN` + `ALLOWED_BIN_IDS`로 사용자별 `bin_id` 바인딩을 명시해야 합니다. 공개 웹루트에서는 **절대** 제공하지 마세요.
-- **Tier 3 — 서버 측 웹 원격 엔클레이브 (`firl-web-serve` `POST /rpc`)**: 순수 비밀 함수를 `0600` `.firsrv` v2 바이트코드 번들(`v1.4.8`부터 `FIR_ENCLAVE_FLAG_PUBLIC` 공개 허용 목록 적용, `--enclave-export <fn1,fn2>` / `--allow-fn <id>`로 제어)로 컴파일해 `firl-web-serve`의 **제로 시스템콜·100만 명령 연료 제한 샌드박스**에서 실행합니다. 브라우저에는 세션 HMAC 인증 `POST /rpc` 스텁만 전달되므로 **비밀 함수가 0바이트**도 브라우저에 도달하지 않습니다. *(정직한 한계: 단일 `u8` 인자처럼 입력 도메인이 매우 좁은 함수는 엔클레이브 내부라도 인가된 호출자가 블랙박스 질의로 전수 열거할 수 있으므로 넓은 입력·컨텍스트와 속도 제한을 전제로 설계하세요.)*
+- **리스 프록시 예제 (`v1.4.6`–`v1.4.9` `lease_proxy_example.py`)**: `--fir-lease`가 설정될 때(`--fir-shield` 빌드 포함) 생성됩니다. 기본 `127.0.0.1:19460`에서 동작하며 Bearer/쿠키 인증을 상수 시간으로 검증하고(불일치 시 `401`), `v1.4.8`부터 일치하는 `Origin` 헤더를 필수로 요구(누락·불일치 시 `403`)하며 `SESSION_TOKENS` 또는 `SESSION_TOKEN` + `ALLOWED_BIN_IDS`로 사용자별 `bin_id` 바인딩을 명시해야 하고, `v1.4.9`부터 IP별 동시 연결 상한을 갖춘 `ThreadingHTTPServer`로 동작합니다. 공개 웹루트에서는 **절대** 제공하지 마세요.
+- **Tier 3 — 서버 측 웹 원격 엔클레이브 (`firl-web-serve` `POST /rpc`)**: 순수 비밀 함수를 `0600` `HMAC-SHA256` 서명 `.firsrv` v3 바이트코드 번들(`--enclave-sign-key-hex` / `FIRL_ENCLAVE_KEY_HEX`; `v1.4.9`부터 구형 v1 제거, 미서명 v2는 `--allow-unsigned-enclave` 미지정 시 기본 거부; `FIR_ENCLAVE_FLAG_PUBLIC` 공개 허용 목록을 빌드 시 `--enclave-export <fn1,fn2>`로 지정하고 서버 측 `--allow-fn <id>`로 공개 내보내기와의 교집합으로 더 좁힐 수 있으며 비공개 함수로는 확장 불가)로 컴파일해 `firl-web-serve`의 **제로 시스템콜·100만 명령 연료 제한 샌드박스**에서 실행합니다. 브라우저에는 `"JUDECCA-WEB-RPC-V3\0"` 세션 HMAC 인증 `POST /rpc` 스텁만 전달되므로 **비밀 함수가 0바이트**도 브라우저에 도달하지 않습니다. *(정직한 한계: 단일 `u8` 인자처럼 입력 도메인이 매우 좁은 함수는 엔클레이브 내부라도 인가된 호출자가 블랙박스 질의로 전수 열거할 수 있으므로 넓은 입력·컨텍스트와 속도 제한을 전제로 설계하세요.)*
 - 네이티브 Tier 2 X25519 리스 V3(`firl-serve` + `firl-keygen`)와 Tier 3 `--fir-enclave`는 [3티어 보안, 리스 V3 & 엔클레이브](FIR2-Shield-and-Server-Lease-ko)를 참고하세요.
 
 ---
@@ -296,7 +296,7 @@ python3 -m http.server -d dist_web 8080
 
 ## 관련 페이지
 
-- [시작하기 (Getting Started)](Getting-Started-ko) — `judeccaFIR 1.4.8` 다운로드 및 첫 프로그램 실행
+- [시작하기 (Getting Started)](Getting-Started-ko) — `judeccaFIR 1.4.9` 다운로드 및 첫 프로그램 실행
 - [Personal Forge (FIRF1)](Personal-Forge-ko) — 빌더별 256비트 식별자 및 무음 디코이 보호
 - [3티어 보안, 리스 V3 & 엔클레이브](FIR2-Shield-and-Server-Lease-ko) — Tier 1 Poly-VM + MBA v2, Tier 2 `FIR3` / X25519 V3, Tier 3 `--fir-enclave`
 - [도구, IDE 및 셀프 호스팅](Tools-and-IDE-ko) — VS Code 확장 프로그램, `check --json`, `fmt`, Rust 0% 자가 재빌드
