@@ -1,6 +1,6 @@
 [日本語](Tools-and-IDE-ja) · [English](Tools-and-IDE) · **한국어**
 
-# 도구, IDE 및 셀프 호스팅 (`v1.4.15`)
+# 도구, IDE 및 셀프 호스팅 (`v1.4.16`)
 
 ## 내장 네이티브 컴파일러 스튜디오 (`judeccaFIR gui`) & 대화형 마법사 (`judeccaFIR`)
 
@@ -76,9 +76,9 @@
 python3 tools/fir-studio/studio.py
 ```
 
-## 포렌식 워터마크 추적 (`judeccaFIR firl-trace-watermark`, `v1.4.11`)
+## 포렌식 워터마크 추적 (`judeccaFIR firl-trace-watermark`, `v1.4.11` / 128비트 Tardos `v1.4.16`)
 
-Tier 2 네이티브 스트리밍 V5(`FBN5`) 또는 웹 WASM V5(`FWM5`) 빌드를 배포할 때 `firl-serve`와 `firl-web-serve`는 서버 RAM에서 각 페이로드마다 고유한 고객별 라이브 워터마크를 각인합니다. 인가 사용자가 메모리에서 복호화된 바이너리나 `.wasm`을 덤프해 유출하더라도, `firl-trace-watermark`로 삽입된 워터마크를 추출해 유출 고객 토큰이나 `user_id`를 즉시 특정하고 폐기할 수 있습니다:
+Tier 2 네이티브 스트리밍 V5(`FBN5`) 또는 웹 WASM V5(`FWM5`) 빌드를 배포할 때 `firl-serve`와 `firl-web-serve`는 서버 RAM에서 각 페이로드에 **128개 이진 Tardos 공모 저항 핑거프린트 사이트**(`v1.4.16`: 암호화된 `FBN5` Poly-VM 바이트코드의 이중 옵코드 변형 `ADD`/`ADD_B`, `XOR`/`XOR_B`, `SUB`/`SUB_B`; `FWM5` WASM의 128개 실시간 비밀-쌍 사이트)를 각인합니다. 두 고객(Alice + Bob)이 공모해 사본을 비교하고 서로 다른 바이트를 모두 지우거나 뒤섞더라도 실행이 유지되는 한 약 64개의 동일 위치가 온전히 살아남으며, `firl-trace-watermark`가 단독 유출과 2인 공모 유출 모두 정수 Z-점수(`Z >= +3.80σ`, `libm` 미사용, 무고한 사용자 오탐 제로)로 특정해 즉시 폐기할 수 있습니다:
 
 ```bash
 ./judeccaFIR firl-trace-watermark leaked_dump.bin --tokens tokens.txt
@@ -87,32 +87,32 @@ Tier 2 네이티브 스트리밍 V5(`FBN5`) 또는 웹 WASM V5(`FWM5`) 빌드를
 
 ## 100% Rust-Free 셀프 호스팅 (`compiler-self/`) & 비공개 컴파일러 단조 (`--forge-seed`)
 
-`v1.4.15` 기준으로 `main` 브랜치에는 **Rust 파일이 0개**이며 컴파일러 코어는 **LLVM 미사용**입니다. 전체 컴파일러가 **20개의 순수 `.jud` 모듈(865개 컴파일 함수; 런타임 검증이 완료된 Linux x86_64 ELF64 및 WebAssembly 1.0 `.wasm`, 그리고 Windows PE32+ `.exe`·ARM64 Linux ELF64·Apple Silicon ARM64 Mach-O용 실험적/스텁 컨테이너 출력)**로 작성되어, 바이트 단위로 동일한 단독 바이너리(`libc.so.6` 단일 의존성; `--forge-seed` 없는 공식 빌드는 공개 SHA-256 재현 검증을 위해 모든 사용자에게 100% 비트 동일하며, `--forge-seed` 빌드는 구조 고유 프로파일을 비공개 컴파일러에 절차적으로 합성하면서도 해당 시드의 `B1 == B2` 고정점을 검증)로 스스로 재빌드할 수 있습니다. *(참고: 네이티브 Linux `--fir` 및 `--with-stdlib` 빌드는 코드를 임시 C(`0600`)로 내려보낸 뒤 시스템 `cc`로 컴파일합니다.)*
+`v1.4.16` 기준으로 `main` 브랜치에는 **Rust 파일이 0개**이며 컴파일러 코어는 **LLVM 미사용**입니다. 전체 컴파일러가 **20개의 순수 `.jud` 모듈(865개 컴파일 함수; 런타임 검증이 완료된 Linux x86_64 ELF64 및 WebAssembly 1.0 `.wasm`, 그리고 Windows PE32+ `.exe`·ARM64 Linux ELF64·Apple Silicon ARM64 Mach-O용 실험적/스텁 컨테이너 출력)**로 작성되어, 바이트 단위로 동일한 단독 바이너리(`libc.so.6` 단일 의존성; `--forge-seed` 없는 공식 빌드는 공개 SHA-256 재현 검증을 위해 모든 사용자에게 100% 비트 동일하며, `--forge-seed` 빌드는 구조 고유 프로파일을 비공개 컴파일러에 절차적으로 합성하면서도 해당 시드의 `B1 == B2` 고정점을 검증)로 스스로 재빌드할 수 있습니다. *(참고: 네이티브 Linux `--fir` 및 `--with-stdlib` 빌드는 코드를 임시 C(`0600`)로 내려보낸 뒤 시스템 `cc`로 컴파일합니다.)*
 
-| 포렌식 검증 항목 | 검증 결과 (`v1.4.15`) |
+| 포렌식 검증 항목 | 검증 결과 (`v1.4.16`) |
 |---|---|
 | `ldd judeccaFIR` | `libc.so.6` 단일 의존성 (GUI·암호·LLVM 정적 링크 0) |
 | `nm -C` Rust 심볼 | **0** (순수 `judecca_fn_*` 함수 `865`개) |
 | `strings` Rust 흔적 | **0** |
-| 공식 자가 재빌드 고정점 (`B1 == B2`) | `sha256(B1) == sha256(B2)` = `da47163f3566ed122ff0bc8c3b076073dc4405ac0fdedef1417de1214dd8f423` (비트 단위 완전 일치 공개 재현 빌드) |
+| 공식 자가 재빌드 고정점 (`B1 == B2`) | `sha256(B1) == sha256(B2)` = `40c6e547420d9ec432b308b666c0feb94f486513e627f6c3f19760f75b39323d` (비트 단위 완전 일치 공개 재현 빌드) |
 | 단조 컴파일러 고정점 (`--forge-seed`) | 지정 시드별 `sha256(B1) == sha256(B2)` (구조 고유 비공개 빌드 도구 · 외부 배포 금지) |
 | `rustc`/`cargo` 트랩 테스트 (`exit 99`) | **호출 0회** |
 
 ### 컴파일러 재빌드 · 비공개 단조 및 전체 8개 테스트 스위트 실행 (Rust 0%)
 
 ```bash
-make download-seed   # v1.4.15 judeccaFIR 단독 바이너리 다운로드
+make download-seed   # v1.4.16 judeccaFIR 단독 바이너리 다운로드
 make selfhost        # compiler-self/*.jud에서 ./judeccaFIR 자가 재빌드 (공식 B1 == B2)
 make test            # tests/run_tests.sh 전체 8개 E2E 테스트 실행 (~12초)
 
-# 선택 (v1.4.12+ / v1.4.15 절차적 합성): 나만의 구조 고유 비공개 컴파일러 단조 (※ ./my_judeccaFIR는 외부 배포 금지)
+# 선택 (v1.4.12+ / v1.4.15–v1.4.16 절차적 합성): 나만의 구조 고유 비공개 컴파일러 단조 (※ ./my_judeccaFIR는 외부 배포 금지)
 ./judeccaFIR selfc build-standalone ./my_judeccaFIR --forge-seed auto --key-out my_forge.seed
 ./my_judeccaFIR --version
-# -> judeccaFIR 1.4.15 (forge=<8-hex>, ...)
+# -> judeccaFIR 1.4.16 (forge=<8-hex>, synth=W4H128, ...)
 ```
 
 > [!IMPORTANT]
-> 단조한 `./my_judeccaFIR`에는 구조 단조 상수가 내장되므로 **비공개 빌드 도구**로 관리하고 배포하지 마세요. `v1.4.15` 절차적 파이프라인 합성(4단계 가역 `WRAP`/`UNWRAP` 스택 래퍼, 6라운드 비선형 전단사, 시드별 슈퍼-옵코드 마스크 및 피연산자 배치), 스트림/MBA/봉인/안티디버그/WASM 패밀리, `.j9` 컴파일러 도메인 바인딩의 자세한 설명은 **[Personal Forge (`FIRF1`) & `--forge-seed`](Personal-Forge-ko)**를 참고하세요.
+> 단조한 `./my_judeccaFIR`에는 구조 단조 상수가 내장되므로 **비공개 빌드 도구**로 관리하고 배포하지 마세요. `v1.4.15`–`v1.4.16` 절차적 파이프라인 합성(4단계 가역 `WRAP`/`UNWRAP` 스택 래퍼, `_fv_owh128` 128비트 Custom-IV SHA-256 고유 IV 및 마스킹 라운드 상수, 시드별 슈퍼-옵코드 마스크 및 피연산자 배치), 스트림/MBA/봉인/안티디버그/WASM 패밀리, `.j9` 컴파일러 도메인 바인딩의 자세한 설명은 **[Personal Forge (`FIRF1`) & `--forge-seed`](Personal-Forge-ko)**를 참고하세요.
 
 > [!NOTE]
 > **부트스트랩 이력:** 원본 Rust 스테이지 0 컴파일러, 독립 시맨틱 오라클(`oracle_run`), 그리고 151개 Cargo 유닛 테스트는 [`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) 브랜치에 보존했습니다.

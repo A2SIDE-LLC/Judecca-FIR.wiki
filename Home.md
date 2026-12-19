@@ -8,11 +8,11 @@
   </picture>
 </p>
 
-# Judecca FIR Wiki へようこそ (`v1.4.15`)
+# Judecca FIR Wiki へようこそ (`v1.4.16`)
 
-**Judecca FIR** は MIT ライセンスの **Rust 0% セルフホスティング・システムプログラミング言語**です（`--forge-seed` なしの公式スタンドアロン・リリースバイナリは公開再現検証のため全ユーザーで 100% ビット同一、20 個の `.jud` モジュール／`865` 関数、`B1 == B2` SHA-256 `da47163f3566ed122ff0bc8c3b076073dc4405ac0fdedef1417de1214dd8f423`、`libc.so.6` のみ依存、**コンパイラコアは LLVM 不使用** — さらに任意で `--forge-seed` による手続き的コンパイラ合成にも対応し、シード別 `B1 == B2` も検証します）。*（ネイティブ Linux の `--fir` および `--with-stdlib` ビルドは一時 C（`0600`）へローワリングし、システムの `cc` でコンパイルします。）*
+**Judecca FIR** は MIT ライセンスの **Rust 0% セルフホスティング・システムプログラミング言語**です（`--forge-seed` なしの公式スタンドアロン・リリースバイナリは公開再現検証のため全ユーザーで 100% ビット同一、20 個の `.jud` モジュール／`865` 関数、`B1 == B2` SHA-256 `40c6e547420d9ec432b308b666c0feb94f486513e627f6c3f19760f75b39323d`、`libc.so.6` のみ依存、**コンパイラコアは LLVM 不使用** — さらに任意で `--forge-seed` による手続き的コンパイラ合成にも対応し、シード別 `B1 == B2` も検証します）。*（ネイティブ Linux の `--fir` および `--with-stdlib` ビルドは一時 C（`0600`）へローワリングし、システムの `cc` でコンパイルします。）*
 
-相互変換可能な 5 種類の表層構文、256-bit `--seed` による固有化＆`--forge-seed` 構造固有コンパイラ鍛造（**Personal Forge**）、3 段階の正直なセキュリティ・アーキテクチャ（**Tier 1 オフライン強化 Poly-VM v4 + MBA v2・Tier 2 鍵埋め込みゼロの `FIR3` / 透かし入りエフェメラル・ストリーミング V5（`FBN5` Poly-VM PIC / `FWM5` X25519 WASM、`firl-trace-watermark`）・Tier 3 ネイティブ＆WASM `--fir-enclave` RPC + オフライン／Discord 2FA**）、実行検証済みの **Linux x86-64**・**WebAssembly 1.0** ターゲット（および Windows x86-64 / Linux ARM64 / macOS ARM64 向けの実験的・スタブのコンテナ出力、`--allow-experimental-stub` が必要）、内蔵の **ネイティブ・コンパイラ Studio（`judeccaFIR gui`）** と **対話型ターミナルウィザード（`judeccaFIR`）**、さらに **パッケージマネージャ（`styx`）** とネイティブ標準ライブラリ（動的 FFI・OpenGL 3D・動的 Vulkan 1.x・並行処理・JSON・HTTPS・60 FPS GUI）を単一バイナリに統合しています。
+相互変換可能な 5 種類の表層構文、256-bit `--seed` による固有化＆`--forge-seed` 構造固有コンパイラ鍛造（**Personal Forge**）、3 段階の正直なセキュリティ・アーキテクチャ（**Tier 1 オフライン強化 Poly-VM v4 + MBA v2 + `_fv_owh128` 一方向定数比較・Tier 2 鍵埋め込みゼロの `FIR3` / 透かし入りエフェメラル・ストリーミング V5（`FBN5` Poly-VM PIC / `FWM5` X25519 WASM、128-bit Tardos 結託耐性電子透かし＆`firl-trace-watermark`）・Tier 3 ネイティブ＆WASM `--fir-enclave` RPC + オフライン／Discord 2FA**）、実行検証済みの **Linux x86-64**・**WebAssembly 1.0** ターゲット（および Windows x86-64 / Linux ARM64 / macOS ARM64 向けの実験的・スタブのコンテナ出力、`--allow-experimental-stub` が必要）、内蔵の **ネイティブ・コンパイラ Studio（`judeccaFIR gui`）** と **対話型ターミナルウィザード（`judeccaFIR`）**、さらに **パッケージマネージャ（`styx`）** とネイティブ標準ライブラリ（動的 FFI・OpenGL 3D・動的 Vulkan 1.x・並行処理・JSON・HTTPS・60 FPS GUI）を単一バイナリに統合しています。
 
 > [!NOTE]
 > **名前の由来**
@@ -20,13 +20,15 @@
 > - **FIR**: 正式には **Forge-Isolated Release**。非公式には **F\*ck Illegal Reversers**。
 
 > [!TIP]
-> **`v1.4.15` の新機能（手続き的コンパイラ合成・6 ラウンド非線形全単射定数比較＆スーパーオペコード融合）**: (1) **手続き的パイプライン合成（`--forge-seed`）**は固定 4 通り `F0..F3` 切替を置き換え、6 種の全単射プリミティブ（`rotl`、`xor`、`add`、自己逆元 `x^=(x>>S)`、`bswap64`、厳密逆元付き奇数 `mul`）から合成する **4 段可逆スタックラッパー（`WRAP`/`UNWRAP`）**、**6 ラウンド非線形全単射**、および **シード別に変化するスーパーオペコードマスク＆オペランド配置** をコンパイル時に合成し、公開ソース由来の固定テンプレート解析スクリプトを無効化します；(2) **6 ラウンド非線形全単射定数比較（`FPVM_BIJ_EQ`/`NE`）**はサイト固有ソルト付きの衝突ゼロ保証 64-bit 全単射で `x == CONST` / `x != CONST` を `P_site(x) == P_site(CONST)` へ変換（公式ビルドおよび鍛造ビルド、Tier 1 および Tier 2 PIC の双方で有効）し、`CONST` も `E(CONST)` もバイトコードおよび CPU レジスタに一切出現させません；(3) **スーパーオペコード融合**は 64 スロット乱択 ISA（Tier 1 および Tier 2 PIC）内でホットパターン（`loc = loc + 1`、`loc +/- CONST`、`if loc <= CONST`、`while loc_a < loc_b`）を融合し、ループ・再帰の VM ディスパッチ負荷を削減しつつ `--forge-seed` ごとにオペランド配置を変化させます。*正直なセキュリティ境界：*公開ソース由来の汎用ツールや線形・差分定数追跡を無効化し単体解析コストを専用の SMT／シンボリック解析レベルまで引き上げますが、オフラインバイナリは十分な時間と計算資源があれば原理的に解析可能です — 機密ロジックをクライアント RAM に一切載せてはならない場合は `--fir-enclave` を使用してください。詳細は [Personal Forge (FIRF1)](Personal-Forge-ja) および [3 層セキュリティ・ストリーミング V5・エンクレーブ](FIR2-Shield-and-Server-Lease-ja) をご覧ください。
+> **`v1.4.16` の新機能（暗号的一方向定数比較 `_fv_owh128` ＆ 128-bit Tardos 結託耐性電子透かし）**: (1) **真の一方向 128-bit カスタム IV SHA-256 定数比較（`_fv_owh128`）**は `v1.4.15` の段階的に逆算可能な 6 ラウンド全単射を **64 ラウンド Davies-Meyer カスタム IV SHA-256 一方向ハッシュ** へ置換します（128-bit ダイジェスト、サイト固有ソルト、マスク済みラウンド定数、`--forge-seed` 合成カスタム IV — 標準 SHA-256 シグネチャゼロ；鍛造コンパイラの `--version` タグを `synth=W4H128` へ更新）。逆コンパイル済み C からでも高エントロピー 64-bit 定数を代数計算や SMT ソルバで逆算できず（`2^64` 総当たりが必要、衝突確率 `2^-128`）、ループ／再帰ベンチマークの速度低下は **`0%`** です*（正直な注意点：`u8 == 173` のような極小 8-bit 入力は情報理論上 256 通りで総当たり可能です）*；(2) **128-bit Tardos 結託耐性フィンガープリント（`FBN5` ネイティブ & `FWM5` Web）＋ Z スコア告発器（`firl-trace-watermark`）**はネイティブ `FBN5` の暗号化 Poly-VM バイトコード内（識別不能な二重オペコード変種 `ADD`/`ADD_B`、`XOR`/`XOR_B`、`SUB`/`SUB_B`）および Web `FWM5` WASM 内（128 か所のライブ秘密ペア）に **128 か所の二値 Tardos フィンガープリント** を埋め込みます。2 名の結託顧客（Alice＋Bob）がコピーを比較して異なるバイトをすべて消去・撹乱しても、実行可能性を保つ限り約 64 か所の一致位置が生存し、`firl-trace-watermark` が整数 Z スコア（`Z >= +3.80σ`、`libm` 不使用、無実ユーザーへの誤告発ゼロ）で結託者双方を特定します。詳細は [Personal Forge (FIRF1)](Personal-Forge-ja) および [3 層セキュリティ・ストリーミング V5・エンクレーブ](FIR2-Shield-and-Server-Lease-ja) をご覧ください。
+>
+> **`v1.4.15` での改善（手続き的コンパイラ合成・6 ラウンド非線形全単射定数比較＆スーパーオペコード融合）**: (1) **手続き的パイプライン合成（`--forge-seed`）**は固定 4 通り `F0..F3` 切替を置き換え、6 種の全単射プリミティブ（`rotl`、`xor`、`add`、自己逆元 `x^=(x>>S)`、`bswap64`、厳密逆元付き奇数 `mul`）から合成する **4 段可逆スタックラッパー（`WRAP`/`UNWRAP`）**、**6 ラウンド非線形全単射**、および **シード別に変化するスーパーオペコードマスク＆オペランド配置** をコンパイル時に合成し、公開ソース由来の固定テンプレート解析スクリプトを無効化します；(2) **6 ラウンド非線形全単射定数比較（`FPVM_BIJ_EQ`/`NE`）**はサイト固有ソルト付きの衝突ゼロ保証 64-bit 全単射で `x == CONST` / `x != CONST` を `P_site(x) == P_site(CONST)` へ変換（`v1.4.16` で `_fv_owh128` へ置換）；(3) **スーパーオペコード融合**は 64 スロット乱択 ISA（Tier 1 および Tier 2 PIC）内でホットパターン（`loc = loc + 1`、`loc +/- CONST`、`if loc <= CONST`、`while loc_a < loc_b`）を融合し、ループ・再帰の VM ディスパッチ負荷を削減しつつ `--forge-seed` ごとにオペランド配置を変化させます。詳細は [Personal Forge (FIRF1)](Personal-Forge-ja) および [3 層セキュリティ・ストリーミング V5・エンクレーブ](FIR2-Shield-and-Server-Lease-ja) をご覧ください。
 >
 > **`v1.4.14` での改善（VM 内部の符号化済み自己再帰）**: 自己再帰する Poly-VM v4 関数を深さ `64` まで準同型符号化済みの内部コールフレーム・スタック（`_fr_pc`、`_fr_loc`、`_fr_lp`）で VM 内部に直接実行し、再帰境界をまたぐ C-ABI 呼び出し／再突入オーバーヘッド、呼び出しごとの鍵再構築、および引数・戻り値の平文復号を排除しました（再帰引数と中間戻り値を端から端まで準同型 `E(v)` 形式のまま維持）。内部呼び出し `16,384` 回ごとの VM 内 `_fv_guard_*` 定期チェック（検知時は `g_fir_ok_seal` と稼働中 `_A`/`_B` の双方を汚染）、終了時のフレーム消去、および深さ `>= 64` での通常 C コールスタックへの透過的なフォールバックを備えます。詳細は [3 層セキュリティ・ストリーミング V5・エンクレーブ](FIR2-Shield-and-Server-Lease-ja) をご覧ください。
 >
 > **`v1.4.13` での改善（再帰 Poly-VM v4 パフォーマンス修正）**: 関数ごとの直接システムコール `TracerPid`＋`FNV-1a-64` バイトコード整合性検証をアウトオブラインのコールドガード（`_fv_guard_*`）へ分離し、呼び出し `#0` で無条件実行・以降は `4,096` 回ごとにサンプリング実行（検知時は `g_fir_ok_seal` を恒久的に汚染）するよう改善しました。あわせてループ認識型キーストリーム評価を導入し、ループを持たない直線・再帰関数（`!has_loop`）では呼び出しごとの 264 B `_kp` 再構築・消去や未使用 `_lrem` スタックフレームなしでオンザフライ復号します。ループスループットを一切落とさず呼び出し `#0`＋定期的なアンチデバッグ／整合性保護を保ったまま、再帰呼び出し時のシステムコール・ボトルネックを解消しました（`--fir --shield=max` 下での `fib(34)` が数分から数ミリ秒で完了）。詳細は [3 層セキュリティ・ストリーミング V5・エンクレーブ](FIR2-Shield-and-Server-Lease-ja) をご覧ください。
 >
-> **`v1.4.12` での強化（`--forge-seed` ユーザー別構造固有コンパイラ）**: `--forge-seed` なしでビルドされた公式リリースバイナリは公開 SHA-256 再現検証のため **100% ビット同一（`B1 == B2`）** を維持します。`judeccaFIR selfc build-standalone ./my_judeccaFIR --forge-seed <64-hex|auto> [--key-out <path>]` で自分専用のプライベートコンパイラを鍛造すると、シード別 `B1 == B2` 不動点再現性を検証しつつ構造プロファイルが `my_judeccaFIR` へ焼き込まれます（`v1.4.15` で 4 段スタックラッパー・6 ラウンド非線形全単射・シード別スーパーオペコード配置の手続き的合成へ進化；ストリーム／MBA／シール／アンチデバッグ／WASM ファミリおよび `.j9` コンパイラ・ドメイン結合も維持）。`--version` に非秘密の公開 Forge フィンガープリント（`judeccaFIR 1.4.15 (forge=<8-hex>, ...)`）を表示し、`--forge-seed auto` は既定で `--key-out <path>`（`0600`）が必須です（`--print-key-unsafe` オプトイン）。`my_judeccaFIR` は **非公開ビルドツール** として扱い公開しないでください。詳細は [Personal Forge (FIRF1)](Personal-Forge-ja) をご覧ください。
+> **`v1.4.12` での強化（`--forge-seed` ユーザー別構造固有コンパイラ）**: `--forge-seed` なしでビルドされた公式リリースバイナリは公開 SHA-256 再現検証のため **100% ビット同一（`B1 == B2`）** を維持します。`judeccaFIR selfc build-standalone ./my_judeccaFIR --forge-seed <64-hex|auto> [--key-out <path>]` で自分専用のプライベートコンパイラを鍛造すると、シード別 `B1 == B2` 不動点再現性を検証しつつ構造プロファイルが `my_judeccaFIR` へ焼き込まれます（`v1.4.15`–`v1.4.16` で 4 段スタックラッパー・`_fv_owh128` 128-bit カスタム IV SHA-256 の独自 IV／マスク済みラウンド定数・シード別スーパーオペコード配置の手続き的合成へ進化；ストリーム／MBA／シール／アンチデバッグ／WASM ファミリおよび `.j9` コンパイラ・ドメイン結合も維持）。`--version` に非秘密の公開 Forge フィンガープリント（`judeccaFIR 1.4.16 (forge=<8-hex>, synth=W4H128, ...)`）を表示し、`--forge-seed auto` は既定で `--key-out <path>`（`0600`）が必須です（`--print-key-unsafe` オプトイン）。`my_judeccaFIR` は **非公開ビルドツール** として扱い公開しないでください。詳細は [Personal Forge (FIRF1)](Personal-Forge-ja) をご覧ください。
 
 ## コンパイル＆保護パイプライン
 
@@ -38,7 +40,7 @@ flowchart LR
     SH --> OUT["検証済み: Linux x64 · WASM32<br/>実験的スタブ: PE64 · ARM64 Linux/macOS"]
 ```
 
-## `v1.4.15` クイック一覧
+## `v1.4.16` クイック一覧
 
 | 機能 | 起動コマンド | 特徴 |
 |---|---|---|
@@ -49,7 +51,7 @@ flowchart LR
 
 ## はじめに（初心者向けパス — Rust 不要）
 
-1. **[はじめに (Getting Started)](Getting-Started-ja)** — `v1.4.15` の `judeccaFIR` バイナリをダウンロードし、60 秒で最初のプログラムを実行します。
+1. **[はじめに (Getting Started)](Getting-Started-ja)** — `v1.4.16` の `judeccaFIR` バイナリをダウンロードし、60 秒で最初のプログラムを実行します。
 2. **[ネイティブ Studio & 対話型ウィザード](Native-Studio-and-Wizard-ja)** — `judeccaFIR gui`（4 タブ・エディタショートカット・オフライン QR/TOTP・タイリング WM 対応）と `judeccaFIR` 対話型ウィザードの使い方。
 3. **[チュートリアル：ゼロからゲーム開発まで](Tutorials-Zero-to-Game-ja)** — 5 行の計算機から 25 行の動く GUI アプリまで、コピペで試せる 4 つのチュートリアル。
 4. **[JDS 言語リファレンス](JDS-Language-Reference-ja)** — `.jds` の構文、型、ループ、構造体、予約語の完全チートシート。
@@ -58,11 +60,11 @@ flowchart LR
 ## 詳細ガイド
 
 6. **[5 層構文ガイド](5-Tier-Syntax-ja)** — `.jds`・`.jai`・`.jud`・`.j9`・Ghost ステルス構文と可逆トランスパイル。
-7. **[Personal Forge (FIRF1)](Personal-Forge-ja)** — `--forge-seed` 手続き的コンパイラ合成（`B1 == B2`、4 段可逆 `WRAP`/`UNWRAP` スタックラッパー、6 ラウンド非線形全単射、シード別スーパーオペコードマスク＆配置、ストリーム／MBA／シール／アンチデバッグ／WASM ファミリ、コンパイラ・ドメイン結合 `.j9`）、シードごとの 256-bit 固有化、二重層 `.j9` 封印（HMAC-SHA256 ナンス、`build`/`run` での自動開封とサイレントデコイ）、および `--forge-state`。
-8. **[3 層セキュリティ・ストリーミング V5・エンクレーブ](FIR2-Shield-and-Server-Lease-ja)** — Tier 1 強化 Poly-VM v4 + MBA v2 + `FPVM_BIJ_EQ`/`NE` + スーパーオペコード融合（`--fir`）、Tier 2 鍵ゼロ `FIR3` / 透かし入りストリーミング V5（`FBN5` Poly-VM PIC / `FWM5` X25519 WASM、`firl-trace-watermark`）、Tier 3 ネイティブ＆WASM `--fir-enclave`（`0600` `.firsrv` サンドボックス、アカウント単位 RPC レート制限）、`forge-bind`、2FA（PIN v3）、および正直な脅威モデル。
+7. **[Personal Forge (FIRF1)](Personal-Forge-ja)** — `--forge-seed` 手続き的コンパイラ合成（`B1 == B2`、4 段可逆 `WRAP`/`UNWRAP` スタックラッパー、`_fv_owh128` 128-bit カスタム IV SHA-256 独自 IV ＆マスク済みラウンド定数、`synth=W4H128`、シード別スーパーオペコードマスク＆配置、ストリーム／MBA／シール／アンチデバッグ／WASM ファミリ、コンパイラ・ドメイン結合 `.j9`）、シードごとの 256-bit 固有化、二重層 `.j9` 封印（HMAC-SHA256 ナンス、`build`/`run` での自動開封とサイレントデコイ）、および `--forge-state`。
+8. **[3 層セキュリティ・ストリーミング V5・エンクレーブ](FIR2-Shield-and-Server-Lease-ja)** — Tier 1 強化 Poly-VM v4 + MBA v2 + `_fv_owh128` 一方向定数比較 + スーパーオペコード融合（`--fir`）、Tier 2 鍵ゼロ `FIR3` / 透かし入りストリーミング V5（`FBN5` Poly-VM PIC / `FWM5` X25519 WASM、128-bit Tardos 結託耐性電子透かし＆`firl-trace-watermark` Z スコア告発器）、Tier 3 ネイティブ＆WASM `--fir-enclave`（`0600` `.firsrv` サンドボックス、アカウント単位 RPC レート制限）、`forge-bind`、2FA（PIN v3）、および正直な脅威モデル。
 9. **[標準ライブラリ：f64・FS・ソケット・GUI](Stdlib-f64-and-GUI-ja)** — 純粋な `.jds` による 60 FPS GUI（`examples/galaga.jds`、手書き C 不要）、`f64` 数値計算、ファイル操作、TCP ネットワーク。
 10. **[並行処理・JSON・HTTP/HTTPS (TLS)](Concurrency-JSON-and-HTTP-ja)** — マルチスレッド、アトミック、ミューテックス、有界 MPMC チャネル、`.jds` 文字列リテラル & JSON、`dlopen(libssl)` による HTTPS (TLS)。
 11. **[動的 FFI・OpenGL GPU 3D・ネイティブ Vulkan 1.x](FFI-OpenGL-and-Vulkan-ja)** — ゼロ静的リンク設計、Rust 風動的 FFI（`ffi_*`）、C ヘッダ自動バインディング生成（`bindgen`）、OpenGL 3D（`gl3d_*`）、動的 Vulkan 1.x（`vk_*` & `vk3d_*`）。
-12. **[WebAssembly 1.0 (`--target wasm32`) & `.jjs` Web フロントエンド](WebAssembly-and-JJS-ja)** — Zero-LLVM / Zero-Emscripten の `.wasm` 直接出力（約 455 B〜955 B）、JS 風 `.jjs` 構文、`--web-out <dir>` バンドラ、および 233 B デコイ専用 `app.wasm`＋サーバー側 `FWM5` X25519 `.firwasm` ストリーミング V5・ライブ透かし（`--fir-shield`）＆ `--target wasm32 --fir-enclave` `POST /rpc`（ブラウザ内機密ロジック `0 B`）。
+12. **[WebAssembly 1.0 (`--target wasm32`) & `.jjs` Web フロントエンド](WebAssembly-and-JJS-ja)** — Zero-LLVM / Zero-Emscripten の `.wasm` 直接出力（約 455 B〜955 B）、JS 風 `.jjs` 構文、`--web-out <dir>` バンドラ、および 233 B デコイ専用 `app.wasm`＋サーバー側 `FWM5` X25519 `.firwasm` ストリーミング V5・128-bit Tardos 結託耐性電子透かし（`--fir-shield`）＆ `--target wasm32 --fir-enclave` `POST /rpc`（ブラウザ内機密ロジック `0 B`）。
 13. **[パッケージマネージャ (`styx`)](Package-Manager-ja)** — `judeccaFIR styx`（互換エイリアス `pkg`）、`judecca.toml` / `judecca.lock`、ローカル＆Git 依存管理、`E5001` / `E5002` 改ざん検知。
-14. **[ツール・IDE・セルフホスティング](Tools-and-IDE-ja)** — ネイティブ Studio、対話型ウィザード、組み込み LSP 3.17 サーバー（`judeccaFIR lsp`）、`bindgen`、`firl-keygen`、`firl-trace-watermark`、VS Code 拡張、および Rust 0% の `v1.4.15` 自己再ビルド＆`--forge-seed` 手続き的コンパイラ合成（`B1 == B2` 不動点）。
+14. **[ツール・IDE・セルフホスティング](Tools-and-IDE-ja)** — ネイティブ Studio、対話型ウィザード、組み込み LSP 3.17 サーバー（`judeccaFIR lsp`）、`bindgen`、`firl-keygen`、`firl-trace-watermark`、VS Code 拡張、および Rust 0% の `v1.4.16` 自己再ビルド＆`--forge-seed` 手続き的コンパイラ合成（`B1 == B2` 不動点）。

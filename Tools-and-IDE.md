@@ -1,6 +1,6 @@
 [日本語](Tools-and-IDE-ja) · **English** · [한국어](Tools-and-IDE-ko)
 
-# Tools, IDE & Self-Hosting (`v1.4.15`)
+# Tools, IDE & Self-Hosting (`v1.4.16`)
 
 ## Built-In Native Compiler Studio (`judeccaFIR gui`) & Interactive Wizard (`judeccaFIR`)
 
@@ -76,9 +76,9 @@ A lightweight local web playground for writing code, live-transpiling across all
 python3 tools/fir-studio/studio.py
 ```
 
-## Forensic Watermark Tracing (`judeccaFIR firl-trace-watermark`, `v1.4.11`)
+## Forensic Watermark Tracing (`judeccaFIR firl-trace-watermark`, `v1.4.11` / 128-Bit Tardos `v1.4.16`)
 
-When distributing Tier 2 Native Streaming V5 (`FBN5`) or Web WASM V5 (`FWM5`) builds, `firl-serve` and `firl-web-serve` stamp a unique live customer watermark into each delivered payload in server RAM. If a customer dumps a decrypted binary or `.wasm` from memory and leaks it, `firl-trace-watermark` extracts the embedded watermark and identifies the exact leaking customer token or `user_id` for immediate revocation:
+When distributing Tier 2 Native Streaming V5 (`FBN5`) or Web WASM V5 (`FWM5`) builds, `firl-serve` and `firl-web-serve` embed **128 binary Tardos collusion-resistant fingerprint sites** (`v1.4.16`: dual-opcode variants `ADD`/`ADD_B`, `XOR`/`XOR_B`, `SUB`/`SUB_B` inside encrypted `FBN5` Poly-VM bytecode; 128 live secret-pair sites inside `FWM5` WASM) into each delivered payload in server RAM. Even if two colluding customers (Alice + Bob) diff their copies and wipe/scramble every differing byte while preserving execution, the ~64 identical positions survive intact and `firl-trace-watermark` attributes both single leakers and 2-user colluders via integer Z-score (`Z >= +3.80σ`, zero `libm`, zero false accusations across innocent users) for immediate revocation:
 
 ```bash
 ./judeccaFIR firl-trace-watermark leaked_dump.bin --tokens tokens.txt
@@ -87,32 +87,32 @@ When distributing Tier 2 Native Streaming V5 (`FBN5`) or Web WASM V5 (`FWM5`) bu
 
 ## 100% Rust-Free Self-Hosting (`compiler-self/`) & Private Compiler Forging (`--forge-seed`)
 
-As of `v1.4.15`, the `main` branch contains **0 Rust files** and the compiler core uses **0 LLVM**. The entire compiler is written in **20 pure `.jud` modules (865 compiled functions; runtime-verified Linux x86_64 ELF64 and WebAssembly 1.0 `.wasm`, plus experimental/stub container emitters for Windows PE32+ `.exe`, ARM64 Linux ELF64, and Apple Silicon ARM64 Mach-O)** that rebuild themselves into a byte-identical standalone binary (`libc.so.6` only; official builds without `--forge-seed` are 100% bit-identical for all users for public reproducible SHA-256 verification, while `--forge-seed` builds procedurally synthesize a structurally unique compile-time profile into a private compiler and still verify `B1 == B2` for your seed). *(Note: native Linux `--fir` and `--with-stdlib` builds lower code to temporary C (`0600`) and compile it using the system `cc`.)*
+As of `v1.4.16`, the `main` branch contains **0 Rust files** and the compiler core uses **0 LLVM**. The entire compiler is written in **20 pure `.jud` modules (865 compiled functions; runtime-verified Linux x86_64 ELF64 and WebAssembly 1.0 `.wasm`, plus experimental/stub container emitters for Windows PE32+ `.exe`, ARM64 Linux ELF64, and Apple Silicon ARM64 Mach-O)** that rebuild themselves into a byte-identical standalone binary (`libc.so.6` only; official builds without `--forge-seed` are 100% bit-identical for all users for public reproducible SHA-256 verification, while `--forge-seed` builds procedurally synthesize a structurally unique compile-time profile into a private compiler and still verify `B1 == B2` for your seed). *(Note: native Linux `--fir` and `--with-stdlib` builds lower code to temporary C (`0600`) and compile it using the system `cc`.)*
 
-| Forensic Check | Verified Result (`v1.4.15`) |
+| Forensic Check | Verified Result (`v1.4.16`) |
 |---|---|
 | `ldd judeccaFIR` | `libc.so.6` only (zero static GUI/crypto/LLVM linkage) |
 | `nm -C` Rust symbols | **0** (`865` pure `judecca_fn_*` functions) |
 | `strings` Rust artifacts | **0** |
-| Official self-rebuild fixed point (`B1 == B2`) | `sha256(B1) == sha256(B2)` = `da47163f3566ed122ff0bc8c3b076073dc4405ac0fdedef1417de1214dd8f423` (bit-identical reproducible public build) |
+| Official self-rebuild fixed point (`B1 == B2`) | `sha256(B1) == sha256(B2)` = `40c6e547420d9ec432b308b666c0feb94f486513e627f6c3f19760f75b39323d` (bit-identical reproducible public build) |
 | Forged compiler fixed point (`--forge-seed`) | `sha256(B1) == sha256(B2)` for your seed (structurally unique private build tool; do not publish) |
 | `rustc`/`cargo` trap test (`exit 99`) | **0 invocations** |
 
 ### Rebuilding the Compiler, Forging a Private Compiler & Running the 8-Test Suite (Zero Rust)
 
 ```bash
-make download-seed   # fetches v1.4.15 judeccaFIR standalone binary
+make download-seed   # fetches v1.4.16 judeccaFIR standalone binary
 make selfhost        # rebuilds ./judeccaFIR from compiler-self/*.jud (official B1 == B2)
 make test            # runs tests/run_tests.sh (all 8 E2E tests in ~12s)
 
-# Optional (v1.4.12+ / procedural synthesis in v1.4.15): Forge your own structurally unique private compiler (do NOT publish ./my_judeccaFIR)
+# Optional (v1.4.12+ / procedural synthesis in v1.4.15–v1.4.16): Forge your own structurally unique private compiler (do NOT publish ./my_judeccaFIR)
 ./judeccaFIR selfc build-standalone ./my_judeccaFIR --forge-seed auto --key-out my_forge.seed
 ./my_judeccaFIR --version
-# -> judeccaFIR 1.4.15 (forge=<8-hex>, ...)
+# -> judeccaFIR 1.4.16 (forge=<8-hex>, synth=W4H128, ...)
 ```
 
 > [!IMPORTANT]
-> Treat `./my_judeccaFIR` as a **private build tool** (do not publish it, since it embeds your structural forge constants). See **[Personal Forge (`FIRF1`) & `--forge-seed`](Personal-Forge)** for `v1.4.15` procedural pipeline synthesis (4-stage invertible `WRAP`/`UNWRAP` stack wrappers, 6-round non-linear bijections, seed-varied super-opcode masks & operand layouts), stream/MBA/seal/anti-debug/WASM families, and `.j9` compiler domain binding.
+> Treat `./my_judeccaFIR` as a **private build tool** (do not publish it, since it embeds your structural forge constants). See **[Personal Forge (`FIRF1`) & `--forge-seed`](Personal-Forge)** for `v1.4.15`–`v1.4.16` procedural pipeline synthesis (4-stage invertible `WRAP`/`UNWRAP` stack wrappers, `_fv_owh128` 128-bit Custom-IV SHA-256 custom IVs & masked round constants, seed-varied super-opcode masks & operand layouts), stream/MBA/seal/anti-debug/WASM families, and `.j9` compiler domain binding.
 
 > [!NOTE]
 > **Bootstrap Provenance:** The original Rust stage-0 compiler, independent semantic oracle (`oracle_run`), and 151 Cargo unit tests are preserved intact on the [`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) branch.

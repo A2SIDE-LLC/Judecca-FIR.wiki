@@ -2,12 +2,12 @@
 
 # Personal Forge (`FIRF1`) & Structurally Unique Compiler (`--forge-seed`)
 
-**Personal Forge** binds your sealed `.j9` source files, encrypted bytecode/MBA encodings, and opcode/hostcall permutations to a **256-bit cryptographic `--seed`** (`64` hex characters) — and as of **`v1.4.12`–`v1.4.15`**, `--forge-seed` lets you forge your own **structurally unique private compiler** (`my_judeccaFIR`) using **procedural compile-time synthesis** with **0% Rust** required.
+**Personal Forge** binds your sealed `.j9` source files, encrypted bytecode/MBA encodings, and opcode/hostcall permutations to a **256-bit cryptographic `--seed`** (`64` hex characters) — and as of **`v1.4.12`–`v1.4.16`**, `--forge-seed` lets you forge your own **structurally unique private compiler** (`my_judeccaFIR`) using **procedural compile-time synthesis** with **0% Rust** required.
 
 > [!NOTE]
-> The official published release binary (built without `--forge-seed`) remains **100% bit-identical (`B1 == B2`)** for all users so anyone can independently verify its reproducible SHA-256 digest. Uniqueness comes from your per-build 256-bit `--seed` **and**, in `v1.4.12`–`v1.4.15`, from forging your own private compiler with `--forge-seed` (which also verifies `B1 == B2` fixed-point reproducibility for your seed!).
+> The official published release binary (built without `--forge-seed`) remains **100% bit-identical (`B1 == B2`)** for all users so anyone can independently verify its reproducible SHA-256 digest. Uniqueness comes from your per-build 256-bit `--seed` **and**, in `v1.4.12`–`v1.4.16`, from forging your own private compiler with `--forge-seed` (which also verifies `B1 == B2` fixed-point reproducibility for your seed!).
 
-## Forging a Structurally Unique Private Compiler (`v1.4.12+` / Procedural Synthesis `v1.4.15`)
+## Forging a Structurally Unique Private Compiler (`v1.4.12+` / Procedural Synthesis `v1.4.15`–`v1.4.16`)
 
 ```bash
 # Auto-generate a 256-bit forge seed (requires --key-out <path> with 0600 permissions by default;
@@ -19,15 +19,15 @@
 
 # Inspect the non-secret public Forge Fingerprint
 ./my_judeccaFIR --version
-# -> judeccaFIR 1.4.15 (forge=<8-hex>, ...)
+# -> judeccaFIR 1.4.16 (forge=<8-hex>, synth=W4H128, ...)
 ```
 
-### Compile-Time Procedural Synthesis & Structural Profile Baked Into `my_judeccaFIR` (`v1.4.15`)
+### Compile-Time Procedural Synthesis & Structural Profile Baked Into `my_judeccaFIR` (`v1.4.16`)
 
 | Layer | Compile-Time Procedural Synthesis & Structural Variation |
 |---|---|
-| **VM Stack Wrappers (`WRAP`/`UNWRAP`)** | **Procedural 4-stage invertible stack wrapper synthesis** (`v1.4.15`, replacing the fixed 4-way `F0..F3` switch): composes 4 invertible stages from **6 bijective primitives** (`rotl`, `xor`, `add`, self-inverse `x^=(x>>S)`, `bswap64`, and odd-`mul` with exact inverse) |
-| **6-Round Non-Linear Bijections (`FPVM_BIJ_EQ`/`NE`)** | Procedurally synthesized **6-round non-linear 64-bit bijections** with per-site salt transforming `x == CONST` / `x != CONST` into `P_site(x) == P_site(CONST)` so neither `CONST` nor `E(CONST)` appears in bytecode or CPU registers |
+| **VM Stack Wrappers (`WRAP`/`UNWRAP`)** | **Procedural 4-stage invertible stack wrapper synthesis** (`v1.4.15`+, replacing the fixed 4-way `F0..F3` switch): composes 4 invertible stages from **6 bijective primitives** (`rotl`, `xor`, `add`, self-inverse `x^=(x>>S)`, `bswap64`, and odd-`mul` with exact inverse) |
+| **One-Way 128-Bit Custom-IV SHA-256 (`_fv_owh128`)** | **`v1.4.16`** replaces `v1.4.15`'s invertible 6-round bijection with a **64-round Davies-Meyer Custom-IV SHA-256 one-way hash** (128-bit digest, per-site salt, masked round constants & `--forge-seed`-synthesized custom IVs — zero standard SHA-256 signatures; `--version` tag `synth=W4H128`). High-entropy 64-bit constants cannot be inverted algebraically or via SMT solvers even from decompiled C (`2^64` brute-force required, `2^-128` collision probability, `0%` slowdown on loops/recursion) |
 | **Super-Opcode Masks & Operand Layouts** | Seed-varied super-opcode masks and operand layouts for fused hot patterns (`loc = loc + 1`, `loc +/- CONST`, `if loc <= CONST`, `while loc_a < loc_b`) inside the 64-slot randomized ISA (Tier 1 and Tier 2 PIC) |
 | **Bytecode Stream Decryption** | **4 formulas (`F0`–`F3`)** with compiler-unique multipliers and rotations |
 | **MBA Algebraic Identities** | **4 algebraic identity families (`F0`–`F3`)** |
@@ -38,9 +38,9 @@
 > [!IMPORTANT]
 > **Honest Security & Operational Guidance:**
 > - Treat your forged compiler binary (`my_judeccaFIR`) as a **private build tool** — **do not publish or distribute it**, because it embeds your structural forge constants. Keep `my_forge.seed` (`0600`) in your secure build environment to deterministically re-forge identical compilers across CI or team machines.
-> - Procedural pipeline synthesis + `FPVM_BIJ_EQ`/`NE` defeat fixed-template scripts derived from public source and linear/differential constant tracing, raising single-binary reversing to dedicated SMT/symbolic effort, while offline binaries remain fundamentally reversible with sufficient time/compute — use **Tier 2 V5** (Poly-VM + per-customer live watermarking) and **Tier 3** (`--fir-enclave`) when secret logic must never enter client RAM. See [3-Tier Security, Streaming V5 & Enclave](FIR2-Shield-and-Server-Lease).
+> - Procedural pipeline synthesis + `_fv_owh128` defeat fixed-template scripts derived from public source and algebraic/SMT inversion of high-entropy 64-bit constants (`2^64` brute-force required; tiny 8-bit inputs such as `u8 == 173` remain brute-forceable over 256 values by information theory), while offline binaries remain fundamentally reversible with sufficient time/compute — use **Tier 2 V5** (Poly-VM + 128-bit Tardos collusion-resistant watermarking) and **Tier 3** (`--fir-enclave`) when secret logic must never enter client RAM. See [3-Tier Security, Streaming V5 & Enclave](FIR2-Shield-and-Server-Lease).
 
-## How `FIRF1` Works in `judeccaFIR 1.4.15`
+## How `FIRF1` Works in `judeccaFIR 1.4.16`
 
 Using **Speck128/128-CTR** + **keyed HMAC-SHA256** nonces (introduced in `v1.4.3`, replacing FNV-1a) + **SplitMix64** (implemented in pure JUDECCA inside `compiler-self/fir_forge_self.jud`):
 1. **Dual-Layer `.j9` Sealing (`forge-seal` / `forge-unseal`)**: Encrypts your real source inside invisible Unicode Variation Selectors (`U+FE00..U+FE0F`) authenticated by a 64-bit MAC, while leaving a valid runnable decoy on the surface. As of `v1.4.3`, `build` and `run` **automatically unseal `.j9` inputs** — silently compiling the decoy when the seed (or forged compiler domain) is missing or wrong. Pass `--standard-domain` when sealing with a forged compiler if the `.j9` must also unlock on official `judeccaFIR`.

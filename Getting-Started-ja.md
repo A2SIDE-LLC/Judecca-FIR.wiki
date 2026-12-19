@@ -1,6 +1,6 @@
 **日本語** · [English](Getting-Started) · [한국어](Getting-Started-ko)
 
-# はじめに（`v1.4.15` — Rust 不要）
+# はじめに（`v1.4.16` — Rust 不要）
 
 ## 前提条件
 
@@ -10,23 +10,23 @@
 - **任意**:
   - `libSDL2-2.0.so.0`（Linux）：60 FPS のリアルタイム GUI ウィンドウ表示用（`examples/galaga.jds`。未インストール時はヘッドレス PPM モードへ自動フォールバックします）。
 
-## 1. `v1.4.15` スタンドアロンコンパイラをダウンロード
+## 1. `v1.4.16` スタンドアロンコンパイラをダウンロード
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judeccaFIR --version
-# -> judeccaFIR 1.4.15
+# -> judeccaFIR 1.4.16
 ```
 
-または Linux x86-64 向けリリースアーカイブを直接ダウンロードすることもできます（`--forge-seed` なし・公開再現検証のため全ユーザーで 100% ビット同一、`libc.so.6` のみ依存、Rust 文字列 `0`、`B1 == B2` SHA-256 `da47163f3566ed122ff0bc8c3b076073dc4405ac0fdedef1417de1214dd8f423`）：
+または Linux x86-64 向けリリースアーカイブを直接ダウンロードすることもできます（`--forge-seed` なし・公開再現検証のため全ユーザーで 100% ビット同一、`libc.so.6` のみ依存、Rust 文字列 `0`、`B1 == B2` SHA-256 `40c6e547420d9ec432b308b666c0feb94f486513e627f6c3f19760f75b39323d`）：
 
 ```bash
-curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.4.15/judeccaFIR-v1.4.15-linux-x86_64.tar.gz
-curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.4.15/SHA256SUMS.txt
+curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.4.16/judeccaFIR-v1.4.16-linux-x86_64.tar.gz
+curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.4.16/SHA256SUMS.txt
 sha256sum -c SHA256SUMS.txt --ignore-missing
-tar -xzf judeccaFIR-v1.4.15-linux-x86_64.tar.gz
+tar -xzf judeccaFIR-v1.4.16-linux-x86_64.tar.gz
 ```
 
 > [!NOTE]
@@ -34,7 +34,7 @@ tar -xzf judeccaFIR-v1.4.15-linux-x86_64.tar.gz
 
 ## 2. 60 秒クイックスタート
 
-### CLI なしで始める：ネイティブ Studio & 対話型ウィザード（`v1.4.15`）
+### CLI なしで始める：ネイティブ Studio & 対話型ウィザード（`v1.4.16`）
 ```bash
 # 内蔵ネイティブデスクトップ・コンパイラ Studio を起動（ブラウザ不要、libc.so.6 のみ）
 ./judeccaFIR gui
@@ -125,13 +125,13 @@ make galaga
 make selfhost
 make test
 
-# 任意 (v1.4.12+): 自分専用の構造固有プライベートコンパイラを鍛造（※ ./my_judeccaFIR は公開禁止）
+# 任意 (v1.4.12+ / v1.4.15–v1.4.16 手続き的合成): 自分専用の構造固有プライベートコンパイラを鍛造（※ ./my_judeccaFIR は公開禁止）
 ./judeccaFIR selfc build-standalone ./my_judeccaFIR --forge-seed auto --key-out my_forge.seed
 ./my_judeccaFIR --version
-# -> judeccaFIR 1.4.15 (forge=<8-hex>, ...)
+# -> judeccaFIR 1.4.16 (forge=<8-hex>, synth=W4H128, ...)
 ```
 
-## 3. 実践エンドツーエンドレシピ（`v1.4.15`）
+## 3. 実践エンドツーエンドレシピ（`v1.4.16`）
 
 ### レシピ 1：ゼロ静的リンク Vulkan 3D アプリ（`vk3d_light` + `vk3d_open` + `vk3d_key_down`）
 
@@ -221,7 +221,7 @@ KEY="$(openssl rand -hex 32)"
 
 # 3) シンボル辞書とライセンス注記を用意
 printf 'alpha\nbravo\ncharlie\ndelta\n' > words.txt
-printf 'License: Commercial; Build: v1.4.15\n' > NOTICE.txt
+printf 'License: Commercial; Build: v1.4.16\n' > NOTICE.txt
 
 # 4) Tier 1 強化ネイティブバイナリをビルド（Poly-VM v4 + MBA v2、生インライン syscall、準同型アフィンスタック）
 ./judeccaFIR build hello.jds --fir \
@@ -237,7 +237,7 @@ printf 'License: Commercial; Build: v1.4.15\n' > NOTICE.txt
 
 ### レシピ 4：ハードニング済み WebAssembly サイト（Tier 2 Web WASM V5 `FWM5` + X25519 + ライブ電子透かし + 厳格 CSP）
 
-認証済み `/api/lease-proof` 背後のオリジン固定 `firl-web-serve`（エフェメラル X25519 鍵交換により `session_key` を `/lease` JSON に一切含めず、サーバー RAM 内でユーザー別 10 バイト SLEB128 分割定数透かしを刻印、アカウント別レート制限対応）と `'unsafe-eval'` を含まない厳格な CSP を組み合わせた保護 `.wasm` バンドル（**ユーザー関数 0 B の 233 B デコイ専用 `app.wasm`** ＋ **`FWM5` AEAD `.firwasm` / `payload.enc`**）を配備します。
+認証済み `/api/lease-proof` 背後のオリジン固定 `firl-web-serve`（エフェメラル X25519 鍵交換により `session_key` を `/lease` JSON に一切含めず、サーバー RAM 内で `v1.4.16` 128 か所のライブ Tardos 秘密ペア結託耐性透かしを刻印、アカウント別レート制限対応）と `'unsafe-eval'` を含まない厳格な CSP を組み合わせた保護 `.wasm` バンドル（**ユーザー関数 0 B の 233 B デコイ専用 `app.wasm`** ＋ **`FWM5` AEAD `.firwasm` / `payload.enc`**）を配備します。
 
 ```bash
 KEY="$(openssl rand -hex 32)"
@@ -263,14 +263,14 @@ KEY="$(openssl rand -hex 32)"
 Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://app.example.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'
 ```
 
-## CLI コマンドリファレンス（`judeccaFIR 1.4.15`）
+## CLI コマンドリファレンス（`judeccaFIR 1.4.16`）
 
 | コマンド | 説明 |
 |---|---|
 | `judeccaFIR` / `judeccaFIR wizard` | TTY 上で引数なし実行すると対話型ターミナルウィザードを起動（KO/EN/JA、`L` で切替、非 TTY スクリプトでは `Usage:` のみ出力） |
 | `judeccaFIR gui [--size WxH] [--web [--port N]]` | 内蔵ネイティブ・コンパイラ Studio を起動（4 タブ・コードエディタ・5 ターゲットビルド・ライブ 2FA・オフライン QR/TOTP、ヘッドレスサーバー向け `--web`、詳細：[ネイティブ Studio & 対話型ウィザード](Native-Studio-and-Wizard-ja)） |
 | `judeccaFIR --help` / `-h` / `help` | CLI ヘルプ全体を表示して終了コード `0` で終了 |
-| `judeccaFIR --version` | スタンドアロンコンパイラのバージョンを表示（`judeccaFIR 1.4.15`、`--forge-seed` ビルドでは非秘密の公開 Forge フィンガープリント `forge=<8-hex>, ...` を併記） |
+| `judeccaFIR --version` | スタンドアロンコンパイラのバージョンを表示（`judeccaFIR 1.4.16`、`--forge-seed` ビルドでは非秘密の公開 Forge フィンガープリント `forge=<8-hex>, synth=W4H128, ...` を併記） |
 | `judeccaFIR init <dir>` | 新しい `.jds` スタータープロジェクトの雛形を生成 |
 | `judeccaFIR styx <init\|add\|remove\|install\|list\|build\|run\|publish\|search>` | `judecca.toml` / `judecca.lock`・公式レジストリ `https://jud.a2side.com` 対応のゼロ依存パッケージマネージャ（互換エイリアス `pkg`、詳細：[パッケージマネージャ](Package-Manager-ja)） |
 | `judeccaFIR lsp` | JSON-RPC 2.0 stdio 上で動作する Rust 0% 組み込み LSP 3.17 サーバー（診断 `E1001`–`E1005`・ホバー・定義ジャンプ・補完・`documentSymbol`、詳細：[ツール・IDE](Tools-and-IDE-ja)） |
@@ -278,9 +278,9 @@ Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval
 | `judeccaFIR fmt <file> [-w\|--write]` | 正規 `.jds` フォーマッタ |
 | `judeccaFIR run <file> [--with-stdlib] [--function <name>] [--print-result]` | `.jds` / `.jai` / `.jud` / `.j9` をコンパイルして実行（`v1.4.3` では `.j9` を自動開封し、シード欠如・不一致時は静かにデコイを実行） |
 | `judeccaFIR build <file> [--with-stdlib] [--function <name>] [--embed-note <text>\|--embed-note-file <path>] [--sym-dict <file>] -o <out>` | ネイティブ ELF64 実行ファイルをビルド（任意で標準ライブラリ、`JNOTE1` メタデータノート、1:1 内部シンボル辞書リマップを適用） |
-| `judeccaFIR build <file> --fir [--shield=max\|stealth] [--with-stdlib] [--external-key --key-out <path>] [--print-key-unsafe] [--fir-lease <host:port>] [--fir-on-the-fly] [--enc-strings] [--2fa-local\|--2fa-discord] [--target linux-x86_64\|windows-x86_64\|aarch64-linux\|aarch64-macos] [--allow-experimental-stub] -o <out>` | **Tier 1** のオフライン Linux ビルドは **Poly-VM v4**（生インライン x86-64 syscall で `LD_PRELOAD` フック無効化、準同型アフィンスタック `E(v) = (v * A + B) mod 2^64`、高速暗号化 `.rodata` 復号により `15×` → 約 `4–6×` へ速度回復、関数別 `HMAC-SHA256` 鍵、二重 MBA、64 スロット computed-goto）へコンパイル。**Tier 2** は鍵埋め込みゼロの `--external-key`（`v1.4.11` 既定で `--key-out <path>` `0600` 必須、`stderr` 出力には `--print-key-unsafe` 明示が必要）と `--fir-lease` **ネイティブストリーミング V5**（`FBN5` `.firbin` — フリースタンディング PIC Poly-VM v4＋生インライン syscall ランナー＋顧客別ライブ電子透かし）を提供。非 Linux ネイティブは `--allow-experimental-stub` 必須の実験的／スタブ出力（詳細：[3 層セキュリティ・ストリーミング V5・エンクレーブ](FIR2-Shield-and-Server-Lease-ja)）。 |
+| `judeccaFIR build <file> --fir [--shield=max\|stealth] [--with-stdlib] [--external-key --key-out <path>] [--print-key-unsafe] [--fir-lease <host:port>] [--fir-on-the-fly] [--enc-strings] [--2fa-local\|--2fa-discord] [--target linux-x86_64\|windows-x86_64\|aarch64-linux\|aarch64-macos] [--allow-experimental-stub] -o <out>` | **Tier 1** のオフライン Linux ビルドは **Poly-VM v4 + `_fv_owh128`**（生インライン x86-64 syscall で `LD_PRELOAD` フック無効化、準同型アフィンスタック `E(v) = (v * A + B) mod 2^64`、`v1.4.16` 真の一方向 128-bit カスタム IV SHA-256 定数比較、スーパーオペコード融合、高速暗号化 `.rodata` 復号により `15×` → 約 `4–6×` へ速度回復、関数別 `HMAC-SHA256` 鍵、二重 MBA、64 スロット computed-goto）へコンパイル。**Tier 2** は鍵埋め込みゼロの `--external-key`（`v1.4.11` 既定で `--key-out <path>` `0600` 必須、`stderr` 出力には `--print-key-unsafe` 明示が必要）と `--fir-lease` **ネイティブストリーミング V5**（`FBN5` `.firbin` — フリースタンディング PIC Poly-VM v4＋生インライン syscall ランナー＋`v1.4.16` 128-bit Tardos 結託耐性電子透かし）を提供。非 Linux ネイティブは `--allow-experimental-stub` 必須の実験的／スタブ出力（詳細：[3 層セキュリティ・ストリーミング V5・エンクレーブ](FIR2-Shield-and-Server-Lease-ja)）。 |
 | `judeccaFIR build <file> --fir-enclave [--enclave-export <fn1,fn2>] [--enclave-sign-key-hex <hex>] [--key-out <path>] [--print-key-unsafe] -o <out>` | （`v1.4.7` 以降、**Tier 3**）純粋な機密関数を `0600` `HMAC-SHA256` 署名付き `.firsrv` v3 バンドル（`FIR_ENCLAVE_FLAG_PUBLIC` 公開許可リスト付き）へコンパイルして `firl-serve` / `firl-web-serve`（ゼロ syscall・100 万命令フューエル制限サンドボックス＋アカウント別レート制限）で実行し、クライアント内機密コードを **0 バイト** に保つ。`v1.4.11` より自動生成鍵は既定で `--key-out <path>`（`0600`）が必須（`stderr` 出力には `--print-key-unsafe` 必須） |
-| `judeccaFIR build <file.jds\|file.jjs> --target wasm32 [--fir-shield \| --fir-enclave] [-o <out.wasm> \| --web-out <dir>]` | Zero-LLVM の WebAssembly 1.0 `.wasm` バイナリ（約 455 B～955 B）または `app.wasm` + `loader.js` + `index.html` バンドルを生成；`v1.4.11` の `--fir-shield`（**Tier 2 Web WASM V5 `FWM5`**）は **233 B のデコイ専用 `app.wasm`** ＋分割定数難読化 `.firwasm` / `payload.enc` ＋エフェメラル X25519 `loader.js`（`/lease` JSON に `session_key` を一切載せず、サーバー RAM でユーザー別 10 バイト SLEB128 透かし刻印）を出力（詳細：[WebAssembly 1.0 & `.jjs`](WebAssembly-and-JJS-ja)） |
+| `judeccaFIR build <file.jds\|file.jjs> --target wasm32 [--fir-shield \| --fir-enclave] [-o <out.wasm> \| --web-out <dir>]` | Zero-LLVM の WebAssembly 1.0 `.wasm` バイナリ（約 455 B～955 B）または `app.wasm` + `loader.js` + `index.html` バンドルを生成；`--fir-shield`（**Tier 2 Web WASM V5 `FWM5`**）は **233 B のデコイ専用 `app.wasm`** ＋分割定数難読化 `.firwasm` ＋エフェメラル X25519 `loader.js`（`/lease` JSON に `session_key` を一切載せず、サーバー RAM で `v1.4.16` 128 か所のライブ Tardos 秘密ペア結託耐性透かし刻印）を出力（詳細：[WebAssembly 1.0 & `.jjs`](WebAssembly-and-JJS-ja)） |
 | `judeccaFIR transpile <in> <jud\|j9\|ghost> <out>` | 構文ティア間を可逆変換 |
 | `judeccaFIR forge-seal <real> <decoy> <seed64hex> <out.j9> [--standard-domain]` | 実行可能なデコイ `.j9` の内部に本物のソースを不可視封印（`v1.4.3` 以降は鍵付き HMAC-SHA256 ナンスを使用；`v1.4.12` では `--standard-domain` 未指定時に鍛造コンパイラ・ドメインへ結合） |
 | `judeccaFIR forge-unseal <sealed.j9> <seed64hex> <out>` | `.j9` の封印を解除（所有者のシードなら本物のソース、それ以外はデコイを復元） |
@@ -289,7 +289,7 @@ Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval
 | `judeccaFIR poly-vm <seed-hex>` | （`v1.3.0`）`<seed-hex>` から 46 オペコードの Fisher-Yates 多態 VM 置換を生成 |
 | `judeccaFIR bindgen <header.h> <libname> [-o out.jds]` | （`v1.3.0`）C ヘッダファイルから `.jds` 動的 FFI バインディングを自動生成（詳細：[動的 FFI・OpenGL 3D・Vulkan 1.x](FFI-OpenGL-and-Vulkan-ja)） |
 | `judeccaFIR firl-keygen` | （`v1.4.7`）`firl-serve` 用の X25519（RFC 7748）サーバー鍵ペアを生成 |
-| `judeccaFIR firl-trace-watermark <leaked-file> [--tokens <path> \| --users <path>]` | （`v1.4.11`）流出したネイティブ RAM ダンプまたは `.wasm` から埋め込み済みの顧客別電子透かしを抽出し、流出した顧客トークンまたは `user_id` を即座に特定して失効処理へ繋げるフォレンジックツール |
-| `judeccaFIR firl-serve --bind <addr:port> ... [--user-tokens-file <path>] [--allow-unbound-tokens] [--allow-static-key-lease] [--enclave-sign-key-hex <hex>] [--allow-unsigned-enclave] [--allow-fn <id>] [--max-requests N]` | **ネイティブストリーミング V5（`FBN5`）＆エンクレーブ** TCP サーバーを起動（純 C11 エフェメラル X25519 + HKDF-SHA256 + AEAD、`bin_id` 拘束トークン ACL、PIC Poly-VM v4 配信＋顧客別ライブ透かし（`wm_bc_mask`＋分割定数シェア）、Tier 3 署名付き `.firsrv` v3 エンクレーブ RPC、IP 制限に加えトークン単位レート制限＆高速列挙異常検知） |
-| `judeccaFIR firl-web-serve --bind <addr:port> ... --origin <origin> [--proof-secret <secret>] [--enclave-sign-key-hex <hex>] [--allow-unsigned-enclave] [--ttl <sec>] [--rate-limit <n>]` | ブラウザ向け **Web WASM V5（`FWM5`）＆エンクレーブ** Web サーバーを起動（エフェメラル X25519 鍵交換により `/lease` JSON に `session_key` を非露出、サーバー RAM でユーザー別 10 バイト SLEB128 分割定数透かし刻印、Tier 3 署名付き `.firsrv` v3 `POST /rpc`、IP 制限に加え `user_id` 単位レート制限＆高速列挙異常検知、定数時間 `fir_ct_eq`、Slowloris 5 秒デッドライン） |
+| `judeccaFIR firl-trace-watermark <leaked-file> [--tokens <path> \| --users <path>]` | （`v1.4.11` / Tardos `v1.4.16`）流出したネイティブ RAM ダンプまたは `.wasm` から埋め込み済みの顧客別電子透かし・128-bit Tardos 結託耐性フィンガープリントを抽出し、単独漏洩および 2 人結託漏洩を整数 Z スコア（`Z >= +3.80σ`、`libm` 不使用、誤告発ゼロ）で帰属特定するフォレンジックツール |
+| `judeccaFIR firl-serve --bind <addr:port> ... [--user-tokens-file <path>] [--allow-unbound-tokens] [--allow-static-key-lease] [--enclave-sign-key-hex <hex>] [--allow-unsigned-enclave] [--allow-fn <id>] [--max-requests N]` | **ネイティブストリーミング V5（`FBN5`）＆エンクレーブ** TCP サーバーを起動（純 C11 エフェメラル X25519 + HKDF-SHA256 + AEAD、`bin_id` 拘束トークン ACL、PIC Poly-VM v4 配信＋`v1.4.16` 128-bit Tardos 二重オペコード結託耐性フィンガープリント、Tier 3 署名付き `.firsrv` v3 エンクレーブ RPC、IP 制限に加えトークン単位レート制限＆高速列挙異常検知） |
+| `judeccaFIR firl-web-serve --bind <addr:port> ... --origin <origin> [--proof-secret <secret>] [--enclave-sign-key-hex <hex>] [--allow-unsigned-enclave] [--ttl <sec>] [--rate-limit <n>]` | ブラウザ向け **Web WASM V5（`FWM5`）＆エンクレーブ** Web サーバーを起動（エフェメラル X25519 鍵交換により `/lease` JSON に `session_key` を非露出、サーバー RAM で `v1.4.16` 128 か所のライブ Tardos 秘密ペア透かし刻印、Tier 3 署名付き `.firsrv` v3 `POST /rpc`、IP 制限に加え `user_id` 単位レート制限＆高速列挙異常検知、定数時間 `fir_ct_eq`、Slowloris 5 秒デッドライン） |
 | `judeccaFIR selfc build-standalone <out> [--self-dir <dir>] [--driver-c <file>] [--forge-seed <64-hex\|auto>] [--key-out <path>] [--print-key-unsafe]` | `compiler-self/*.jud` から `judeccaFIR` 自身を Rust 0% で再ビルド（`B1 == B2`）；`v1.4.12` では `--forge-seed` で構造固有プロファイルを非公開コンパイラへ焼き込み可能（`--forge-seed auto` は既定で `0600` `--key-out` 必須、詳細：[Personal Forge](Personal-Forge-ja)） |
