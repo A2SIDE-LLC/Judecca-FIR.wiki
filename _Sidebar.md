@@ -1,4 +1,4 @@
-### Judecca FIR Wiki (`v1.4.16`)
+### Judecca FIR Wiki (`v1.5.0`)
 
 [EN](Home-en) · [한국어](Home-ko) · [日本語](Home)
 
@@ -18,6 +18,7 @@
 - [パッケージマネージャ (`styx`)](Package-Manager-ja)
 
 **Security & 2FA**
+- [Variant Forge (`.jvar` Mode A / B)](Variant-Forge-ja)
 - [Personal Forge (FIRF1)](Personal-Forge-ja)
 - [3 層セキュリティ・ストリーミング V5・エンクレーブ](FIR2-Shield-and-Server-Lease-ja)
 
@@ -48,6 +49,7 @@
 - [Package Manager (`styx`)](Package-Manager)
 
 **Security & 2FA**
+- [Variant Forge (`.jvar` Mode A / B)](Variant-Forge)
 - [Personal Forge (FIRF1)](Personal-Forge)
 - [3-Tier Security, Streaming V5 & Enclave](FIR2-Shield-and-Server-Lease)
 
@@ -78,6 +80,7 @@
 - [패키지 매니저 (`styx`)](Package-Manager-ko)
 
 **보안 & 2FA**
+- [Variant Forge (`.jvar` Mode A / B)](Variant-Forge-ko)
 - [Personal Forge (FIRF1)](Personal-Forge-ko)
 - [3티어 보안, 스트리밍 V5 & 엔클레이브](FIR2-Shield-and-Server-Lease-ko)
 

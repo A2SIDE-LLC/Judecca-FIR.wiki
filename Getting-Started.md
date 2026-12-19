@@ -1,6 +1,6 @@
 [日本語](Getting-Started-ja) · **English** · [한국어](Getting-Started-ko)
 
-# Getting Started (`v1.4.16` — No Rust Required)
+# Getting Started (`v1.5.0` — No Rust Required)
 
 ## Prerequisites
 
@@ -10,23 +10,23 @@
 - **Optional**:
   - `libSDL2-2.0.so.0` (Linux) for live 60 FPS GUI windows (`examples/galaga.jds`, falls back automatically to headless PPM mode if absent).
 
-## 1. Download the `v1.4.16` Standalone Compiler
+## 1. Download the `v1.5.0` Standalone Compiler
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judeccaFIR --version
-# -> judeccaFIR 1.4.16
+# -> judeccaFIR 1.5.0
 ```
 
-Or download the standalone Linux x86-64 release archive directly (built without `--forge-seed` — 100% bit-identical for all users for public reproducible verification; `libc.so.6` only, `0` Rust strings, `B1 == B2` SHA-256 `40c6e547420d9ec432b308b666c0feb94f486513e627f6c3f19760f75b39323d`):
+Or download the standalone Linux x86-64 release archive directly (built without `--forge-seed` or `--variant` — 100% bit-identical for all users for public reproducible verification; `libc.so.6` only, `0` Rust strings, `B1 == B2` SHA-256 `c35c0fbaf83ce9fd88e8733b333e41ca1c3ec94ca48cae8f25d941d3798bddad`):
 
 ```bash
-curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.4.16/judeccaFIR-v1.4.16-linux-x86_64.tar.gz
-curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.4.16/SHA256SUMS.txt
+curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.5.0/judeccaFIR-v1.5.0-linux-x86_64.tar.gz
+curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.5.0/SHA256SUMS.txt
 sha256sum -c SHA256SUMS.txt --ignore-missing
-tar -xzf judeccaFIR-v1.4.16-linux-x86_64.tar.gz
+tar -xzf judeccaFIR-v1.5.0-linux-x86_64.tar.gz
 ```
 
 > [!NOTE]
@@ -34,7 +34,7 @@ tar -xzf judeccaFIR-v1.4.16-linux-x86_64.tar.gz
 
 ## 2. 60-Second Quickstart
 
-### Zero-CLI Start: Native Compiler Studio & Interactive Wizard (`v1.4.16`)
+### Zero-CLI Start: Native Compiler Studio & Interactive Wizard (`v1.5.0`)
 ```bash
 # Open the built-in native desktop Compiler Studio (zero browser, libc.so.6 only)
 ./judeccaFIR gui
@@ -119,19 +119,24 @@ make galaga
 ./galaga
 ```
 
-### Rebuild the Compiler Itself (0% Rust), Forge a Private Compiler & Run All 8 Tests
+### Rebuild the Compiler Itself (0% Rust), Spawn a Private Variant (`.jvar`) & Run All 8 Tests
 ```bash
 # Official bit-identical rebuild (B1 == B2) & test suite
 make selfhost
 make test
 
-# Optional (v1.4.12+ / procedural synthesis in v1.4.15–v1.4.16): Forge your own structurally unique private compiler (do NOT publish ./my_judeccaFIR)
+# v1.5.0 Variant Forge: private 0600 blueprint -> Mode A compiler or Mode B derivative language
+./judeccaFIR variant-init my_secret.jvar --topology auto --hash auto --bc-framing auto --wrap-steps 6 --mix-rounds 4
+./judeccaFIR selfc build-standalone ./my_compiler --variant my_secret.jvar
+./judeccaFIR spawn-variant --variant my_secret.jvar --name nova --ext .nv --dialect auto --out-dir ./nova-lang
+
+# Or lightweight --forge-seed procedural synthesis (do NOT publish ./my_judeccaFIR)
 ./judeccaFIR selfc build-standalone ./my_judeccaFIR --forge-seed auto --key-out my_forge.seed
 ./my_judeccaFIR --version
-# -> judeccaFIR 1.4.16 (forge=<8-hex>, synth=W4H128, ...)
+# -> judeccaFIR 1.5.0 (forge=<8-hex>, synth=W4H128, ...)
 ```
 
-## 3. Practical End-to-End Recipes (`v1.4.16`)
+## 3. Practical End-to-End Recipes (`v1.5.0`)
 
 ### Recipe 1: Zero-Linkage Vulkan 3D App (`vk3d_light` + `vk3d_open` + `vk3d_key_down`)
 
@@ -221,7 +226,7 @@ KEY="$(openssl rand -hex 32)"
 
 # 3) Prepare a symbol dictionary and neutral license notice
 printf 'alpha\nbravo\ncharlie\ndelta\n' > words.txt
-printf 'License: Commercial; Build: v1.4.16\n' > NOTICE.txt
+printf 'License: Commercial; Build: v1.5.0\n' > NOTICE.txt
 
 # 4) Build a Tier 1 hardened native binary (Hardened Poly-VM v4 + MBA v2, raw inline syscalls, affine stack)
 ./judeccaFIR build hello.jds --fir \
@@ -263,14 +268,14 @@ Configure your reverse proxy serving `dist_web/` with a strict CSP header (no `'
 Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://app.example.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'
 ```
 
-## CLI Command Reference (`judeccaFIR 1.4.16`)
+## CLI Command Reference (`judeccaFIR 1.5.0`)
 
 | Command | Description |
 |---|---|
 | `judeccaFIR` / `judeccaFIR wizard` | Auto-launches the interactive terminal wizard on a TTY (KO/EN/JA, `L` to switch); prints `Usage:` cleanly in non-TTY scripts |
 | `judeccaFIR gui [--size WxH] [--web [--port N]]` | Launch the built-in Native Compiler Studio (4 tabs, code editor, 5-target build, live 2FA, offline QR/TOTP; `--web` for headless servers; see [Native Studio & Interactive Wizard](Native-Studio-and-Wizard)) |
 | `judeccaFIR --help` / `-h` / `help` | Print full CLI usage and exit `0` |
-| `judeccaFIR --version` | Print standalone compiler version (`judeccaFIR 1.4.16`, plus non-secret public Forge Fingerprint `forge=<8-hex>, synth=W4H128, ...` on `--forge-seed` builds) |
+| `judeccaFIR --version` | Print standalone compiler version (`judeccaFIR 1.5.0`, plus non-secret public Forge/Variant fingerprint on `--forge-seed`/`--variant` builds) |
 | `judeccaFIR init <dir>` | Scaffold a new `.jds` starter project |
 | `judeccaFIR styx <init\|add\|remove\|install\|list\|build\|run\|publish\|search>` | Zero-dependency package manager with `judecca.toml` / `judecca.lock` and default registry `https://jud.a2side.com` (alias `pkg`; see [Package Manager](Package-Manager)) |
 | `judeccaFIR lsp` | Built-in zero-Rust LSP 3.17 server over JSON-RPC 2.0 stdio (diagnostics `E1001`–`E1005`, hover, definition, completion, `documentSymbol`; see [Tools & IDE](Tools-and-IDE)) |
@@ -292,4 +297,6 @@ Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval
 | `judeccaFIR firl-trace-watermark --dump <file> --key-hex <hex> --user-tokens-file <path>` | (`v1.4.11` / Tardos `v1.4.16`) Extract embedded customer watermark or 128-bit Tardos collusion-resistant fingerprint from a leaked native RAM dump or leaked `.wasm` and attribute single leakers and 2-user colluders via integer Z-score (`Z >= +3.80σ`, zero `libm`, zero false accusations) |
 | `judeccaFIR firl-serve --bind <addr:port> ... [--user-tokens-file <path>] [--allow-unbound-tokens] [--allow-static-key-lease] [--enclave-sign-key-hex <hex>] [--allow-unsigned-enclave] [--allow-fn <id>] [--max-requests N]` | Start the **Watermarked Streaming V5 & Enclave** TCP server (`FBN5` Poly-VM v4 PIC `.firbin` streaming over ephemeral X25519 + HKDF-SHA256 + AEAD with `v1.4.16` 128-bit Tardos dual-opcode collusion-resistant fingerprinting, per-`bin_id` token ACLs `<user>:<token>@<bin_id>` / `@*`, Tier 3 signed `.firsrv` v3 enclave sandbox RPC with `--allow-fn` and per-token RPC rate limits + enumeration alerts; non-blocking `poll()` loop with idle timeouts) |
 | `judeccaFIR firl-web-serve --bind <addr:port> ... --origin <origin> [--proof-secret <secret>] [--enclave-sign-key-hex <hex>] [--allow-unsigned-enclave] [--ttl <sec>] [--rate-limit <n>]` | Start the browser-facing **Streaming V5 & Enclave** server (`FWM5` `.firwasm` ephemeral X25519 key exchange with no `session_key` in `/lease` JSON and `v1.4.16` 128 live Tardos secret-pair fingerprint sites, `"JUDECCA-WEB-LEASE-V3\0"`, Tier 3 signed `.firsrv` v3 `POST /rpc` `"JUDECCA-WEB-RPC-V3\0"` with per-`user_id` RPC rate limits + enumeration alerts, keyed **HMAC-SHA256** proof verification, OS CSPRNG IP-bound nonces, HTTP/FIRL smuggling rejection, constant-time `fir_ct_eq`, 5s Slowloris deadline, per-IP HTTP 429 rate limiting) |
-| `judeccaFIR selfc build-standalone <out> [--self-dir <dir>] [--driver-c <file>] [--forge-seed <64-hex\|auto>] [--key-out <path>] [--print-key-unsafe]` | Rebuild `judeccaFIR` itself from `compiler-self/*.jud` with 0% Rust (`B1 == B2`); as of `v1.4.12`, `--forge-seed` bakes a structurally unique compile-time profile into your private compiler (`--forge-seed auto` requires `0600` `--key-out` by default; see [Personal Forge](Personal-Forge)) |
+| `judeccaFIR variant-init <out.jvar> [--name ...] [--ext ...] [--dialect auto\|none] [--topology 0..3\|auto] [--hash 0..2\|auto] [--bc-framing 0..3\|auto] [--wrap-steps 4..8] [--mix-rounds 2..8]` | (`v1.5.0`) Create a private `0600` declarative `.jvar` Variant Forge blueprint (zero shell / zero C injection; see [Judecca Variant Forge](Variant-Forge)) |
+| `judeccaFIR spawn-variant --variant <file.jvar> --name <lang> --ext <.ext> [--dialect auto\|none] --out-dir <dir>` | (`v1.5.0`) Mode B: spawn a standalone `B1 == B2` self-hosted derivative compiler (`libc.so.6` only), detached `src/` tree, starter sample, and comment/string-aware bidirectional `migrate` subcommand (`strict_dialect = 1` default, `--compat-jds` opt-in) |
+| `judeccaFIR selfc build-standalone <out> [--self-dir <dir>] [--driver-c <file>] [--variant <file.jvar>] [--forge-seed <64-hex\|auto>] [--key-out <path>] [--print-key-unsafe]` | Rebuild `judeccaFIR` itself from `compiler-self/*.jud` with 0% Rust (`B1 == B2`); with `--variant` (`v1.5.0` Mode A) or `--forge-seed`, bake a structurally unique private compiler profile (see [Variant Forge](Variant-Forge) and [Personal Forge](Personal-Forge)) |

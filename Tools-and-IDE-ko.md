@@ -1,6 +1,6 @@
 [日本語](Tools-and-IDE-ja) · [English](Tools-and-IDE) · **한국어**
 
-# 도구, IDE 및 셀프 호스팅 (`v1.4.16`)
+# 도구, IDE 및 셀프 호스팅 (`v1.5.0`)
 
 ## 내장 네이티브 컴파일러 스튜디오 (`judeccaFIR gui`) & 대화형 마법사 (`judeccaFIR`)
 
@@ -85,34 +85,39 @@ Tier 2 네이티브 스트리밍 V5(`FBN5`) 또는 웹 WASM V5(`FWM5`) 빌드를
 ./judeccaFIR firl-trace-watermark leaked_app.wasm --users users.txt
 ```
 
-## 100% Rust-Free 셀프 호스팅 (`compiler-self/`) & 비공개 컴파일러 단조 (`--forge-seed`)
+## 100% Rust-Free 셀프 호스팅 (`compiler-self/`), `--forge-seed` & Variant Forge (`v1.5.0`)
 
-`v1.4.16` 기준으로 `main` 브랜치에는 **Rust 파일이 0개**이며 컴파일러 코어는 **LLVM 미사용**입니다. 전체 컴파일러가 **20개의 순수 `.jud` 모듈(865개 컴파일 함수; 런타임 검증이 완료된 Linux x86_64 ELF64 및 WebAssembly 1.0 `.wasm`, 그리고 Windows PE32+ `.exe`·ARM64 Linux ELF64·Apple Silicon ARM64 Mach-O용 실험적/스텁 컨테이너 출력)**로 작성되어, 바이트 단위로 동일한 단독 바이너리(`libc.so.6` 단일 의존성; `--forge-seed` 없는 공식 빌드는 공개 SHA-256 재현 검증을 위해 모든 사용자에게 100% 비트 동일하며, `--forge-seed` 빌드는 구조 고유 프로파일을 비공개 컴파일러에 절차적으로 합성하면서도 해당 시드의 `B1 == B2` 고정점을 검증)로 스스로 재빌드할 수 있습니다. *(참고: 네이티브 Linux `--fir` 및 `--with-stdlib` 빌드는 코드를 임시 C(`0600`)로 내려보낸 뒤 시스템 `cc`로 컴파일합니다.)*
+`v1.5.0` 기준으로 `main` 브랜치에는 **Rust 파일이 0개**이며 컴파일러 코어는 **LLVM 미사용**입니다. 전체 컴파일러가 **20개의 순수 `.jud` 모듈(865개 컴파일 함수; 런타임 검증이 완료된 Linux x86_64 ELF64 및 WebAssembly 1.0 `.wasm`, 그리고 Windows PE32+ `.exe`·ARM64 Linux ELF64·Apple Silicon ARM64 Mach-O용 실험적/스텁 컨테이너 출력)**로 작성되어, 바이트 단위로 동일한 단독 바이너리(`libc.so.6` 단일 의존성; `--forge-seed`·`--variant` 없는 공식 빌드는 공개 SHA-256 재현 검증을 위해 모든 사용자에게 100% 비트 동일하며, `--variant` `.jvar` Mode A/B 및 `--forge-seed` 빌드는 구조 고유 비공개 컴파일러를 합성하면서도 해당 청사진·시드의 `B1 == B2` 고정점을 검증)로 스스로 재빌드할 수 있습니다. *(참고: 네이티브 Linux `--fir` 및 `--with-stdlib` 빌드는 코드를 임시 C(`0600`)로 내려보낸 뒤 시스템 `cc`로 컴파일합니다.)*
 
-| 포렌식 검증 항목 | 검증 결과 (`v1.4.16`) |
+| 포렌식 검증 항목 | 검증 결과 (`v1.5.0`) |
 |---|---|
 | `ldd judeccaFIR` | `libc.so.6` 단일 의존성 (GUI·암호·LLVM 정적 링크 0) |
 | `nm -C` Rust 심볼 | **0** (순수 `judecca_fn_*` 함수 `865`개) |
 | `strings` Rust 흔적 | **0** |
-| 공식 자가 재빌드 고정점 (`B1 == B2`) | `sha256(B1) == sha256(B2)` = `40c6e547420d9ec432b308b666c0feb94f486513e627f6c3f19760f75b39323d` (비트 단위 완전 일치 공개 재현 빌드) |
-| 단조 컴파일러 고정점 (`--forge-seed`) | 지정 시드별 `sha256(B1) == sha256(B2)` (구조 고유 비공개 빌드 도구 · 외부 배포 금지) |
+| 공식 자가 재빌드 고정점 (`B1 == B2`) | `sha256(B1) == sha256(B2)` = `c35c0fbaf83ce9fd88e8733b333e41ca1c3ec94ca48cae8f25d941d3798bddad` (비트 단위 완전 일치 공개 재현 빌드) |
+| 단조 / 변형 컴파일러 고정점 (`--forge-seed` / `--variant`) | 지정 시드·`.jvar` 청사진별 `sha256(B1) == sha256(B2)` (구조 고유 비공개 빌드 도구 · 외부 배포 금지) |
 | `rustc`/`cargo` 트랩 테스트 (`exit 99`) | **호출 0회** |
 
-### 컴파일러 재빌드 · 비공개 단조 및 전체 8개 테스트 스위트 실행 (Rust 0%)
+### 컴파일러 재빌드 · 변형 생성 및 전체 8개 테스트 스위트 실행 (Rust 0%)
 
 ```bash
-make download-seed   # v1.4.16 judeccaFIR 단독 바이너리 다운로드
+make download-seed   # v1.5.0 judeccaFIR 단독 바이너리 다운로드
 make selfhost        # compiler-self/*.jud에서 ./judeccaFIR 자가 재빌드 (공식 B1 == B2)
 make test            # tests/run_tests.sh 전체 8개 E2E 테스트 실행 (~12초)
 
-# 선택 (v1.4.12+ / v1.4.15–v1.4.16 절차적 합성): 나만의 구조 고유 비공개 컴파일러 단조 (※ ./my_judeccaFIR는 외부 배포 금지)
+# v1.5.0 Variant Forge: 비공개 0600 .jvar 청사진 -> Mode A 컴파일러 또는 Mode B 파생 언어 생성
+./judeccaFIR variant-init my_secret.jvar --topology auto --hash auto --bc-framing auto --wrap-steps 6 --mix-rounds 4
+./judeccaFIR selfc build-standalone ./my_compiler --variant my_secret.jvar
+./judeccaFIR spawn-variant --variant my_secret.jvar --name nova --ext .nv --dialect auto --out-dir ./nova-lang
+
+# 또는 경량 --forge-seed 절차적 합성 (※ ./my_judeccaFIR는 외부 배포 금지)
 ./judeccaFIR selfc build-standalone ./my_judeccaFIR --forge-seed auto --key-out my_forge.seed
 ./my_judeccaFIR --version
-# -> judeccaFIR 1.4.16 (forge=<8-hex>, synth=W4H128, ...)
+# -> judeccaFIR 1.5.0 (forge=<8-hex>, synth=W4H128, ...)
 ```
 
 > [!IMPORTANT]
-> 단조한 `./my_judeccaFIR`에는 구조 단조 상수가 내장되므로 **비공개 빌드 도구**로 관리하고 배포하지 마세요. `v1.4.15`–`v1.4.16` 절차적 파이프라인 합성(4단계 가역 `WRAP`/`UNWRAP` 스택 래퍼, `_fv_owh128` 128비트 Custom-IV SHA-256 고유 IV 및 마스킹 라운드 상수, 시드별 슈퍼-옵코드 마스크 및 피연산자 배치), 스트림/MBA/봉인/안티디버그/WASM 패밀리, `.j9` 컴파일러 도메인 바인딩의 자세한 설명은 **[Personal Forge (`FIRF1`) & `--forge-seed`](Personal-Forge-ko)**를 참고하세요.
+> `./my_judeccaFIR`, `./my_compiler`, 그리고 Mode B 파생 컴파일러에는 구조 상수가 내장되므로 **비공개 빌드 도구**로 관리하고 `.jvar` 청사진과 함께 외부에 배포하지 마세요. `v1.5.0` Mode A + Mode B 비공개 컴파일러·VM·파생 언어 생성(4종 VM 토폴로지 `T0`–`T3`, 4..8단계 `wrap_chain`, 3종 해시 패밀리 `H0`–`H2` + 2..8회 `mix_chain`, 4종 바이트코드 프레이밍, 커스텀 와이어·컨테이너 매직 및 `Judecca`/`FIR` 문자열 `0`개)은 **[Judecca Variant Forge](Variant-Forge-ko)**를, `--forge-seed` 절차적 합성과 `.j9` 컴파일러 도메인 바인딩은 **[Personal Forge (`FIRF1`) & `--forge-seed`](Personal-Forge-ko)**를 참고하세요.
 
 > [!NOTE]
 > **부트스트랩 이력:** 원본 Rust 스테이지 0 컴파일러, 독립 시맨틱 오라클(`oracle_run`), 그리고 151개 Cargo 유닛 테스트는 [`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) 브랜치에 보존했습니다.

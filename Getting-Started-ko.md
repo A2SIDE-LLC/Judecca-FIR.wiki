@@ -1,6 +1,6 @@
 [日本語](Getting-Started-ja) · [English](Getting-Started) · **한국어**
 
-# 시작하기 (`v1.4.16` — Rust 불필요)
+# 시작하기 (`v1.5.0` — Rust 불필요)
 
 ## 사전 요구 사항
 
@@ -10,23 +10,23 @@
 - **선택**:
   - `libSDL2-2.0.so.0` (Linux): 실시간 60 FPS GUI 창 출력용(`examples/galaga.jds`, 미설치 시 헤드리스 PPM 모드로 자동 전환).
 
-## 1. `v1.4.16` 단독 컴파일러 다운로드
+## 1. `v1.5.0` 단독 컴파일러 다운로드
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judeccaFIR --version
-# -> judeccaFIR 1.4.16
+# -> judeccaFIR 1.5.0
 ```
 
-또는 Linux x86-64 릴리스 아카이브를 직접 내려받을 수 있습니다(`--forge-seed` 미지정 — 공개 재현 검증을 위해 모든 사용자에게 100% 비트 동일, `libc.so.6` 단일 의존성, Rust 문자열 `0`, `B1 == B2` SHA-256 `40c6e547420d9ec432b308b666c0feb94f486513e627f6c3f19760f75b39323d`):
+또는 Linux x86-64 릴리스 아카이브를 직접 내려받을 수 있습니다(`--forge-seed`·`--variant` 미지정 — 공개 재현 검증을 위해 모든 사용자에게 100% 비트 동일, `libc.so.6` 단일 의존성, Rust 문자열 `0`, `B1 == B2` SHA-256 `c35c0fbaf83ce9fd88e8733b333e41ca1c3ec94ca48cae8f25d941d3798bddad`):
 
 ```bash
-curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.4.16/judeccaFIR-v1.4.16-linux-x86_64.tar.gz
-curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.4.16/SHA256SUMS.txt
+curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.5.0/judeccaFIR-v1.5.0-linux-x86_64.tar.gz
+curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.5.0/SHA256SUMS.txt
 sha256sum -c SHA256SUMS.txt --ignore-missing
-tar -xzf judeccaFIR-v1.4.16-linux-x86_64.tar.gz
+tar -xzf judeccaFIR-v1.5.0-linux-x86_64.tar.gz
 ```
 
 > [!NOTE]
@@ -34,7 +34,7 @@ tar -xzf judeccaFIR-v1.4.16-linux-x86_64.tar.gz
 
 ## 2. 60초 퀵스타트
 
-### CLI 없이 바로 시작하기: 네이티브 스튜디오 & 대화형 마법사 (`v1.4.16`)
+### CLI 없이 바로 시작하기: 네이티브 스튜디오 & 대화형 마법사 (`v1.5.0`)
 ```bash
 # 내장 네이티브 데스크톱 컴파일러 스튜디오 실행 (브라우저 불필요, libc.so.6 단일 링크)
 ./judeccaFIR gui
@@ -119,19 +119,24 @@ make galaga
 ./galaga
 ```
 
-### 컴파일러 자체 재빌드 (Rust 0%) · 비공개 단조 및 전체 8개 테스트 실행
+### 컴파일러 자체 재빌드 (Rust 0%) · 비공개 변형 생성 (`.jvar`) 및 전체 8개 테스트 실행
 ```bash
 # 공식 비트 동일 재빌드 (B1 == B2) 및 테스트 스위트
 make selfhost
 make test
 
-# 선택 (v1.4.12+ / v1.4.15–v1.4.16 절차적 합성): 나만의 구조 고유 비공개 컴파일러 단조 (※ ./my_judeccaFIR는 외부 배포 금지)
+# v1.5.0 Variant Forge: 비공개 0600 청사진 -> Mode A 컴파일러 또는 Mode B 파생 언어 생성
+./judeccaFIR variant-init my_secret.jvar --topology auto --hash auto --bc-framing auto --wrap-steps 6 --mix-rounds 4
+./judeccaFIR selfc build-standalone ./my_compiler --variant my_secret.jvar
+./judeccaFIR spawn-variant --variant my_secret.jvar --name nova --ext .nv --dialect auto --out-dir ./nova-lang
+
+# 또는 경량 --forge-seed 절차적 합성 (※ ./my_judeccaFIR는 외부 배포 금지)
 ./judeccaFIR selfc build-standalone ./my_judeccaFIR --forge-seed auto --key-out my_forge.seed
 ./my_judeccaFIR --version
-# -> judeccaFIR 1.4.16 (forge=<8-hex>, synth=W4H128, ...)
+# -> judeccaFIR 1.5.0 (forge=<8-hex>, synth=W4H128, ...)
 ```
 
-## 3. 실전 엔드투엔드 레시피 (`v1.4.16`)
+## 3. 실전 엔드투엔드 레시피 (`v1.5.0`)
 
 ### 레시피 1: 제로 정적 링크 Vulkan 3D 앱 (`vk3d_light` + `vk3d_open` + `vk3d_key_down`)
 
@@ -221,7 +226,7 @@ KEY="$(openssl rand -hex 32)"
 
 # 3) 심볼 사전 및 라이선스 고지 파일 준비
 printf 'alpha\nbravo\ncharlie\ndelta\n' > words.txt
-printf 'License: Commercial; Build: v1.4.16\n' > NOTICE.txt
+printf 'License: Commercial; Build: v1.5.0\n' > NOTICE.txt
 
 # 4) Tier 1 강화 네이티브 바이너리 빌드 (강화 Poly-VM v4 + MBA v2, 직접 인라인 syscall, 동형 아핀 스택)
 ./judeccaFIR build hello.jds --fir \
@@ -263,14 +268,14 @@ KEY="$(openssl rand -hex 32)"
 Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://app.example.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'
 ```
 
-## CLI 명령어 레퍼런스 (`judeccaFIR 1.4.16`)
+## CLI 명령어 레퍼런스 (`judeccaFIR 1.5.0`)
 
 | 명령어 | 설명 |
 |---|---|
 | `judeccaFIR` / `judeccaFIR wizard` | TTY에서 인자 없이 실행하면 대화형 터미널 마법사 자동 실행 (KO/EN/JA, `L` 전환; 비-TTY 스크립트에서는 `Usage:`만 출력) |
 | `judeccaFIR gui [--size WxH] [--web [--port N]]` | 내장 네이티브 컴파일러 스튜디오 실행 (4개 탭, 코드 에디터, 5대 타깃 빌드, 실시간 2FA, 오프라인 QR/TOTP; 헤드리스 서버는 `--web`; 상세: [네이티브 스튜디오 & 대화형 마법사](Native-Studio-and-Wizard-ko)) |
 | `judeccaFIR --help` / `-h` / `help` | 전체 CLI 사용법 출력 후 종료 코드 `0` 반환 |
-| `judeccaFIR --version` | 단독 컴파일러 버전 출력 (`judeccaFIR 1.4.16`; `--forge-seed` 빌드에서는 비비밀 공개 Forge 지문 `forge=<8-hex>, synth=W4H128, ...` 함께 표시) |
+| `judeccaFIR --version` | 단독 컴파일러 버전 출력 (`judeccaFIR 1.5.0`; `--forge-seed`·`--variant` 빌드에서는 비비밀 공개 지문 함께 표시) |
 | `judeccaFIR init <dir>` | 새 `.jds` 스타터 프로젝트 스캐폴딩 생성 |
 | `judeccaFIR styx <init\|add\|remove\|install\|list\|build\|run\|publish\|search>` | `judecca.toml` / `judecca.lock` 및 기본 레지스트리 `https://jud.a2side.com` 지원 제로 의존성 패키지 매니저 (호환 별칭 `pkg`, 상세: [패키지 매니저](Package-Manager-ko)) |
 | `judeccaFIR lsp` | JSON-RPC 2.0 stdio 기반 Rust 0% 내장 LSP 3.17 서버 (진단 `E1001`–`E1005`, 호버, 정의 이동, 자동 완성, `documentSymbol`, 상세: [도구 및 IDE](Tools-and-IDE-ko)) |
@@ -292,4 +297,6 @@ Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval
 | `judeccaFIR firl-trace-watermark --dump <file> --key-hex <hex> --user-tokens-file <path>` | (`v1.4.11` / Tardos `v1.4.16`) 유출된 네이티브 RAM 덤프나 `.wasm` 파일에서 내장 고객 워터마크 또는 128비트 Tardos 공모 저항 핑거프린트를 추출해 단독 유출과 2인 공모 유출 모두 정수 Z-점수(`Z >= +3.80σ`, `libm` 미사용, 무고한 사용자 오탐 제로)로 특정해 즉시 철회 |
 | `judeccaFIR firl-serve --bind <addr:port> ... [--user-tokens-file <path>] [--allow-unbound-tokens] [--allow-static-key-lease] [--enclave-sign-key-hex <hex>] [--allow-unsigned-enclave] [--allow-fn <id>] [--max-requests N]` | **워터마크 스트리밍 V5 & 엔클레이브** TCP 서버 시작 (임시 X25519 + HKDF-SHA256 + AEAD 기반 `v1.4.16` 128비트 Tardos 이중 옵코드 공모 저항 핑거프린트 포함 `FBN5` Poly-VM v4 PIC `.firbin` 스트리밍, `bin_id` 바인딩 토큰 ACL `<user>:<token>@<bin_id>` / `@*`, Tier 3 서명 `.firsrv` v3 엔클레이브 RPC(`--allow-fn`·토큰별 RPC 속도 제한 + 열거 이상 알림), 유휴 타임아웃 포함 논블로킹 `poll()` 루프) |
 | `judeccaFIR firl-web-serve --bind <addr:port> ... --origin <origin> [--proof-secret <secret>] [--enclave-sign-key-hex <hex>] [--allow-unsigned-enclave] [--ttl <sec>] [--rate-limit <n>]` | 브라우저용 **스트리밍 V5 & 엔클레이브** 웹 서버 시작 (`FWM5` `.firwasm` 임시 X25519 키 교환(`/lease` JSON에 `session_key` 미포함) + `v1.4.16` 128개 실시간 Tardos 비밀-쌍 핑거프린트 사이트, `"JUDECCA-WEB-LEASE-V3\0"`, Tier 3 서명 `.firsrv` v3 `POST /rpc` `"JUDECCA-WEB-RPC-V3\0"`(`user_id`별 RPC 속도 제한 + 열거 이상 알림), 키드 **HMAC-SHA256** 증명 검증, OS CSPRNG IP 바인딩 난스, HTTP/FIRL 스머글링 차단, 상수 시간 `fir_ct_eq`, 5초 Slowloris 데드라인, IP별 HTTP 429 속도 제한) |
-| `judeccaFIR selfc build-standalone <out> [--self-dir <dir>] [--driver-c <file>] [--forge-seed <64-hex\|auto>] [--key-out <path>] [--print-key-unsafe]` | `compiler-self/*.jud`로부터 `judeccaFIR` 자체를 Rust 0%로 재빌드(`B1 == B2`); `v1.4.12`부터 `--forge-seed`로 구조 고유 프로파일을 비공개 컴파일러에 내장 가능(`--forge-seed auto`는 기본 `0600` `--key-out` 필수; 상세: [Personal Forge](Personal-Forge-ko)) |
+| `judeccaFIR variant-init <out.jvar> [--name ...] [--ext ...] [--dialect auto\|none] [--topology 0..3\|auto] [--hash 0..2\|auto] [--bc-framing 0..3\|auto] [--wrap-steps 4..8] [--mix-rounds 2..8]` | (`v1.5.0`) 비공개 `0600` 선언형 `.jvar` Variant Forge 청사진 생성 (셸 실행·C 코드 주입 없음; 상세: [Judecca Variant Forge](Variant-Forge-ko)) |
+| `judeccaFIR spawn-variant --variant <file.jvar> --name <lang> --ext <.ext> [--dialect auto\|none] --out-dir <dir>` | (`v1.5.0`) Mode B: 독립형 `B1 == B2` 셀프 호스팅 파생 컴파일러(`libc.so.6` 단일 의존성), 분리된 `src/` 트리, 스타터 예제, 주석·문자열 인식 양방향 `migrate` 서브커맨드 생성 (`strict_dialect = 1` 기본값, `--compat-jds` 선택 허용) |
+| `judeccaFIR selfc build-standalone <out> [--self-dir <dir>] [--driver-c <file>] [--variant <file.jvar>] [--forge-seed <64-hex\|auto>] [--key-out <path>] [--print-key-unsafe]` | `compiler-self/*.jud`로부터 `judeccaFIR` 자체를 Rust 0%로 재빌드(`B1 == B2`); `--variant`(`v1.5.0` Mode A) 또는 `--forge-seed`로 구조 고유 비공개 컴파일러 생성 (상세: [Variant Forge](Variant-Forge-ko), [Personal Forge](Personal-Forge-ko)) |
