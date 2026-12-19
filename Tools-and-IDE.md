@@ -1,6 +1,6 @@
 [日本語](Tools-and-IDE-ja) · **English** · [한국어](Tools-and-IDE-ko)
 
-# Tools, IDE & Self-Hosting (`v1.5.0`)
+# Tools, IDE & Self-Hosting (`v1.5.1`)
 
 ## Built-In Native Compiler Studio (`judeccaFIR gui`) & Interactive Wizard (`judeccaFIR`)
 
@@ -85,39 +85,45 @@ When distributing Tier 2 Native Streaming V5 (`FBN5`) or Web WASM V5 (`FWM5`) bu
 ./judeccaFIR firl-trace-watermark leaked_app.wasm --users users.txt
 ```
 
-## 100% Rust-Free Self-Hosting (`compiler-self/`), `--forge-seed` & Variant Forge (`v1.5.0`)
+## 100% Rust-Free Self-Hosting (`compiler-self/`), `--forge-seed` & Variant Forge (`v1.5.1`)
 
-As of `v1.5.0`, the `main` branch contains **0 Rust files** and the compiler core uses **0 LLVM**. The entire compiler is written in **20 pure `.jud` modules (865 compiled functions; runtime-verified Linux x86_64 ELF64 and WebAssembly 1.0 `.wasm`, plus experimental/stub container emitters for Windows PE32+ `.exe`, ARM64 Linux ELF64, and Apple Silicon ARM64 Mach-O)** that rebuild themselves into a byte-identical standalone binary (`libc.so.6` only; official builds without `--forge-seed` or `--variant` are 100% bit-identical for all users for public reproducible SHA-256 verification, while `--variant` `.jvar` Mode A/B and `--forge-seed` builds synthesize structurally unique private compilers and still verify `B1 == B2` for your blueprint/seed). *(Note: native Linux `--fir` and `--with-stdlib` builds lower code to temporary C (`0600`) and compile it using the system `cc`.)*
+As of `v1.5.1`, the `main` branch contains **0 Rust files** and the compiler core uses **0 LLVM**. The entire compiler is written in **20 pure `.jud` modules (865 compiled functions; runtime-verified Linux x86_64 ELF64 and WebAssembly 1.0 `.wasm`, plus experimental/stub container emitters for Windows PE32+ `.exe`, ARM64 Linux ELF64, and Apple Silicon ARM64 Mach-O)** that rebuild themselves into a byte-identical standalone binary (`libc.so.6` only; official builds without `--forge-seed` or `--variant` are 100% bit-identical for all users for public reproducible SHA-256 verification, while `--variant` `.jvar` Mode A/B and `--forge-seed` builds synthesize structurally unique private compilers and still verify `B1 == B2` for your blueprint/seed). *(Note: native Linux `--fir` and `--with-stdlib` builds lower code to temporary C (`0600`) and compile it using the system `cc`.)*
 
-| Forensic Check | Verified Result (`v1.5.0`) |
+| Forensic Check | Verified Result (`v1.5.1`) |
 |---|---|
 | `ldd judeccaFIR` | `libc.so.6` only (zero static GUI/crypto/LLVM linkage) |
 | `nm -C` Rust symbols | **0** (`865` pure `judecca_fn_*` functions) |
 | `strings` Rust artifacts | **0** |
-| Official self-rebuild fixed point (`B1 == B2`) | `sha256(B1) == sha256(B2)` = `c35c0fbaf83ce9fd88e8733b333e41ca1c3ec94ca48cae8f25d941d3798bddad` (bit-identical reproducible public build) |
+| Official self-rebuild fixed point (`B1 == B2`) | `sha256(B1) == sha256(B2)` = `878adaf59fcccdb9595ebf6f365530e7dc5524b9168e08f75ac714ad2187912d` (bit-identical reproducible public build) |
 | Forged / Variant compiler fixed point (`--forge-seed` / `--variant`) | `sha256(B1) == sha256(B2)` for your seed / `.jvar` blueprint (structurally unique private build tool; do not publish) |
 | `rustc`/`cargo` trap test (`exit 99`) | **0 invocations** |
 
 ### Rebuilding the Compiler, Spawning a Variant & Running the 8-Test Suite (Zero Rust)
 
 ```bash
-make download-seed   # fetches v1.5.0 judeccaFIR standalone binary
+make download-seed   # fetches v1.5.1 judeccaFIR standalone binary
 make selfhost        # rebuilds ./judeccaFIR from compiler-self/*.jud (official B1 == B2)
 make test            # runs tests/run_tests.sh (all 8 E2E tests in ~12s)
 
-# v1.5.0 Variant Forge: private 0600 .jvar blueprint -> Mode A compiler or Mode B full derivative language
+# Variant Forge: private 0600 .jvar blueprint -> Mode A compiler or Mode B full derivative language
 ./judeccaFIR variant-init my_secret.jvar --topology auto --hash auto --bc-framing auto --wrap-steps 6 --mix-rounds 4
 ./judeccaFIR selfc build-standalone ./my_compiler --variant my_secret.jvar
 ./judeccaFIR spawn-variant --variant my_secret.jvar --name nova --ext .nv --dialect auto --out-dir ./nova-lang
 
+# v1.5.1 selective virtualization & VM performance controls (works on stock and Variant compilers)
+./my_compiler build app.jds --fir --fir-only check_license,verify_key -o app_selective
+./my_compiler build app.jds --fir --fir-exclude render_frame -o app_fast_render
+./my_compiler build app.jds --fir --vm-fast -o app_vm_fast
+./my_compiler build app.jds --fir --wrap-every-op -o app_wrap_all
+
 # Or lightweight --forge-seed procedural synthesis (do NOT publish ./my_judeccaFIR)
 ./judeccaFIR selfc build-standalone ./my_judeccaFIR --forge-seed auto --key-out my_forge.seed
 ./my_judeccaFIR --version
-# -> judeccaFIR 1.5.0 (forge=<8-hex>, synth=W4H128, ...)
+# -> judeccaFIR 1.5.1 (forge=<8-hex>, synth=W4H128, ...)
 ```
 
 > [!IMPORTANT]
-> Treat `./my_judeccaFIR`, `./my_compiler`, and any Mode B derivative compiler as **private build tools** (do not publish them or your `.jvar` blueprint, since they embed your structural constants). See **[Judecca Variant Forge](Variant-Forge)** for `v1.5.0` Mode A + Mode B private compiler/VM/language spawning (4 VM dispatch topologies `T0`–`T3`, 4..8-step `wrap_chain`, 3 hash families `H0`–`H2` + 2..8 `mix_chain` rounds, 4 bytecode framings, custom wire/container magics & `0` `Judecca`/`FIR` strings) and **[Personal Forge (`FIRF1`) & `--forge-seed`](Personal-Forge)** for `--forge-seed` procedural synthesis and `.j9` compiler domain binding.
+> Treat `./my_judeccaFIR`, `./my_compiler`, and any Mode B derivative compiler as **private build tools** (do not publish them or your `.jvar` blueprint, since they embed your structural constants). See **[Judecca Variant Forge](Variant-Forge)** for Mode A + Mode B private compiler/VM/language spawning (4 VM dispatch topologies `T0`–`T3`, 4..8-step `wrap_chain` with `v1.5.1` boundary-wrapped hot ALU default ON & `--wrap-every-op` opt-in, 3 hash families `H0`–`H2` + 2..8 `mix_chain` rounds, 4 bytecode framings, custom wire/container magics & `0` `Judecca`/`FIR` strings, plus always-ON arithmetic super-opcodes `MUL_IMM`/`ADD_IMM_S`/`MOD_IMM` & branchless fast path, opt-in `--vm-fast` / `FIR_VM_FAST=1`, and selective `--fir-only` / `--fir-exclude` with honest speed-vs-security trade-offs) and **[Personal Forge (`FIRF1`) & `--forge-seed`](Personal-Forge)** for `--forge-seed` procedural synthesis and `.j9` compiler domain binding.
 
 > [!NOTE]
 > **Bootstrap Provenance:** The original Rust stage-0 compiler, independent semantic oracle (`oracle_run`), and 151 Cargo unit tests are preserved intact on the [`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) branch.

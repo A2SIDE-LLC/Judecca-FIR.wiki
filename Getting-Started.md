@@ -1,6 +1,6 @@
 [日本語](Getting-Started-ja) · **English** · [한국어](Getting-Started-ko)
 
-# Getting Started (`v1.5.0` — No Rust Required)
+# Getting Started (`v1.5.1` — No Rust Required)
 
 ## Prerequisites
 
@@ -10,23 +10,23 @@
 - **Optional**:
   - `libSDL2-2.0.so.0` (Linux) for live 60 FPS GUI windows (`examples/galaga.jds`, falls back automatically to headless PPM mode if absent).
 
-## 1. Download the `v1.5.0` Standalone Compiler
+## 1. Download the `v1.5.1` Standalone Compiler
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judeccaFIR --version
-# -> judeccaFIR 1.5.0
+# -> judeccaFIR 1.5.1
 ```
 
-Or download the standalone Linux x86-64 release archive directly (built without `--forge-seed` or `--variant` — 100% bit-identical for all users for public reproducible verification; `libc.so.6` only, `0` Rust strings, `B1 == B2` SHA-256 `c35c0fbaf83ce9fd88e8733b333e41ca1c3ec94ca48cae8f25d941d3798bddad`):
+Or download the standalone Linux x86-64 release archive directly (built without `--forge-seed` or `--variant` — 100% bit-identical for all users for public reproducible verification; `libc.so.6` only, `0` Rust strings, `B1 == B2` SHA-256 `878adaf59fcccdb9595ebf6f365530e7dc5524b9168e08f75ac714ad2187912d`):
 
 ```bash
-curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.5.0/judeccaFIR-v1.5.0-linux-x86_64.tar.gz
-curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.5.0/SHA256SUMS.txt
+curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.5.1/judeccaFIR-v1.5.1-linux-x86_64.tar.gz
+curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.5.1/SHA256SUMS.txt
 sha256sum -c SHA256SUMS.txt --ignore-missing
-tar -xzf judeccaFIR-v1.5.0-linux-x86_64.tar.gz
+tar -xzf judeccaFIR-v1.5.1-linux-x86_64.tar.gz
 ```
 
 > [!NOTE]
@@ -34,7 +34,7 @@ tar -xzf judeccaFIR-v1.5.0-linux-x86_64.tar.gz
 
 ## 2. 60-Second Quickstart
 
-### Zero-CLI Start: Native Compiler Studio & Interactive Wizard (`v1.5.0`)
+### Zero-CLI Start: Native Compiler Studio & Interactive Wizard (`v1.5.1`)
 ```bash
 # Open the built-in native desktop Compiler Studio (zero browser, libc.so.6 only)
 ./judeccaFIR gui
@@ -125,7 +125,7 @@ make galaga
 make selfhost
 make test
 
-# v1.5.0 Variant Forge: private 0600 blueprint -> Mode A compiler or Mode B derivative language
+# Variant Forge: private 0600 blueprint -> Mode A compiler or Mode B derivative language
 ./judeccaFIR variant-init my_secret.jvar --topology auto --hash auto --bc-framing auto --wrap-steps 6 --mix-rounds 4
 ./judeccaFIR selfc build-standalone ./my_compiler --variant my_secret.jvar
 ./judeccaFIR spawn-variant --variant my_secret.jvar --name nova --ext .nv --dialect auto --out-dir ./nova-lang
@@ -133,10 +133,10 @@ make test
 # Or lightweight --forge-seed procedural synthesis (do NOT publish ./my_judeccaFIR)
 ./judeccaFIR selfc build-standalone ./my_judeccaFIR --forge-seed auto --key-out my_forge.seed
 ./my_judeccaFIR --version
-# -> judeccaFIR 1.5.0 (forge=<8-hex>, synth=W4H128, ...)
+# -> judeccaFIR 1.5.1 (forge=<8-hex>, synth=W4H128, ...)
 ```
 
-## 3. Practical End-to-End Recipes (`v1.5.0`)
+## 3. Practical End-to-End Recipes (`v1.5.1`)
 
 ### Recipe 1: Zero-Linkage Vulkan 3D App (`vk3d_light` + `vk3d_open` + `vk3d_key_down`)
 
@@ -226,7 +226,7 @@ KEY="$(openssl rand -hex 32)"
 
 # 3) Prepare a symbol dictionary and neutral license notice
 printf 'alpha\nbravo\ncharlie\ndelta\n' > words.txt
-printf 'License: Commercial; Build: v1.5.0\n' > NOTICE.txt
+printf 'License: Commercial; Build: v1.5.1\n' > NOTICE.txt
 
 # 4) Build a Tier 1 hardened native binary (Hardened Poly-VM v4 + MBA v2, raw inline syscalls, affine stack)
 ./judeccaFIR build hello.jds --fir \
@@ -268,14 +268,14 @@ Configure your reverse proxy serving `dist_web/` with a strict CSP header (no `'
 Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://app.example.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'
 ```
 
-## CLI Command Reference (`judeccaFIR 1.5.0`)
+## CLI Command Reference (`judeccaFIR 1.5.1`)
 
 | Command | Description |
 |---|---|
 | `judeccaFIR` / `judeccaFIR wizard` | Auto-launches the interactive terminal wizard on a TTY (KO/EN/JA, `L` to switch); prints `Usage:` cleanly in non-TTY scripts |
 | `judeccaFIR gui [--size WxH] [--web [--port N]]` | Launch the built-in Native Compiler Studio (4 tabs, code editor, 5-target build, live 2FA, offline QR/TOTP; `--web` for headless servers; see [Native Studio & Interactive Wizard](Native-Studio-and-Wizard)) |
 | `judeccaFIR --help` / `-h` / `help` | Print full CLI usage and exit `0` |
-| `judeccaFIR --version` | Print standalone compiler version (`judeccaFIR 1.5.0`, plus non-secret public Forge/Variant fingerprint on `--forge-seed`/`--variant` builds) |
+| `judeccaFIR --version` | Print standalone compiler version (`judeccaFIR 1.5.1`, plus non-secret public Forge/Variant fingerprint on `--forge-seed`/`--variant` builds) |
 | `judeccaFIR init <dir>` | Scaffold a new `.jds` starter project |
 | `judeccaFIR styx <init\|add\|remove\|install\|list\|build\|run\|publish\|search>` | Zero-dependency package manager with `judecca.toml` / `judecca.lock` and default registry `https://jud.a2side.com` (alias `pkg`; see [Package Manager](Package-Manager)) |
 | `judeccaFIR lsp` | Built-in zero-Rust LSP 3.17 server over JSON-RPC 2.0 stdio (diagnostics `E1001`–`E1005`, hover, definition, completion, `documentSymbol`; see [Tools & IDE](Tools-and-IDE)) |
@@ -283,7 +283,7 @@ Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval
 | `judeccaFIR fmt <file> [-w\|--write]` | Canonical `.jds` formatter |
 | `judeccaFIR run <file> [--with-stdlib] [--function <name>] [--print-result]` | Compile & execute `.jds`/`.jai`/`.jud`/`.j9` (auto-unseals `.j9` in `v1.4.3`, silently running the decoy if the seed is missing or wrong) |
 | `judeccaFIR build <file> [--with-stdlib] [--function <name>] [--embed-note <text>\|--embed-note-file <path>] [--sym-dict <file>] -o <out>` | Build native ELF64 executable (with optional stdlib runtime, `JNOTE1` metadata note, and 1:1 internal symbol dictionary remapping) |
-| `judeccaFIR build <file> --fir [--shield=max\|stealth] [--with-stdlib] [--external-key] [--key-out <path>] [--print-key-unsafe] [--fir-lease <host:port>] [--fir-on-the-fly] [--enc-strings] [--2fa-local\|--2fa-discord] [--target linux-x86_64\|windows-x86_64\|aarch64-linux\|aarch64-macos] [--allow-experimental-stub] -o <out>` | **Tier 1** offline Linux builds compile into **Hardened Poly-VM v4 + MBA v2 + `_fv_owh128`** (per-fn `HMAC-SHA256` keys, raw inline x86-64 syscalls, homomorphic affine stack `E(v)=(v*A+B) mod 2^64`, `v1.4.16` true one-way 128-bit Custom-IV SHA-256 constant comparison, super-opcode fusion, fast encrypted `.rodata` stream decryption `~4–6×`, `FPVM_STR` & `FPVM_HOSTCALL` covering `galaga.jds` 7/7 fn, `g_fir_ok_seal` + anti-debug). **Tier 2** adds zero-embedded-key `--external-key` (`FIR3` AEAD + default-required `--key-out`) and `--fir-lease` (Watermarked Streaming V5 `FBN5` Poly-VM PIC + 128-bit Tardos collusion-resistant fingerprint + revocable `FIR_USER_TOKEN`). Non-Linux native targets require `--allow-experimental-stub` and emit experimental/stub containers (see [3-Tier Security, Streaming V5 & Enclave](FIR2-Shield-and-Server-Lease)). |
+| `judeccaFIR build <file> --fir [--shield=max\|stealth] [--with-stdlib] [--fir-only <fn1,fn2,...> \| --fir-exclude <fn1,fn2,...>] [--vm-fast] [--wrap-every-op] [--external-key] [--key-out <path>] [--print-key-unsafe] [--fir-lease <host:port>] [--fir-on-the-fly] [--enc-strings] [--2fa-local\|--2fa-discord] [--target linux-x86_64\|windows-x86_64\|aarch64-linux\|aarch64-macos] [--allow-experimental-stub] -o <out>` | **Tier 1** offline Linux builds compile into **Hardened Poly-VM v4 + MBA v2 + `_fv_owh128`** (per-fn `HMAC-SHA256` keys, raw inline x86-64 syscalls, homomorphic affine stack `E(v)=(v*A+B) mod 2^64`, `v1.4.16` true one-way 128-bit Custom-IV SHA-256 constant comparison, arithmetic & control super-opcode fusion + verified branchless binary fast path, `v1.5.1` boundary-wrapped homomorphic hot ALU default ON + `--wrap-every-op`, opt-in `--vm-fast` / `FIR_VM_FAST=1` ephemeral pre-decoded direct-threaded VM, selective `--fir-only` / `--fir-exclude` with strict typo rejection & non-empty shield enforcement, fast encrypted `.rodata` stream decryption `~4–6×`, `FPVM_STR` & `FPVM_HOSTCALL` covering `galaga.jds` 7/7 fn, `g_fir_ok_seal` + anti-debug). **Tier 2** adds zero-embedded-key `--external-key` (`FIR3` AEAD + default-required `--key-out`) and `--fir-lease` (Watermarked Streaming V5 `FBN5` Poly-VM PIC + 128-bit Tardos collusion-resistant fingerprint + revocable `FIR_USER_TOKEN`). Non-Linux native targets require `--allow-experimental-stub` and emit experimental/stub containers (see [3-Tier Security, Streaming V5 & Enclave](FIR2-Shield-and-Server-Lease)). |
 | `judeccaFIR build <file> --fir-enclave [--enclave-export <fn1,fn2>] [--enclave-sign-key-hex <hex>] [--key-out <path>] [--print-key-unsafe] -o <out>` | (`v1.4.7`+, **Tier 3**) Compiles pure secret functions into a `0600` `HMAC-SHA256`-signed `.firsrv` v3 bundle (`FIR_ENCLAVE_FLAG_PUBLIC` export allowlist; auto-generated keys require `--key-out` by default unless `--print-key-unsafe`; legacy v1 removed, unsigned v2 requires `--allow-unsigned-enclave`) hosted on `firl-serve` / `firl-web-serve` (zero-syscall, 1M-instruction fuel-limited sandbox with per-account RPC rate limits) while leaving **0 bytes of secret logic** in the client binary |
 | `judeccaFIR build <file.jds\|file.jjs> --target wasm32 [--fir-shield \| --fir-enclave] [-o <out.wasm> \| --web-out <dir>]` | Emit a Zero-LLVM WebAssembly 1.0 `.wasm` binary (~455 B–955 B) or `app.wasm` + `loader.js` + `index.html` bundle; `--fir-shield` (**Tier 2 V5**) ships a **233 B decoy-only `app.wasm`** + server-hosted `FWM5` X25519 `.firwasm` with `v1.4.16` 128-bit Tardos collusion-resistant watermarking (no `session_key` in `/lease` JSON); `--fir-enclave` (**Tier 3**) executes secret functions on `firl-web-serve` `POST /rpc` with 0 secret bytes in browser (see [WebAssembly 1.0 & `.jjs`](WebAssembly-and-JJS)) |
 | `judeccaFIR transpile <in> <jud\|j9\|ghost> <out>` | Losslessly convert between syntax tiers |

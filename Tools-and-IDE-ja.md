@@ -1,6 +1,6 @@
 **日本語** · [English](Tools-and-IDE) · [한국어](Tools-and-IDE-ko)
 
-# ツール・IDE・セルフホスティング (`v1.5.0`)
+# ツール・IDE・セルフホスティング (`v1.5.1`)
 
 ## 内蔵ネイティブ・コンパイラ Studio (`judeccaFIR gui`) & 対話型ウィザード (`judeccaFIR`)
 
@@ -85,39 +85,45 @@ Tier 2 ネイティブストリーミング V5（`FBN5`）または Web WASM V5�
 ./judeccaFIR firl-trace-watermark leaked_app.wasm --users users.txt
 ```
 
-## 100% Rust フリーのセルフホスティング (`compiler-self/`), `--forge-seed` & Variant Forge (`v1.5.0`)
+## 100% Rust フリーのセルフホスティング (`compiler-self/`), `--forge-seed` & Variant Forge (`v1.5.1`)
 
-`v1.5.0` 時点で、`main` ブランチには **Rust ファイルが 0 個** であり、コンパイラコアは **LLVM 不使用** です。コンパイラ全体が **20 個の純粋な `.jud` モジュール（865 個のコンパイル済み関数。実行検証済みの Linux x86_64 ELF64・WebAssembly 1.0 `.wasm` に加え、Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O 向けの実験的／スタブ出力）** で記述されており、ビット単位で同一のスタンドアロンバイナリ（`libc.so.6` のみ依存；`--forge-seed`・`--variant` なしの公式ビルドは公開 SHA-256 再現検証のため全ユーザーで 100% ビット同一、`--variant` `.jvar` Mode A/B や `--forge-seed` ビルドでは構造固有プライベートコンパイラを合成しつつブループリント／シード別 `B1 == B2` 不動点も検証）へと自己再ビルドできます。*（注：ネイティブ Linux の `--fir` および `--with-stdlib` ビルドは一時 C（`0600`）へローワリングし、システムの `cc` でコンパイルします。）*
+`v1.5.1` 時点で、`main` ブランチには **Rust ファイルが 0 個** であり、コンパイラコアは **LLVM 不使用** です。コンパイラ全体が **20 個の純粋な `.jud` モジュール（865 個のコンパイル済み関数。実行検証済みの Linux x86_64 ELF64・WebAssembly 1.0 `.wasm` に加え、Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O 向けの実験的／スタブ出力）** で記述されており、ビット単位で同一のスタンドアロンバイナリ（`libc.so.6` のみ依存；`--forge-seed`・`--variant` なしの公式ビルドは公開 SHA-256 再現検証のため全ユーザーで 100% ビット同一、`--variant` `.jvar` Mode A/B や `--forge-seed` ビルドでは構造固有プライベートコンパイラを合成しつつブループリント／シード別 `B1 == B2` 不動点も検証）へと自己再ビルドできます。*（注：ネイティブ Linux の `--fir` および `--with-stdlib` ビルドは一時 C（`0600`）へローワリングし、システムの `cc` でコンパイルします。）*
 
-| フォレンジック検証項目 | 検証結果（`v1.5.0`） |
+| フォレンジック検証項目 | 検証結果（`v1.5.1`） |
 |---|---|
 | `ldd judeccaFIR` | `libc.so.6` のみ（GUI・暗号・LLVM の静的リンクゼロ） |
 | `nm -C` の Rust シンボル数 | **0**（純粋な `judecca_fn_*` 関数が `865` 個） |
 | `strings` の Rust 痕跡 | **0** |
-| 公式セルフ再ビルド不動点（`B1 == B2`） | `sha256(B1) == sha256(B2)` = `c35c0fbaf83ce9fd88e8733b333e41ca1c3ec94ca48cae8f25d941d3798bddad`（ビット完全一致の公開再現ビルド） |
+| 公式セルフ再ビルド不動点（`B1 == B2`） | `sha256(B1) == sha256(B2)` = `878adaf59fcccdb9595ebf6f365530e7dc5524b9168e08f75ac714ad2187912d`（ビット完全一致の公開再現ビルド） |
 | 鍛造／変種コンパイラ不動点（`--forge-seed` / `--variant`） | 指定シード・`.jvar` ごとに `sha256(B1) == sha256(B2)`（構造固有の非公開ビルドツール・公開禁止） |
 | `rustc` / `cargo` トラップテスト（`exit 99`） | **呼び出し 0 回** |
 
 ### コンパイラの再ビルド・変種生成 & 全 8 件のテストスイート実行（Rust ゼロ）
 
 ```bash
-make download-seed   # v1.5.0 judeccaFIR スタンドアロンバイナリを取得
+make download-seed   # v1.5.1 judeccaFIR スタンドアロンバイナリを取得
 make selfhost        # compiler-self/*.jud から ./judeccaFIR を自己再ビルド（公式 B1 == B2）
 make test            # tests/run_tests.sh（全 8 件の E2E テスト、約 12 秒）
 
-# v1.5.0 Variant Forge: 非公開 0600 .jvar ブループリント -> Mode A コンパイラまたは Mode B 派生言語生成
+# Variant Forge: 非公開 0600 .jvar ブループリント -> Mode A コンパイラまたは Mode B 派生言語生成
 ./judeccaFIR variant-init my_secret.jvar --topology auto --hash auto --bc-framing auto --wrap-steps 6 --mix-rounds 4
 ./judeccaFIR selfc build-standalone ./my_compiler --variant my_secret.jvar
 ./judeccaFIR spawn-variant --variant my_secret.jvar --name nova --ext .nv --dialect auto --out-dir ./nova-lang
 
+# v1.5.1 選択的関数仮想化＆VM 高速化オプション（標準・変種コンパイラ双方で利用可能）
+./my_compiler build app.jds --fir --fir-only check_license,verify_key -o app_selective
+./my_compiler build app.jds --fir --fir-exclude render_frame -o app_fast_render
+./my_compiler build app.jds --fir --vm-fast -o app_vm_fast
+./my_compiler build app.jds --fir --wrap-every-op -o app_wrap_all
+
 # または軽量な --forge-seed 手続き的合成（※ ./my_judeccaFIR は公開しないこと）
 ./judeccaFIR selfc build-standalone ./my_judeccaFIR --forge-seed auto --key-out my_forge.seed
 ./my_judeccaFIR --version
-# -> judeccaFIR 1.5.0 (forge=<8-hex>, synth=W4H128, ...)
+# -> judeccaFIR 1.5.1 (forge=<8-hex>, synth=W4H128, ...)
 ```
 
 > [!IMPORTANT]
-> `./my_judeccaFIR`・`./my_compiler`・Mode B 派生コンパイラには構造定数が埋め込まれるため、`.jvar` ブループリントとともに**非公開ビルドツール**として扱い公開しないでください。`v1.5.0` Mode A + Mode B プライベート・コンパイラ／VM／派生言語生成（4 種の VM トポロジ `T0`–`T3`・4..8 段 `wrap_chain`・3 種のハッシュファミリ `H0`–`H2`＋2..8 回 `mix_chain`・4 種のバイトコード・フレーミング・独自ワイヤ／コンテナ・マジック＆`Judecca`/`FIR` 文字列 `0` 件）は **[Judecca Variant Forge](Variant-Forge-ja)** を、`--forge-seed` 手続き的合成と `.j9` コンパイラ・ドメイン結合は **[Personal Forge (`FIRF1`) & `--forge-seed`](Personal-Forge-ja)** をご覧ください。
+> `./my_judeccaFIR`・`./my_compiler`・Mode B 派生コンパイラには構造定数が埋め込まれるため、`.jvar` ブループリントとともに**非公開ビルドツール**として扱い公開しないでください。Mode A + Mode B プライベート・コンパイラ／VM／派生言語生成（4 種の VM トポロジ `T0`–`T3`、`v1.5.1` 既定の境界ラップ 4..8 段 `wrap_chain`＆`--wrap-every-op` オプトイン、3 種のハッシュファミリ `H0`–`H2`＋2..8 回 `mix_chain`、4 種のバイトコード・フレーミング、独自ワイヤ／コンテナ・マジック＆`Judecca`/`FIR` 文字列 `0` 件、常時 ON の算術スーパーオペコード `MUL_IMM`/`ADD_IMM_S`/`MOD_IMM`＆分岐レス高速パス、オプトイン `--vm-fast` / `FIR_VM_FAST=1`、選択的 `--fir-only`/`--fir-exclude` と正直な速度 vs. セキュリティのトレードオフ）は **[Judecca Variant Forge](Variant-Forge-ja)** を、`--forge-seed` 手続き的合成と `.j9` コンパイラ・ドメイン結合は **[Personal Forge (`FIRF1`) & `--forge-seed`](Personal-Forge-ja)** をご覧ください。
 
 > [!NOTE]
 > **ブートストラップの来歴:** オリジナルの Rust ステージ 0 コンパイラ、独立セマンティックオラクル（`oracle_run`）、および 151 件の Cargo ユニットテストは [`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) ブランチにそのまま保存されています。
