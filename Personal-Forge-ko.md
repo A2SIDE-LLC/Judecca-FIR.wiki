@@ -19,7 +19,7 @@
 
 # 비비밀 공개 Forge 지문 확인
 ./my_judeccaFIR --version
-# -> judeccaFIR 1.4.13 (forge=<8-hex>, enc=F<n>, ks=F<n>, mba=F<n>, guard=P<n>)
+# -> judeccaFIR 1.4.14 (forge=<8-hex>, enc=F<n>, ks=F<n>, mba=F<n>, guard=P<n>)
 ```
 
 ### `my_judeccaFIR`에 내장되는 컴파일 시점 구조 프로파일
@@ -38,7 +38,7 @@
 > - 단조한 컴파일러 바이너리(`my_judeccaFIR`)에는 구조 단조 상수가 내장되므로 **비공개 빌드 도구**로 취급하고 **외부에 공개하거나 배포하지 마세요**. CI나 팀 환경에서 동일한 컴파일러를 결정론적으로 다시 단조하려면 `my_forge.seed`(`0600`)를 안전한 빌드 환경에 보관하세요.
 > - 구조 고유 컴파일러 단조는 공개 소스 기반 자동 분석 도구를 무력화하고 단일 바이너리 역공학 비용을 높이지만, 전담 블랙박스 동적 분석 앞에서 로컬 오프라인 바이너리를 수학적으로 해독 불가하게 만들지는 않습니다. 위협 모델에 맞춰 **Tier 2 V5**(Poly-VM + 고객별 실시간 워터마크)와 **Tier 3**(`--fir-enclave`)를 함께 사용하세요. 자세한 내용은 [3티어 보안, 스트리밍 V5 & 엔클레이브](FIR2-Shield-and-Server-Lease-ko)를 참고하세요.
 
-## `judeccaFIR 1.4.13`에서의 `FIRF1` 동작 방식
+## `judeccaFIR 1.4.14`에서의 `FIRF1` 동작 방식
 
 순수 JUDECCA(`compiler-self/fir_forge_self.jud`)로 구현된 **Speck128/128-CTR** + **키 기반 HMAC-SHA256** 논스(`v1.4.3`에서 FNV-1a 대체) + **SplitMix64**를 사용합니다:
 1. **이중 레이어 `.j9` 봉인 (`forge-seal` / `forge-unseal`)**: 진짜 소스를 비가시 Unicode Variation Selectors(`U+FE00..U+FE0F`) 안에 64-bit MAC과 함께 암호화해 숨기고, 겉면에는 정상 실행되는 가짜 미끼를 남깁니다. `v1.4.3`부터 `build`와 `run`은 **`.j9` 입력을 자동으로 해제**하며, 시드(또는 단조 컴파일러 도메인)가 없거나 틀리면 조용히 디코이를 컴파일합니다. 공식 `judeccaFIR`에서도 해제할 수 있는 이식형 `.j9`가 필요하면 봉인 시 `--standard-domain`을 지정하세요.

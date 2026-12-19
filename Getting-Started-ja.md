@@ -1,6 +1,6 @@
 **日本語** · [English](Getting-Started) · [한국어](Getting-Started-ko)
 
-# はじめに（`v1.4.13` — Rust 不要）
+# はじめに（`v1.4.14` — Rust 不要）
 
 ## 前提条件
 
@@ -10,23 +10,23 @@
 - **任意**:
   - `libSDL2-2.0.so.0`（Linux）：60 FPS のリアルタイム GUI ウィンドウ表示用（`examples/galaga.jds`。未インストール時はヘッドレス PPM モードへ自動フォールバックします）。
 
-## 1. `v1.4.13` スタンドアロンコンパイラをダウンロード
+## 1. `v1.4.14` スタンドアロンコンパイラをダウンロード
 
 ```bash
 git clone https://github.com/A2SIDE-LLC/Judecca-FIR.git
 cd Judecca-FIR
 make download-seed
 ./judeccaFIR --version
-# -> judeccaFIR 1.4.13
+# -> judeccaFIR 1.4.14
 ```
 
-または Linux x86-64 向けリリースアーカイブを直接ダウンロードすることもできます（`--forge-seed` なし・公開再現検証のため全ユーザーで 100% ビット同一、`libc.so.6` のみ依存、Rust 文字列 `0`、`B1 == B2` SHA-256 `5c749c6d4ebe8b4bcf5a9d525365ab30aa2fa7c55e937d3d4bcfaf00482ae3a0`）：
+または Linux x86-64 向けリリースアーカイブを直接ダウンロードすることもできます（`--forge-seed` なし・公開再現検証のため全ユーザーで 100% ビット同一、`libc.so.6` のみ依存、Rust 文字列 `0`、`B1 == B2` SHA-256 `811737f44d59110a86b35666df74eb46b2b70dc257b44c41e7826cb22fd950eb`）：
 
 ```bash
-curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.4.13/judeccaFIR-v1.4.13-linux-x86_64.tar.gz
-curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.4.13/SHA256SUMS.txt
+curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.4.14/judeccaFIR-v1.4.14-linux-x86_64.tar.gz
+curl -LO https://github.com/A2SIDE-LLC/Judecca-FIR/releases/download/v1.4.14/SHA256SUMS.txt
 sha256sum -c SHA256SUMS.txt --ignore-missing
-tar -xzf judeccaFIR-v1.4.13-linux-x86_64.tar.gz
+tar -xzf judeccaFIR-v1.4.14-linux-x86_64.tar.gz
 ```
 
 > [!NOTE]
@@ -34,7 +34,7 @@ tar -xzf judeccaFIR-v1.4.13-linux-x86_64.tar.gz
 
 ## 2. 60 秒クイックスタート
 
-### CLI なしで始める：ネイティブ Studio & 対話型ウィザード（`v1.4.13`）
+### CLI なしで始める：ネイティブ Studio & 対話型ウィザード（`v1.4.14`）
 ```bash
 # 内蔵ネイティブデスクトップ・コンパイラ Studio を起動（ブラウザ不要、libc.so.6 のみ）
 ./judeccaFIR gui
@@ -128,10 +128,10 @@ make test
 # 任意 (v1.4.12+): 自分専用の構造固有プライベートコンパイラを鍛造（※ ./my_judeccaFIR は公開禁止）
 ./judeccaFIR selfc build-standalone ./my_judeccaFIR --forge-seed auto --key-out my_forge.seed
 ./my_judeccaFIR --version
-# -> judeccaFIR 1.4.13 (forge=<8-hex>, enc=F<n>, ks=F<n>, mba=F<n>, guard=P<n>)
+# -> judeccaFIR 1.4.14 (forge=<8-hex>, enc=F<n>, ks=F<n>, mba=F<n>, guard=P<n>)
 ```
 
-## 3. 実践エンドツーエンドレシピ（`v1.4.13`）
+## 3. 実践エンドツーエンドレシピ（`v1.4.14`）
 
 ### レシピ 1：ゼロ静的リンク Vulkan 3D アプリ（`vk3d_light` + `vk3d_open` + `vk3d_key_down`）
 
@@ -221,7 +221,7 @@ KEY="$(openssl rand -hex 32)"
 
 # 3) シンボル辞書とライセンス注記を用意
 printf 'alpha\nbravo\ncharlie\ndelta\n' > words.txt
-printf 'License: Commercial; Build: v1.4.13\n' > NOTICE.txt
+printf 'License: Commercial; Build: v1.4.14\n' > NOTICE.txt
 
 # 4) Tier 1 強化ネイティブバイナリをビルド（Poly-VM v4 + MBA v2、生インライン syscall、準同型アフィンスタック）
 ./judeccaFIR build hello.jds --fir \
@@ -263,14 +263,14 @@ KEY="$(openssl rand -hex 32)"
 Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://app.example.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'
 ```
 
-## CLI コマンドリファレンス（`judeccaFIR 1.4.13`）
+## CLI コマンドリファレンス（`judeccaFIR 1.4.14`）
 
 | コマンド | 説明 |
 |---|---|
 | `judeccaFIR` / `judeccaFIR wizard` | TTY 上で引数なし実行すると対話型ターミナルウィザードを起動（KO/EN/JA、`L` で切替、非 TTY スクリプトでは `Usage:` のみ出力） |
 | `judeccaFIR gui [--size WxH] [--web [--port N]]` | 内蔵ネイティブ・コンパイラ Studio を起動（4 タブ・コードエディタ・5 ターゲットビルド・ライブ 2FA・オフライン QR/TOTP、ヘッドレスサーバー向け `--web`、詳細：[ネイティブ Studio & 対話型ウィザード](Native-Studio-and-Wizard-ja)） |
 | `judeccaFIR --help` / `-h` / `help` | CLI ヘルプ全体を表示して終了コード `0` で終了 |
-| `judeccaFIR --version` | スタンドアロンコンパイラのバージョンを表示（`judeccaFIR 1.4.13`、`--forge-seed` ビルドでは非秘密の公開 Forge フィンガープリント `forge=<8-hex>, enc=F<n>, ks=F<n>, mba=F<n>, guard=P<n>` を併記） |
+| `judeccaFIR --version` | スタンドアロンコンパイラのバージョンを表示（`judeccaFIR 1.4.14`、`--forge-seed` ビルドでは非秘密の公開 Forge フィンガープリント `forge=<8-hex>, enc=F<n>, ks=F<n>, mba=F<n>, guard=P<n>` を併記） |
 | `judeccaFIR init <dir>` | 新しい `.jds` スタータープロジェクトの雛形を生成 |
 | `judeccaFIR styx <init\|add\|remove\|install\|list\|build\|run\|publish\|search>` | `judecca.toml` / `judecca.lock`・公式レジストリ `https://jud.a2side.com` 対応のゼロ依存パッケージマネージャ（互換エイリアス `pkg`、詳細：[パッケージマネージャ](Package-Manager-ja)） |
 | `judeccaFIR lsp` | JSON-RPC 2.0 stdio 上で動作する Rust 0% 組み込み LSP 3.17 サーバー（診断 `E1001`–`E1005`・ホバー・定義ジャンプ・補完・`documentSymbol`、詳細：[ツール・IDE](Tools-and-IDE-ja)） |

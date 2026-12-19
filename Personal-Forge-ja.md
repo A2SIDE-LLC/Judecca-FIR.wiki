@@ -19,7 +19,7 @@
 
 # 非秘密の公開 Forge フィンガープリントを確認
 ./my_judeccaFIR --version
-# -> judeccaFIR 1.4.13 (forge=<8-hex>, enc=F<n>, ks=F<n>, mba=F<n>, guard=P<n>)
+# -> judeccaFIR 1.4.14 (forge=<8-hex>, enc=F<n>, ks=F<n>, mba=F<n>, guard=P<n>)
 ```
 
 ### `my_judeccaFIR` に焼き込まれるコンパイル時構造プロファイル
@@ -38,7 +38,7 @@
 > - 鍛造したコンパイラバイナリ（`my_judeccaFIR`）には構造定数が埋め込まれるため、**非公開のビルドツール**として扱い、**公開・配布しないでください**。CI やチーム内で同一のコンパイラを決定論的に再鍛造するには、`my_forge.seed`（`0600`）を安全なビルド環境内に保管します。
 > - 構造固有コンパイラの鍛造は公開ソース由来の汎用解析ツールを無効化し単体バイナリの解析コストを引き上げますが、専用のブラックボックス動的解析に対してローカル・オフライン実行バイナリを数学的に解読不能にするわけではありません。脅威モデルに応じて **Tier 2 V5**（Poly-VM＋顧客別ライブ透かし）および **Tier 3**（`--fir-enclave`）を併用してください。詳細は [3 層セキュリティ・ストリーミング V5・エンクレーブ](FIR2-Shield-and-Server-Lease-ja) を参照してください。
 
-## `judeccaFIR 1.4.13` における `FIRF1` の仕組み
+## `judeccaFIR 1.4.14` における `FIRF1` の仕組み
 
 純粋 JUDECCA（`compiler-self/fir_forge_self.jud`）で実装された **Speck128/128-CTR** + **鍵付き HMAC-SHA256** ナンス（`v1.4.3` で FNV-1a から置き換え）+ **SplitMix64** を使用します：
 1. **二重レイヤー `.j9` 封入（`forge-seal` / `forge-unseal`）**: 本物のソースを不可視の Unicode Variation Selectors（`U+FE00..U+FE0F`）内に 64-bit MAC 付きで暗号化封入し、表面には正常動作するデコイを残します。`v1.4.3` 以降、`build` と `run` は **`.j9` 入力を自動で開封** し、シード（または鍛造コンパイラ・ドメイン）が欠如・不一致の場合は静かにデコイをコンパイルします。公式 `judeccaFIR` でも開封できる `.j9` を作りたい場合は封印時に `--standard-domain` を指定してください。
