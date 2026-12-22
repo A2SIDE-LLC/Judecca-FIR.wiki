@@ -1,6 +1,6 @@
 **日本語** · [English](Tools-and-IDE) · [한국어](Tools-and-IDE-ko)
 
-# ツール・IDE・セルフホスティング (`v1.5.1`)
+# ツール・IDE・セルフホスティング (`v1.5.2`)
 
 ## 内蔵ネイティブ・コンパイラ Studio (`judeccaFIR gui`) & 対話型ウィザード (`judeccaFIR`)
 
@@ -28,7 +28,7 @@
 ### 対応 LSP 機能
 | 機能 | 内容 |
 |---|---|
-| **ライブ診断 (Diagnostics)** | `didOpen` / `didChange` 時に構文・意味解析を実行し、`E1001`–`E1005` 診断をリアルタイム通知 |
+| **ライブ診断 (Diagnostics)** | `didOpen` / `didChange` 時に構文・意味解析を実行し、`E1001`–`E1005` に加え `v1.5.2` の厳密診断（`file:line:col`・`E3001` 引数個数・`E3002` 未定義変数）をリアルタイム通知 |
 | **ホバー (`textDocument/hover`)** | 関数シグネチャ・型・組み込み関数のドキュメントをホバー表示 |
 | **定義ジャンプ (`textDocument/definition`)** | 関数・構造体・変数の宣言箇所へ直接ジャンプ |
 | **補完 (`textDocument/completion`)** | キーワード・ユーザー定義シンボル・標準ライブラリ組み込み関数の補完候補を提示 |
@@ -48,11 +48,15 @@
 - `./judeccaFIR fmt <file> --write` による正規フォーマット
 - ティア間のトランスパイルおよび Ghost ステルスファイルの検査コマンド
 
-### 構造化 JSON 診断
+### 構造化 JSON 診断＆厳密な意味チェック（`v1.5.2`）
 ```bash
 ./judeccaFIR check app.jds --json
 # {"ok":true,"path":"app.jds","functions":["mix","main"],"digest":"c5f3cb6341fb5abc"}
 ```
+`v1.5.2` では、`check`・`build`・`run`（`runtime/fir_surface_desugar.c` 連携）が以下を厳密に報告します。
+- **正確な `file:line:col` 構文エラー位置**（従来の汎用メッセージ `1:1: surface normalization failed` を置換）。
+- **厳密な呼び出し引数個数チェック（`E3001`）**：`fn add(a, b)` に対する `add(1)` のような引数不一致を `check` と `build` の双方で検出します。
+- **厳密な静的スコープ未定義変数チェック（`E3002`）**：C コード生成前の `check` 段階で `nope` のような未定義識別子を検出します。
 
 ## C ヘッダ自動 FFI バインディング生成ツール（`judeccaFIR bindgen`、`v1.3.0`）
 
@@ -85,23 +89,23 @@ Tier 2 ネイティブストリーミング V5（`FBN5`）または Web WASM V5�
 ./judeccaFIR firl-trace-watermark leaked_app.wasm --users users.txt
 ```
 
-## 100% Rust フリーのセルフホスティング (`compiler-self/`), `--forge-seed` & Variant Forge (`v1.5.1`)
+## 100% Rust フリーのセルフホスティング (`compiler-self/`), `--forge-seed` & Variant Forge (`v1.5.2`)
 
-`v1.5.1` 時点で、`main` ブランチには **Rust ファイルが 0 個** であり、コンパイラコアは **LLVM 不使用** です。コンパイラ全体が **20 個の純粋な `.jud` モジュール（865 個のコンパイル済み関数。実行検証済みの Linux x86_64 ELF64・WebAssembly 1.0 `.wasm` に加え、Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O 向けの実験的／スタブ出力）** で記述されており、ビット単位で同一のスタンドアロンバイナリ（`libc.so.6` のみ依存；`--forge-seed`・`--variant` なしの公式ビルドは公開 SHA-256 再現検証のため全ユーザーで 100% ビット同一、`--variant` `.jvar` Mode A/B や `--forge-seed` ビルドでは構造固有プライベートコンパイラを合成しつつブループリント／シード別 `B1 == B2` 不動点も検証）へと自己再ビルドできます。*（注：ネイティブ Linux の `--fir` および `--with-stdlib` ビルドは一時 C（`0600`）へローワリングし、システムの `cc` でコンパイルします。）*
+`v1.5.2` 時点で、`main` ブランチには **Rust ファイルが 0 個** であり、コンパイラコアは **LLVM 不使用** です。コンパイラ全体が **20 個の純粋な `.jud` モジュール（865 個のコンパイル済み関数。実行検証済みの Linux x86_64 ELF64・WebAssembly 1.0 `.wasm` に加え、Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O 向けの実験的／スタブ出力）** で記述されており、ビット単位で同一のスタンドアロンバイナリ（`libc.so.6` のみ依存；`--forge-seed`・`--variant` なしの公式ビルドは公開 SHA-256 再現検証のため全ユーザーで 100% ビット同一、`--variant` `.jvar` Mode A/B や `--forge-seed` ビルドでは構造固有プライベートコンパイラを合成しつつブループリント／シード別 `B1 == B2` 不動点も検証）へと自己再ビルドできます。*（注：ネイティブ Linux の `--fir` および `--with-stdlib` ビルドは一時 C（`0600`）へローワリングし、システムの `cc` でコンパイルします。）*
 
-| フォレンジック検証項目 | 検証結果（`v1.5.1`） |
+| フォレンジック検証項目 | 検証結果（`v1.5.2`） |
 |---|---|
 | `ldd judeccaFIR` | `libc.so.6` のみ（GUI・暗号・LLVM の静的リンクゼロ） |
 | `nm -C` の Rust シンボル数 | **0**（純粋な `judecca_fn_*` 関数が `865` 個） |
 | `strings` の Rust 痕跡 | **0** |
-| 公式セルフ再ビルド不動点（`B1 == B2`） | `sha256(B1) == sha256(B2)` = `878adaf59fcccdb9595ebf6f365530e7dc5524b9168e08f75ac714ad2187912d`（ビット完全一致の公開再現ビルド） |
+| 公式セルフ再ビルド不動点（`B1 == B2`） | `sha256(B1) == sha256(B2)` = `7d9c9f601aa740a3cba10706db2c610c33e006ef903ebb6abebc18e406231087`（ビット完全一致の公開再現ビルド） |
 | 鍛造／変種コンパイラ不動点（`--forge-seed` / `--variant`） | 指定シード・`.jvar` ごとに `sha256(B1) == sha256(B2)`（構造固有の非公開ビルドツール・公開禁止） |
 | `rustc` / `cargo` トラップテスト（`exit 99`） | **呼び出し 0 回** |
 
 ### コンパイラの再ビルド・変種生成 & 全 8 件のテストスイート実行（Rust ゼロ）
 
 ```bash
-make download-seed   # v1.5.1 judeccaFIR スタンドアロンバイナリを取得
+make download-seed   # v1.5.2 judeccaFIR スタンドアロンバイナリを取得
 make selfhost        # compiler-self/*.jud から ./judeccaFIR を自己再ビルド（公式 B1 == B2）
 make test            # tests/run_tests.sh（全 8 件の E2E テスト、約 12 秒）
 
@@ -110,20 +114,20 @@ make test            # tests/run_tests.sh（全 8 件の E2E テスト、約 12 
 ./judeccaFIR selfc build-standalone ./my_compiler --variant my_secret.jvar
 ./judeccaFIR spawn-variant --variant my_secret.jvar --name nova --ext .nv --dialect auto --out-dir ./nova-lang
 
-# v1.5.1 選択的関数仮想化＆VM 高速化オプション（標準・変種コンパイラ双方で利用可能）
+# v1.5.1–v1.5.2 選択的関数仮想化＆VM 高速化オプション（標準・変種コンパイラ双方で利用可能）
 ./my_compiler build app.jds --fir --fir-only check_license,verify_key -o app_selective
 ./my_compiler build app.jds --fir --fir-exclude render_frame -o app_fast_render
-./my_compiler build app.jds --fir --vm-fast -o app_vm_fast
+./my_compiler build app.jds --fir --vm-fast -o app_vm_fast   # v1.5.2: 保護下リーフヘルパー・インライン展開＆呼び出し #0 封印鍵スケジュールキャッシュを含む
 ./my_compiler build app.jds --fir --wrap-every-op -o app_wrap_all
 
 # または軽量な --forge-seed 手続き的合成（※ ./my_judeccaFIR は公開しないこと）
 ./judeccaFIR selfc build-standalone ./my_judeccaFIR --forge-seed auto --key-out my_forge.seed
 ./my_judeccaFIR --version
-# -> judeccaFIR 1.5.1 (forge=<8-hex>, synth=W4H128, ...)
+# -> judeccaFIR 1.5.2 (forge=<8-hex>, synth=W4H128, ...)
 ```
 
 > [!IMPORTANT]
-> `./my_judeccaFIR`・`./my_compiler`・Mode B 派生コンパイラには構造定数が埋め込まれるため、`.jvar` ブループリントとともに**非公開ビルドツール**として扱い公開しないでください。Mode A + Mode B プライベート・コンパイラ／VM／派生言語生成（4 種の VM トポロジ `T0`–`T3`、`v1.5.1` 既定の境界ラップ 4..8 段 `wrap_chain`＆`--wrap-every-op` オプトイン、3 種のハッシュファミリ `H0`–`H2`＋2..8 回 `mix_chain`、4 種のバイトコード・フレーミング、独自ワイヤ／コンテナ・マジック＆`Judecca`/`FIR` 文字列 `0` 件、常時 ON の算術スーパーオペコード `MUL_IMM`/`ADD_IMM_S`/`MOD_IMM`＆分岐レス高速パス、オプトイン `--vm-fast` / `FIR_VM_FAST=1`、選択的 `--fir-only`/`--fir-exclude` と正直な速度 vs. セキュリティのトレードオフ）は **[Judecca Variant Forge](Variant-Forge-ja)** を、`--forge-seed` 手続き的合成と `.j9` コンパイラ・ドメイン結合は **[Personal Forge (`FIRF1`) & `--forge-seed`](Personal-Forge-ja)** をご覧ください。
+> `./my_judeccaFIR`・`./my_compiler`・Mode B 派生コンパイラには構造定数が埋め込まれるため、`.jvar` ブループリントとともに**非公開ビルドツール**として扱い公開しないでください。Mode A + Mode B プライベート・コンパイラ／VM／派生言語生成（4 種の VM トポロジ `T0`–`T3`、`v1.5.1` 既定の境界ラップ 4..8 段 `wrap_chain`＆`--wrap-every-op` オプトイン、3 種のハッシュファミリ `H0`–`H2`＋2..8 回 `mix_chain`、4 種のバイトコード・フレーミング、独自ワイヤ／コンテナ・マジック＆`Judecca`/`FIR` 文字列 `0` 件、常時 ON の算術スーパーオペコード `MUL_IMM`/`ADD_IMM_S`/`MOD_IMM`＆分岐レス高速パス、オプトイン `--vm-fast` / `FIR_VM_FAST=1`（`v1.5.2` 保護下リーフヘルパー・インライン展開＆呼び出し `#0` 封印鍵スケジュールキャッシュを含む）、選択的 `--fir-only`/`--fir-exclude` と正直な速度 vs. セキュリティのトレードオフ）は **[Judecca Variant Forge](Variant-Forge-ja)** を、`--forge-seed` 手続き的合成と `.j9` コンパイラ・ドメイン結合は **[Personal Forge (`FIRF1`) & `--forge-seed`](Personal-Forge-ja)** をご覧ください。
 
 > [!NOTE]
 > **ブートストラップの来歴:** オリジナルの Rust ステージ 0 コンパイラ、独立セマンティックオラクル（`oracle_run`）、および 151 件の Cargo ユニットテストは [`bootstrap-rust`](https://github.com/A2SIDE-LLC/Judecca-FIR/tree/bootstrap-rust) ブランチにそのまま保存されています。

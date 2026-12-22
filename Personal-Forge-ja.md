@@ -1,11 +1,11 @@
 **日本語** · [English](Personal-Forge) · [한국어](Personal-Forge-ko)
 
-# Personal Forge (`FIRF1`), `--forge-seed` & Variant Forge (`v1.5.1`)
+# Personal Forge (`FIRF1`), `--forge-seed` & Variant Forge (`v1.5.2`)
 
-**Personal Forge** は、封入された `.j9` ソース、暗号化バイトコード／MBA エンコーディング、およびオペコード／ホストコール順列を **256-bit 暗号シード `--seed`（64 桁の 16 進数）** に紐づける仕組みです。`--forge-seed` により **Rust 0%** のまま **手続き的コンパイル時合成** で自分専用の**構造固有プライベートコンパイラ**（`my_judeccaFIR`）を鍛造でき、さらに **Judecca Variant Forge（`.jvar`、`v1.5.0`+、`v1.5.1` 高速化）** では完全なプライベート・コンパイラ／VM／派生言語を生成してオープンソース特有の「無料設計図」の弱点を解消できます（詳細は [Judecca Variant Forge](Variant-Forge-ja) を参照）。
+**Personal Forge** は、封入された `.j9` ソース、暗号化バイトコード／MBA エンコーディング、およびオペコード／ホストコール順列を **256-bit 暗号シード `--seed`（64 桁の 16 進数）** に紐づける仕組みです。`--forge-seed` により **Rust 0%** のまま **手続き的コンパイル時合成** で自分専用の**構造固有プライベートコンパイラ**（`my_judeccaFIR`）を鍛造でき、さらに **Judecca Variant Forge（`.jvar`、`v1.5.0`+、`v1.5.1`–`v1.5.2` 高速化）** では完全なプライベート・コンパイラ／VM／派生言語を生成してオープンソース特有の「無料設計図」の弱点を解消できます（詳細は [Judecca Variant Forge](Variant-Forge-ja) を参照）。
 
 > [!NOTE]
-> `--forge-seed` や `--variant` なしでビルドされた公式リリースバイナリ自体は、再現可能な SHA-256 を検証できるよう **全ユーザーで 100% ビット同一（`B1 == B2`、SHA-256 `878adaf59fcccdb9595ebf6f365530e7dc5524b9168e08f75ac714ad2187912d`）** を維持します。固有性はビルドごとの 256-bit `--seed`、`--forge-seed` によるプライベートコンパイラ鍛造、そして `.jvar` Variant Forge（いずれもシード／ブループリント別 `B1 == B2` 不動点再現性を検証）によって得られます。
+> `--forge-seed` や `--variant` なしでビルドされた公式リリースバイナリ自体は、再現可能な SHA-256 を検証できるよう **全ユーザーで 100% ビット同一（`B1 == B2`、SHA-256 `7d9c9f601aa740a3cba10706db2c610c33e006ef903ebb6abebc18e406231087`）** を維持します。固有性はビルドごとの 256-bit `--seed`、`--forge-seed` によるプライベートコンパイラ鍛造、そして `.jvar` Variant Forge（いずれもシード／ブループリント別 `B1 == B2` 不動点再現性を検証）によって得られます。
 
 ## 構造固有プライベートコンパイラの鍛造（`--forge-seed` & `--variant`）
 
@@ -19,7 +19,7 @@
 
 # 非秘密の公開 Forge フィンガープリントを確認
 ./my_judeccaFIR --version
-# -> judeccaFIR 1.5.1 (forge=<8-hex>, synth=W4H128, ...)
+# -> judeccaFIR 1.5.2 (forge=<8-hex>, synth=W4H128, ...)
 
 # さらに Variant Forge (.jvar) で独自 VM トポロジ (T0–T3)・4..8 段 wrap_chain・
 # H0–H2 ハッシュファミリ＋mix_chain・独自マジック・Mode B 派生言語生成を利用：
@@ -27,7 +27,7 @@
 ./judeccaFIR selfc build-standalone ./my_compiler --variant my_secret.jvar
 ```
 
-### `my_judeccaFIR` に手続き的合成されるコンパイル時構造プロファイル（`v1.5.1`）
+### `my_judeccaFIR` に手続き的合成されるコンパイル時構造プロファイル（`v1.5.2`）
 
 | レイヤー | コンパイル時の手続き的合成 & 構造バリエーション |
 |---|---|
@@ -45,7 +45,7 @@
 > - 鍛造したコンパイラバイナリ（`my_judeccaFIR` および `--variant` バイナリ）には構造定数が埋め込まれるため、**非公開のビルドツール**として扱い、**公開・配布しないでください**。CI やチーム内で同一のコンパイラを決定論的に再鍛造するには、`my_forge.seed` / `my_secret.jvar`（`0600`）を安全なビルド環境内に保管します。
 > - 手続き的パイプライン合成＋`_fv_owh128` は公開ソース由来の固定テンプレート解析スクリプトと高エントロピー 64-bit 定数の代数・SMT 逆算を遮断し（`2^64` 総当たりが必要）、**Variant Forge（`.jvar`、`v1.5.0`+、`v1.5.1` 境界ラップ・ホット ALU で約 2.5× の変種ループ負荷を解消）** はオープンソースの「無料設計図」弱点を解消してクローズドソースのブラインド解析水準まで引き上げます。それでも攻撃者 CPU 上でのローカル RAM 動的解析や `u8 == 173` のような極小 8-bit 入力は物理的・暗号学的限界として残るため、機密ロジックをクライアント RAM に一切載せてはならない場合は **Tier 2 V5**（Poly-VM＋128-bit Tardos 結託耐性電子透かし）や **Tier 3**（`--fir-enclave`）を併用してください。詳細は [Judecca Variant Forge](Variant-Forge-ja) および [3 層セキュリティ・ストリーミング V5・エンクレーブ](FIR2-Shield-and-Server-Lease-ja) を参照してください。
 
-## `judeccaFIR 1.5.1` における `FIRF1` の仕組み
+## `judeccaFIR 1.5.2` における `FIRF1` の仕組み
 
 純粋 JUDECCA（`compiler-self/fir_forge_self.jud`）で実装された **Speck128/128-CTR** + **鍵付き HMAC-SHA256** ナンス（`v1.4.3` で FNV-1a から置き換え）+ **SplitMix64** を使用します：
 1. **二重レイヤー `.j9` 封入（`forge-seal` / `forge-unseal`）**: 本物のソースを不可視の Unicode Variation Selectors（`U+FE00..U+FE0F`）内に 64-bit MAC 付きで暗号化封入し、表面には正常動作するデコイを残します。`v1.4.3` 以降、`build` と `run` は **`.j9` 入力を自動で開封** し、シード（または鍛造コンパイラ・ドメイン）が欠如・不一致の場合は静かにデコイをコンパイルします。公式 `judeccaFIR` でも開封できる `.j9` を作りたい場合は封印時に `--standard-domain` を指定してください。
@@ -86,7 +86,7 @@ SEED_B="$(printf '%064d' 0 | tr '0' '2')"
 ## スタンドアロンコンパイラの自己再ビルド（Rust 0%）
 
 ```bash
-# 公式の再現可能ビルド（B1 == B2、公開リリース SHA-256 878adaf59fcccdb9595ebf6f365530e7dc5524b9168e08f75ac714ad2187912d と一致）
+# 公式の再現可能ビルド（B1 == B2、公開リリース SHA-256 7d9c9f601aa740a3cba10706db2c610c33e006ef903ebb6abebc18e406231087 と一致）
 make selfhost
 
 # 構造固有プライベートコンパイラの鍛造（指定 --forge-seed でも B1 == B2 を検証）

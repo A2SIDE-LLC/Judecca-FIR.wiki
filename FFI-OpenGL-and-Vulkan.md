@@ -1,8 +1,8 @@
 [日本語](FFI-OpenGL-and-Vulkan-ja) · **English** · [한국어](FFI-OpenGL-and-Vulkan-ko)
 
-# Dynamic FFI, OpenGL GPU 3D & Native Vulkan 1.x (`v1.5.1`)
+# Dynamic FFI, OpenGL GPU 3D & Native Vulkan 1.x (`v1.5.2`)
 
-`judeccaFIR 1.5.1` brings **Rust-style dynamic FFI (`ffi_*`)**, **automatic C header binding generation (`bindgen`)**, **hardware-accelerated OpenGL 3D (`gl3d_*`)**, and **native dynamic Vulkan 1.x (`vk_*` & `vk3d_*`)** to pure `.jds` programs (and `v1.5.1` Mode B spawned derivative languages via [Variant Forge](Variant-Forge)) — with **0% Rust**, **0 lines of user C**, and **zero static linkage** to graphics or windowing libraries.
+`judeccaFIR 1.5.2` brings **Rust-style dynamic FFI (`ffi_*`)**, **automatic C header binding generation (`bindgen`)**, **hardware-accelerated OpenGL 3D (`gl3d_*`)**, and **native dynamic Vulkan 1.x (`vk_*` & `vk3d_*`)** to pure `.jds` programs (and `v1.5.2` Mode B spawned derivative languages via [Variant Forge](Variant-Forge)) — with **0% Rust**, **0 lines of user C**, and **zero static linkage** to graphics or windowing libraries.
 
 ---
 
@@ -297,4 +297,4 @@ fn main() -> word {
 
 - [Stdlib: f64, FS, Sockets & GUI](Stdlib-f64-and-GUI) — 2D 60 FPS GUI (`gui_*`), `f64` math, filesystem, and TCP sockets
 - [Concurrency, JSON & HTTP/HTTPS (TLS)](Concurrency-JSON-and-HTTP) — Multithreading, atomics, channels, JSON, and `dlopen(libssl)` HTTPS
-- [Getting Started](Getting-Started) — Download `judeccaFIR 1.5.1` and run your first program
+- [Getting Started](Getting-Started) — Download `judeccaFIR 1.5.2` and run your first program

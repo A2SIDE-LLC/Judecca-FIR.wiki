@@ -1,6 +1,6 @@
 [日本語](Native-Studio-and-Wizard-ja) · **English** · [한국어](Native-Studio-and-Wizard-ko)
 
-# Native Compiler Studio & Interactive Wizard (`v1.5.1`)
+# Native Compiler Studio & Interactive Wizard (`v1.5.2`)
 
 Starting in `v1.3.3`–`v1.4.0`, `judeccaFIR` ships both a **built-in native desktop Compiler Studio (`judeccaFIR gui`)** and a **beginner-friendly interactive terminal wizard (`judeccaFIR`)** inside the single standalone binary — with **zero browser required** and **zero static GUI library linkage** (`ldd judeccaFIR` still depends only on `libc.so.6`).
 
@@ -154,6 +154,6 @@ Both the Native Studio (`01 Workspace`) and the CLI (`--target <name>`) emit out
 
 ## Related Guides
 
-- [Getting Started](Getting-Started) — Download `v1.5.1` and run your first program in 60 seconds
+- [Getting Started](Getting-Started) — Download `v1.5.2` and run your first program in 60 seconds
 - [3-Tier Security, Streaming V5 & Enclave](FIR2-Shield-and-Server-Lease) — Deep dive on Tier 1 Poly-VM v4 + MBA v2 (`--fir`), Tier 2 `--external-key --key-out` / Native Streaming V5 (`FBN5`), and Tier 3 `--fir-enclave`
 - [Tools, IDE & Self-Hosting](Tools-and-IDE) — Built-in LSP 3.17 server, `bindgen`, VS Code extension, and 0%-Rust self-rebuild
