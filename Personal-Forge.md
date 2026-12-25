@@ -1,11 +1,11 @@
 [日本語](Personal-Forge-ja) · **English** · [한국어](Personal-Forge-ko)
 
-# Personal Forge (`FIRF1`), `--forge-seed` & Variant Forge (`v1.5.2`)
+# Personal Forge (`FIRF1`), `--forge-seed` & Variant Forge (`v1.6.0`)
 
-**Personal Forge** binds your sealed `.j9` source files, encrypted bytecode/MBA encodings, and opcode/hostcall permutations to a **256-bit cryptographic `--seed`** (`64` hex characters) — `--forge-seed` lets you forge your own **structurally unique private compiler** (`my_judeccaFIR`) using **procedural compile-time synthesis**, and **Judecca Variant Forge (`.jvar`, `v1.5.0`+, accelerated in `v1.5.1`–`v1.5.2`)** goes further to eliminate the open-source "free blueprint" weakness by spawning full private compiler/VM/language variants (see [Judecca Variant Forge](Variant-Forge)) with **0% Rust** required.
+**Personal Forge** binds your sealed `.j9` source files, encrypted bytecode/MBA encodings, and opcode/hostcall permutations to a **256-bit cryptographic `--seed`** (`64` hex characters) — `--forge-seed` lets you forge your own **structurally unique private compiler** (`my_judeccaFIR`) using **procedural compile-time synthesis**, and **Judecca Variant Forge (`.jvar`, `v1.5.0`+, accelerated in `v1.5.1`–`v1.6.0`)** goes further to eliminate the open-source "free blueprint" weakness by spawning full private compiler/VM/language variants (see [Judecca Variant Forge](Variant-Forge)) with **0% Rust** required.
 
 > [!NOTE]
-> The official published release binary (built without `--forge-seed` or `--variant`) remains **100% bit-identical (`B1 == B2`, SHA-256 `7d9c9f601aa740a3cba10706db2c610c33e006ef903ebb6abebc18e406231087`)** for all users so anyone can independently verify its reproducible SHA-256 digest. Uniqueness comes from your per-build 256-bit `--seed`, from forging a private compiler with `--forge-seed`, and from spawning a full `.jvar` Variant Forge compiler/language (each verifying `B1 == B2` fixed-point reproducibility for your seed or `.jvar`!).
+> The official published release binary (built without `--forge-seed` or `--variant`) remains **100% bit-identical (`B1 == B2`, SHA-256 `308d6a18b7670c611a2732c0656a053ea65937593064537902556356441874a7`)** for all users so anyone can independently verify its reproducible SHA-256 digest and RFC 8032 Ed25519 `.sig` signature (`judeccaFIR sig-verify`). Uniqueness comes from your per-build 256-bit `--seed`, from forging a private compiler with `--forge-seed`, and from spawning a full `.jvar` Variant Forge compiler/language (each verifying `B1 == B2` fixed-point reproducibility for your seed or `.jvar`!).
 
 ## Forging a Structurally Unique Private Compiler (`--forge-seed` & `--variant`)
 
@@ -19,7 +19,7 @@
 
 # Inspect the non-secret public Forge Fingerprint
 ./my_judeccaFIR --version
-# -> judeccaFIR 1.5.2 (forge=<8-hex>, synth=W4H128, ...)
+# -> judeccaFIR 1.6.0 (forge=<8-hex>, synth=W4H128, ...)
 
 # Or use Variant Forge (.jvar) for custom VM topologies (T0–T3), 4..8-step wrap_chain,
 # H0–H2 hash families + mix_chain, custom magics & Mode B derivative language spawning:
@@ -27,7 +27,7 @@
 ./judeccaFIR selfc build-standalone ./my_compiler --variant my_secret.jvar
 ```
 
-### Compile-Time Procedural Synthesis & Structural Profile Baked Into `my_judeccaFIR` (`v1.5.2`)
+### Compile-Time Procedural Synthesis & Structural Profile Baked Into `my_judeccaFIR` (`v1.6.0`)
 
 | Layer | Compile-Time Procedural Synthesis & Structural Variation |
 |---|---|
@@ -45,7 +45,7 @@
 > - Treat your forged compiler binary (`my_judeccaFIR` or any `--variant` binary) as a **private build tool** — **do not publish or distribute it**, because it embeds your structural constants. Keep `my_forge.seed` / `my_secret.jvar` (`0600`) in your secure build environment to deterministically re-forge identical compilers across CI or team machines.
 > - Procedural pipeline synthesis + `_fv_owh128` defeat fixed-template scripts derived from public source and algebraic/SMT inversion of high-entropy 64-bit constants (`2^64` brute-force required), and **Variant Forge (`.jvar`, `v1.5.0`+, with `v1.5.1` boundary-wrapped hot ALU eliminating the ~2.5× Variant loop penalty)** removes the open-source "free blueprint" weakness to reach closed-source blind-reversing parity. Still, local-RAM dynamic analysis on an attacker's CPU and tiny 8-bit inputs (such as `u8 == 173`) remain physical/cryptographic limits — use **Tier 2 V5** (Poly-VM + 128-bit Tardos collusion-resistant watermarking) and **Tier 3** (`--fir-enclave`) when secret logic must never enter client RAM. See [Judecca Variant Forge](Variant-Forge) and [3-Tier Security, Streaming V5 & Enclave](FIR2-Shield-and-Server-Lease).
 
-## How `FIRF1` Works in `judeccaFIR 1.5.2`
+## How `FIRF1` Works in `judeccaFIR 1.6.0`
 
 Using **Speck128/128-CTR** + **keyed HMAC-SHA256** nonces (introduced in `v1.4.3`, replacing FNV-1a) + **SplitMix64** (implemented in pure JUDECCA inside `compiler-self/fir_forge_self.jud`):
 1. **Dual-Layer `.j9` Sealing (`forge-seal` / `forge-unseal`)**: Encrypts your real source inside invisible Unicode Variation Selectors (`U+FE00..U+FE0F`) authenticated by a 64-bit MAC, while leaving a valid runnable decoy on the surface. As of `v1.4.3`, `build` and `run` **automatically unseal `.j9` inputs** — silently compiling the decoy when the seed (or forged compiler domain) is missing or wrong. Pass `--standard-domain` when sealing with a forged compiler if the `.j9` must also unlock on official `judeccaFIR`.
@@ -86,7 +86,7 @@ SEED_B="$(printf '%064d' 0 | tr '0' '2')"
 ## Rebuilding Your Standalone Compiler (Zero Rust)
 
 ```bash
-# Official reproducible build (B1 == B2, matches published release SHA-256 7d9c9f601aa740a3cba10706db2c610c33e006ef903ebb6abebc18e406231087)
+# Official reproducible build (B1 == B2, matches published release SHA-256 308d6a18b7670c611a2732c0656a053ea65937593064537902556356441874a7)
 make selfhost
 
 # Private structurally unique compiler build (verifies B1 == B2 for your --forge-seed)

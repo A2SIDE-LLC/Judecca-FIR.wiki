@@ -1,8 +1,8 @@
 [日本語](Package-Manager-ja) · **English** · [한국어](Package-Manager-ko)
 
-# Package Manager (`styx` — `v1.5.2`)
+# Package Manager (`styx` — `v1.6.0`)
 
-`judeccaFIR 1.5.2` ships with **`styx`** (with `pkg` kept as a backwards-compatible alias), a zero-dependency package manager written in pure `.jud`. It handles local path, Git URL, and official registry (`https://jud.a2side.com`) dependencies, `judecca.toml` manifests, tamper-evident `judecca.lock` lockfiles, and project-wide builds and execution from a single CLI.
+`judeccaFIR 1.6.0` ships with **`styx`** (with `pkg` kept as a backwards-compatible alias), a zero-dependency package manager written in pure `.jud`. It handles local path, Git URL, and official registry (`https://jud.a2side.com`) dependencies, `judecca.toml` manifests, tamper-evident `judecca.lock` lockfiles, **`v1.6.0` Ed25519 registry signature verification & TOFU key pinning (`--pin-pubkey`, `--pin-sha256`, `--require-pinned-key`, `E5032`)**, and project-wide builds and execution from a single CLI.
 
 ## Subcommand Reference
 
@@ -11,7 +11,7 @@
 | `judeccaFIR styx init [name]` | Initialize a new package with `judecca.toml` and `src/main.jds` in the current directory (or `[name]`) |
 | `judeccaFIR styx add <name> <path\|git-url>` | Add a local path or Git repository dependency to `judecca.toml` |
 | `judeccaFIR styx remove <name>` | Remove a dependency from `judecca.toml` |
-| `judeccaFIR styx install [--update-lock]` | Resolve and verify dependencies; check `judecca.lock` or refresh digests with `--update-lock` |
+| `judeccaFIR styx install [--update-lock] [--pin-pubkey <hex>] [--pin-sha256 <hex>] [--require-pinned-key]` | Resolve and verify dependencies; check `judecca.lock` or refresh digests with `--update-lock`; verify Ed25519 registry signatures and pinned keys/hashes (`STYX_REQUIRE_PINNED=1`) |
 | `judeccaFIR styx list` | Display resolved packages and the dependency list |
 | `judeccaFIR styx build [--fir] [--with-stdlib] [--target ...]` | Compile the package and all resolved dependencies (supports `--fir`, `--with-stdlib`, and all 5 `--target` platforms including ARM64 and `wasm32`) |
 | `judeccaFIR styx run` | Build and immediately execute the package entry point |
@@ -46,18 +46,20 @@ source = "path:../mymath"
 digest = "a1b2c3d4e5f6..."
 ```
 
-## Security Checks (`E5001` & `E5002`, Hardened in `v1.2.7–v1.2.8`)
+## Security Checks (`E5001`, `E5002` & `v1.6.0` `E5032` Ed25519 / Multi-IP Hardening)
 
-To protect against supply-chain tampering, archive extraction escapes, and unsafe path or argument resolution, `styx` enforces strict validation:
+To protect against supply-chain tampering, key-substitution MITM, archive extraction escapes, and DoS or unsafe path/argument resolution, `styx` enforces strict validation:
 
 | Error Code / Check | Trigger | Behavior |
 |---|---|---|
 | **`E5001`** | Path-traversal & Zip Slip rejection | Rejects package names or entry paths containing `..` traversal segments or unsafe absolute escapes, and pre-validates tarball entries with `tar -tvzf` before extraction to block Zip Slip archives. |
 | **`E5002`** | Lockfile digest tamper rejection | Fails immediately if a dependency's on-disk contents do not match the digest pinned in `judecca.lock`. Run `styx install --update-lock` explicitly to accept intentional changes. |
+| **`E5032` & Ed25519 Key Pinning (`v1.6.0` H8)** | Registry signature / TOFU mismatch | Verifies Ed25519 registry signatures (using built-in zero-dependency RFC 8032 Ed25519) against `--pin-pubkey`, `--pin-sha256`, or `~/.styx/trusted_keys`. Any TOFU key mismatch fails closed immediately with **`E5032`**. Pass `--require-pinned-key` (or `STYX_REQUIRE_PINNED=1`) to forbid unpinned registry installs in CI/production. |
 | **Safe `git clone --`** | Git URL option injection | Passes `--` before repository URLs when invoking `git clone` so malicious URLs starting with `-` cannot inject Git CLI flags. |
 | **Registry overwrite & slowloris (`v1.4.4`)** | Same-version publish / idle stalls | Blocks same-version package overwrites (`HTTP 409 Conflict`) and hardens the `styx` registry against slowloris idle stalls. Rate limiting ignores spoofed `X-Forwarded-For` / `CF-Connecting-IP` unless proxy trust is explicitly enabled on loopback. |
 | **Version history & concurrency caps (`v1.4.5`)** | Version ping-pong / worker exhaustion | Adds append-only `<name>.versions` tracking to prevent version ping-pong overwrites (`0.1.0 → 0.1.1 → 0.1.0` returns `HTTP 409 Conflict`), and raises max concurrent workers to 64 with a per-IP cap of 4 (`HTTP 429`). |
 | **Streaming `.versions` & fail-closed (`v1.4.6`)** | Large-history overwrite bypass | `pkg_versions_contains` streams `.versions` line-by-line with no 4 MiB cap and fails closed (`HTTP 500`) on read errors. |
+| **Multi-IP fairness & slow-header eviction (`v1.6.0`)** | Distributed `/24` floods / slow headers | `styx serve` enforces a **128-client total cap**, a **`/24`-subnet connection cap**, and **slow-header eviction** to keep registries responsive under distributed multi-IP exhaustion attempts. |
 
 ## Copy-Paste Walkthrough: `mymath` + `myapp`
 
@@ -153,7 +155,11 @@ When `--registry` and `JUDECCA_REGISTRY` are omitted, `judeccaFIR styx` defaults
 ./judeccaFIR styx add mymath
 ```
 
-### Self-Hosting Your Own Registry (`styx serve`)
+### Self-Hosting Your Own Registry (`styx serve`) & Pinned Verification (`v1.6.0`)
 ```bash
+# Start a self-hosted registry (v1.6.0 enforces 128-client cap, /24-subnet cap & slow-header eviction)
 ./judeccaFIR styx serve --bind 127.0.0.1:9450 --dir ./registry --token <admin_secret>
+
+# Strict CI install with pinned Ed25519 registry key & SHA-256 (TOFU mismatch in ~/.styx/trusted_keys fails closed with E5032)
+STYX_REQUIRE_PINNED=1 ./judeccaFIR styx install --pin-pubkey "<ed25519-hex>" --pin-sha256 "<sha256-hex>"
 ```

@@ -39,8 +39,8 @@ print(double_plus(21, 7));
 ./calc_fir
 # Output: 49
 
-# Windows x86-64 .exe (requires x86_64-w64-mingw32-gcc)
-./judeccaFIR build calc.jds --fir --target windows-x86_64 --allow-experimental-stub --function double_plus --args 21,7 -o calc_fir.exe
+# Windows x86-64 .exe (v1.6.0: x86_64-w64-mingw32-gcc / FIR_CC_WINDOWS로 실제 실행 가능 PE32+ 생성; 스텁만 필요할 때 --allow-experimental-stub 추가)
+./judeccaFIR build calc.jds --fir --target windows-x86_64 --function double_plus --args 21,7 -o calc_fir.exe
 ```
 
 바이너리 크기는 **약 18 KB**에 불과하고 실행 시간은 **1 ms 미만**이며, 내부에 평문 바이트코드가 전혀 남지 않습니다.

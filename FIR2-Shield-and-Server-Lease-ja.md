@@ -1,10 +1,10 @@
 **日本語** · [English](FIR2-Shield-and-Server-Lease) · [한국어](FIR2-Shield-and-Server-Lease-ko)
 
-# 3 層セキュリティ・アーキテクチャ、ストリーミング V5、リモート・エンクレーブ & Variant Forge（`v1.5.2`）
+# 3 層セキュリティ・アーキテクチャ、ストリーミング V5、リモート・エンクレーブ & Variant Forge（`v1.6.0`）
 
-`--fir` は JUDECCA プログラムを **Linux x86-64（ELF64）** 向けの保護されたスタンドアロンネイティブ実行ファイル（および WebAssembly 向けの `--target wasm32 --fir-shield`）へコンパイルします。非 Linux のネイティブターゲット（**Windows x86-64（PE32+ `.exe`）**、**AArch64 Linux（静的 ELF64）**、**Apple Silicon macOS（ARM64 Mach-O 64-bit）**）については、現時点では**実験的／スタブ**レベルの有効なコンテナ形式出力にとどまり、`v1.4.4` 以降は **`--allow-experimental-stub` を明示しない限り既定で拒否**されます。完全な実行検証は Linux x86-64 と WASM32 を対象としています。コンパイラコアは **Rust 0%・LLVM 不使用** ですが、ネイティブ Linux の `--fir` ビルドではコードを一時 C ファイル（`0600`）へローワリングし、システムの `cc`（GCC や Clang など）で `-fno-ident -Wl,--build-id=none` を付けてコンパイルします（`v1.4.3` 以降）。
+`--fir` は JUDECCA プログラムを **Linux x86-64（ELF64）** 向けの保護されたスタンドアロンネイティブ実行ファイル（および WebAssembly 向けの `--target wasm32 --fir-shield`）へコンパイルします。**`v1.6.0` より、`--target windows-x86_64` および `--target aarch64-linux`（エイリアス `linux-arm64`）は実動作するネイティブ・クロスコンパイルに対応しました。** `x86_64-w64-mingw32-gcc`（または `FIR_CC_WINDOWS`）があれば実動作する **Windows x86-64 PE32+ `.exe`**（`--fir --shield=max` では Win32 `IsDebuggerPresent` / `CheckRemoteDebuggerPresent` アンチデバッグ＋`FNV-1a` バイトコード整合性検証を同梱）を自動ビルドし、`aarch64-linux-gnu-gcc`（または `FIR_CC_AARCH64`）があれば実動作する **AArch64 Linux ELF64** を自動ビルドします。該当クロスコンパイラが見つからない場合は導入案内とともにフェイルクローズし、スタブコンテナ生成が必要な場合は `--allow-experimental-stub` を維持します。**Apple Silicon macOS（ARM64 Mach-O 64-bit）** は引き続き実験的／スタブコンテナ出力であり、`--allow-experimental-stub` 未指定時は既定で拒否されます。コンパイラコアは **Rust 0%・LLVM 不使用** ですが、ネイティブ Linux の `--fir` ビルドではコードを一時 C ファイル（`0600`）へローワリングし、システムの `cc`（GCC や Clang など）で `-fno-ident -Wl,--build-id=none` を付けてコンパイルします（`v1.4.3` 以降）。
 
-## 3 つの正直なセキュリティ層 & Variant Forge（`v1.5.2`）
+## 3 つの正直なセキュリティ層 & Variant Forge（`v1.6.0`）
 
 **`v1.4.7`** では、オフライン Linux ビルド向けの旧自己鍵付き `FIR2` 素 x86 ラッパーを廃止し、実際の脅威モデルに合わせて選択できる **3 つの明確で正直なセキュリティ層** へ再設計しました。
 
@@ -18,9 +18,9 @@ flowchart TD
 
 | 層（Tier） | モード / フラグ | 鍵とコードの配置 | 正直なセキュリティ境界 |
 |---|---|---|---|
-| **Tier 1 — オフライン強化** | `--fir`、`--fir --shield=max`、`--with-stdlib --fir`、`--fir-only` / `--fir-exclude`、`--vm-fast`、`--wrap-every-op`（＋任意の `--forge-seed` または `--variant` `.jvar` プライベートコンパイラ） | Poly-VM v4 + MBA v2 + `_fv_owh128` 一方向定数比較 + 算術・制御スーパーオペコード融合 + 検証済み分岐レス二項高速パス内に関数別 `HMAC-SHA256` 鍵を内蔵する自己完結オフラインバイナリ（**Variant Forge（`.jvar`）** 使用時は独自 VM トポロジ `T0`–`T3`・`v1.5.1` 既定の境界ラップ 4..8 段 `wrap_chain`（約 2.5× の変種ループ負荷を解消、`--wrap-every-op` オプトイン）・3 種のハッシュファミリ `H0`–`H2`＋2..8 回 `mix_chain`・4 種のバイトコード・フレーミング・独自ワイヤ／コンテナ・マジック＋`hdr_perm` `0..5`＆`Judecca`/`FIR` 文字列 `0` 件を適用；または `--forge-seed` 4 段 `WRAP`/`UNWRAP`＆`synth=W4H128`） | **Variant Forge がオープンソース特有の「無料設計図」弱点を解消してクローズドソースのブラインド解析水準へ引き上げ**、さらに逆コンパイル済み C からでも高エントロピー 64-bit 定数比較の代数・SMT 逆算を遮断します（`2^64` 総当たりが必要、衝突確率 `2^-128`、ループ／再帰速度低下 `0%`）。**正直な限界:** 攻撃者 CPU 上でのローカル RAM 動的解析や `u8 == 173` のような極小 8-bit 入力は物理的・暗号学的限界として残ります。またオプトイン `--vm-fast` は関数実行中にスタック上へ一時的な事前デコード・テーブルを配置し（定数は `E(c)` 維持、ハンドラポインタはマスク＆終了時 `memzero` 消去）、`--fir-only`/`--fir-exclude` で除外された関数は通常のネイティブ機械語で動作します — 漏洩帰属には Tier 2 Tardos 透かしを、クライアント RAM への機密コード非配置には Tier 3 `--fir-enclave` を使用してください。 |
+| **Tier 1 — オフライン強化** | `--fir`、`--fir --shield=max`、`--with-stdlib --fir`、`--fir-only` / `--fir-exclude`、`--vm-fast`、`--wrap-every-op`、`v1.6.0` `--anti-step` / `FIR_ANTI_STEP=1`、`security-audit` / `--strict-secret-entropy`（＋任意の `--forge-seed` または `--variant` `.jvar` プライベートコンパイラ） | Poly-VM v4 + MBA v2 + `_fv_owh128` 一方向定数比較 + 算術・制御スーパーオペコード融合 + 検証済み分岐レス二項高速パス内に関数別 `HMAC-SHA256` 鍵を内蔵する自己完結オフラインバイナリ（**Variant Forge（`.jvar`）** 使用時は独自 VM トポロジ `T0`–`T3`・`v1.5.1` 既定の境界ラップ 4..8 段 `wrap_chain`（約 2.5× の変種ループ負荷を解消、`--wrap-every-op` オプトイン）・3 種のハッシュファミリ `H0`–`H2`＋2..8 回 `mix_chain`・4 種のバイトコード・フレーミング・独自ワイヤ／コンテナ・マジック＋`hdr_perm` `0..5`＆`Judecca`/`FIR` 文字列 `0` 件を適用；または `--forge-seed` 4 段 `WRAP`/`UNWRAP`＆`synth=W4H128`；`v1.6.0` `--anti-step` オプトイン時はコールド `_fv_guard_*` 単調クロック検査を追加） | **Variant Forge がオープンソース特有の「無料設計図」弱点を解消してクローズドソースのブラインド解析水準へ引き上げ**、さらに逆コンパイル済み C からでも高エントロピー 64-bit 定数比較の代数・SMT 逆算を遮断します（`2^64` 総当たりが必要、衝突確率 `2^-128`、ループ／再帰速度低下 `0%`）。`v1.6.0` の `security-audit` / `--strict-secret-entropy` は Tier 1 オフラインビルドの `<= 16-bit` 低エントロピー機密比較（`W4001`/`E4001`）を事前に検出し、`--anti-step` はシングルステップや重量エミュレーション遅延（`> 250 ms`）を検知して `g_fir_ok_seal` を静かに汚染します。**正直な限界:** これらの境界強化ツールは動的ステップ解析や低エントロピー設計ミスへの耐性を大きく高めますが、攻撃者 CPU 上のローカル RAM 物理法則や極小ドメインのオフライン総当たり計算そのものを覆すものではありません。またオプトイン `--vm-fast` は関数実行中にスタック上へ一時的な事前デコード・テーブルを配置し（定数は `E(c)` 維持、ハンドラポインタはマスク＆終了時 `memzero` 消去）、`--fir-only`/`--fir-exclude` で除外された関数は通常のネイティブ機械語で動作します — 漏洩帰属には Tier 2 Tardos 透かしを、クライアント RAM への機密コード非配置には Tier 3 `--fir-enclave` を使用してください。 |
 | **Tier 2 — 外部鍵 & 透かし入りエフェメラル・ストリーミング V5** | `--fir --external-key`（既定で `--key-out` 必須）、`--fir --fir-lease`（`FBN5` Poly-VM v4 PIC `.firbin`）+ `firl-serve` V5、WASM `--fir-shield`（`FWM5` X25519 `.firwasm`）+ `firl-web-serve` V5、`firl-trace-watermark` | クライアント／ブラウザ内の復号鍵は **0 バイト**（`233 B` デコイ専用 `app.wasm`）；静的 **`K_bin` はサーバー外へ出ず**、WASM `session_key` もエフェメラル X25519 導出（`/lease` JSON 非送信）、全ストリームに **128-bit Tardos 結託耐性フィンガープリント** を刻印 | オフライン静的抽出を遮断しユーザー単位の即時失効（`--user-tokens-file`）に対応します。ローカル RAM 実行コードはカスタムカーネル／`ptrace`／ブラウザ解析ツールを用いる正規ユーザーに依然ダンプされ得ますが、128-bit Tardos 透かしが単独漏洩・2 人結託漏洩の双方を整数 Z スコア（`Z >= +3.80σ`、`libm` 不使用、誤告発ゼロ）で帰属特定し、Poly-VM v4 がダンプ後の解析コスト上昇を提供します。 |
-| **Tier 3 — サーバー側リモート・エンクレーブ** | `--fir-enclave`（ネイティブ＆`--target wasm32 --fir-enclave`）、`--enclave-export`、`--enclave-sign-key-hex`、`--key-out`（自動生成鍵は既定必須）、`firl-serve`（`--allow-fn`）、`firl-web-serve` `POST /rpc`、`0600` 署名付き `.firsrv` v3 | クライアント内の機密関数は **0 バイト**。`FIR_ENCLAVE_FLAG_PUBLIC` 付きの入口関数のみサーバー上のゼロシステムコール・100 万命令フューエル制限サンドボックスで実行（**トークン／`user_id` 単位 RPC レート制限＋高速列挙異常アラート**） | 正規ユーザーがクライアント上で `gdb` を実行しても機密ロジックをダンプできず、`FIR_USER_TOKEN` の失効で即座に実行を停止できます。*正直な注意点：*入力空間が極端に狭い関数（例：単一の `u8` 引数）は正規呼び出し元によるブラックボックス総当たりで列挙され得るため、広い入力・コンテキストとレート制限を前提に設計してください。 |
+| **Tier 3 — サーバー側リモート・エンクレーブ** | `--fir-enclave`（ネイティブ＆`--target wasm32 --fir-enclave`）、`--enclave-export`、`--enclave-sign-key-hex`、`--key-out`（自動生成鍵は既定必須）、`firl-serve`（`--allow-fn`、`v1.6.0` `--enclave-probe-limit N`）、`firl-web-serve` `POST /rpc`、`0600` 署名付き `.firsrv` v3 | クライアント内の機密関数は **0 バイト**。`FIR_ENCLAVE_FLAG_PUBLIC` 付きの入口関数のみサーバー上のゼロシステムコール・100 万命令フューエル制限サンドボックスで実行（**トークン／`user_id` 単位 RPC レート制限＋`v1.6.0` 適応型プローブロックアウト `--enclave-probe-limit N`、既定 `32`/60 秒**） | 正規ユーザーがクライアント上で `gdb` を実行しても機密ロジックをダンプできず、`FIR_USER_TOKEN` の失効で即座に実行を停止できます。`v1.6.0` の適応型プローブロックアウトは固有引数の列挙スイープ（例：8-bit `0..255` オラクル収集）を `ERR_PROBE_LOCKOUT` / HTTP `429` で段階的に一時遮断しつつ、通常の反復呼び出しには影響しません。*正直な注意点：*極端に狭い入力空間を長期低速・分散照会する数学的オラクル露出そのものは消せないため、広い入力・コンテキストとレート制限を併用して設計してください。 |
 
 ### Tier 1 — オフライン強化（`--fir` / `--fir --shield=max` / `--with-stdlib --fir`）
 オフライン Linux ビルドでは、`v1.4.7` より旧自己鍵付き `FIR2` 素 x86 ラッパーを **強化ポリモーフィック VM + MBA v2** へ置き換えました。
@@ -35,38 +35,50 @@ flowchart TD
    - **エフェメラル事前デコード直接スレッド VM（`--vm-fast` / `FIR_VM_FAST=1`）＋ `v1.5.2` 保護下リーフヘルパー・インライン展開＆封印鍵スケジュールキャッシュ**：ループ・再帰関数のバイトコードをトップレベル突入時に 1 度だけスタック局所テーブルへ復号し、暗号化即値 `E(c)` とマスク済みハンドラ・ディスパッチで実行、終了時に `memzero` で消去しつつ `_fv_owh128` とコールド直接 syscall `_fv_guard_*` を維持します。**`v1.5.2`** では小さな純粋保護ヘルパー関数を暗号化 Poly-VM バイトコード内の保護呼び出し元へ自動融合し、呼び出し `#0` で関数別アフィン鍵を封印キャッシュすることで、関数を除外したり保護を弱めたりせず固定小数点マンデルブロ集合のようなヘルパー多用ワークロードをフル `--fir --vm-fast` のまま大幅に高速化します。*（正直なトレードオフ：定数は暗号化 `E(c)` のまま維持されインライン化されたヘルパーも暗号化 Poly-VM バイトコード内に留まりハンドラポインタもマスク＆終了時消去されますが、関数実行中はスタック上に一時的な事前デコード・フレームが存在します。）*
    - **算術スーパーオペコード融合（`MUL_IMM`・`ADD_IMM_S`・`MOD_IMM`）＆ 検証済み分岐レス二項高速パス（常時 ON）**：**セキュリティ低下ゼロ**で算術ループのディスパッチ回数を削減します。
    - **選択的関数仮想化（`--fir-only <fn1,fn2,...>` & `--fir-exclude <fn1,fn2,...>`）**：重い計算・描画ループを素のネイティブ C 速度で動かしながら、指定した機密・ライセンス・アンチチート関数だけを同一バイナリ内で完全 Poly-VM＋Variant Forge に収容し、**厳格なタイポ拒否**（存在しない関数名をエラー）と**空シールド防止**を備えます。*（正直なトレードオフ：除外された関数は通常のネイティブ機械語でコンパイルされるため、非機密ホットループのみを除外してください。）*
-   - **`--fir` 環境での `.jds` 表層言語完全対応（`v1.5.2`）**：`runtime/fir_surface_desugar.c` がゼロオーバーヘッド SROA `struct`/`impl`、`enum`（`S::B`＆`S.B`）＋`match`、スタック展開の固定長配列（`N <= 64`、境界安全）＋組み込み `bytes_*_u16` 動的バッファ（`--with-stdlib` 不要）、真の短絡評価 `&&`/`||`、`assert(cond)`、型認識 `print(...)` をネイティブおよび `--fir`/`--vm-fast`/Variant Forge へ一貫してローワリングします。
+   - **`--fir` 環境での `.jds` 表層言語完全対応（`v1.5.2`–`v1.6.0`）**：`runtime/fir_surface_desugar.c` がゼロオーバーヘッド SROA `struct`/`impl`、`enum`（`S::B`＆`S.B`）＋`match`、スタック展開の固定長配列（`N <= 64`、境界安全）＋**`v1.6.0` 大型固定長配列（`65..65,536`、`--with-stdlib` 不要）**＋組み込み `bytes_*_u16` 動的バッファ、**`v1.6.0` ファーストクラス符号付き `i64`＆`libm` 不使用 IEEE-754 `f64`**、**`v1.6.0` マルチファイル `import "rel/path.jds";`＆65KB 超チャンク正規化**、真の短絡評価 `&&`/`||`、`assert(cond)`、型認識 `print(...)` をネイティブおよび `--fir`/`--vm-fast`/Variant Forge へ一貫してローワリングします。
+8. **`v1.6.0` 境界強化ツール（`security-audit`・`--strict-secret-entropy`・`--anti-step`）**:
+   - **静的低エントロピー機密検出（`judeccaFIR security-audit <file.jds> [--json]` & `--strict-secret-entropy`）**: Tier 1 オフラインビルドの `<= 16-bit` 機密等値比較（`W4001` 警告 / `--strict-secret-entropy` 時は `E4001` ビルド拒否）を検出し、`>= 64-bit` 高エントロピー機密または Tier 3 `--fir-enclave` を推奨します。
+   - **オプトイン・タイミング異常アンチステップ（`--anti-step` / `FIR_ANTI_STEP=1`）**: コールド `_fv_guard_*` 内で単調クロック（Linux 直接 syscall `228` `clock_gettime` / Windows `QueryPerformanceCounter`）を確認し、`> 250 ms` のシングルステップ実行や重量エミュレーション遅延を検知すると `g_fir_ok_seal` を静かに汚染します。*（正直な限界：動的ステップ解析の難度を引き上げる防御層であり、クロック仮想化やローカル RAM 物理法則そのものを覆すものではありません。）*
 
-> **正直な脅威モデル（Tier 1）:** `_fv_owh128` による高エントロピー 64-bit 定数比較は逆コンパイル済み C からでも代数・SMT 逆算を遮断します（`2^64` 総当たりが必要、衝突確率 `2^-128`）が、`u8 == 173` のような極小 8-bit 入力は情報理論上 256 通りで総当たり可能であり、`--vm-fast` は実行中にスタック上へ一時的な事前デコード・フレームを置き（定数は `E(c)` 維持、ハンドラポインタはマスク＆終了時消去）、`--fir-only`/`--fir-exclude` で除外された関数は通常のネイティブコードとして動作し、オフラインバイナリ自体は十分な時間と計算資源があれば原理的に解析可能です — 機密ロジックをクライアント RAM に一切載せてはならない場合は Tier 2 V5 および Tier 3（`--fir-enclave`）を使用してください。
+> **正直な脅威モデル（Tier 1）:** `_fv_owh128` による高エントロピー 64-bit 定数比較は逆コンパイル済み C からでも代数・SMT 逆算を遮断します（`2^64` 総当たりが必要、衝突確率 `2^-128`）が、`u8 == 173` のような極小 8-bit 入力は情報理論上 256 通りで総当たり可能なため `security-audit` / `--strict-secret-entropy` で事前に防いでください。`--anti-step` はシングルステップや重量エミュレーション遅延を静かに汚染しますがローカル RAM 物理法則そのものは覆せず、`--vm-fast` は実行中にスタック上へ一時的な事前デコード・フレームを置き（定数は `E(c)` 維持、ハンドラポインタはマスク＆終了時消去）、`--fir-only`/`--fir-exclude` で除外された関数は通常のネイティブコードとして動作します — 機密ロジックをクライアント RAM に一切載せてはならない場合は Tier 2 V5 および Tier 3（`--fir-enclave`）を使用してください。
 
-## クロスプラットフォーム実行ファイルのビルド（`judeccaFIR 1.5.2`）
+## クロスプラットフォーム実行ファイルのビルド（`judeccaFIR 1.6.0`）
 
 | ターゲット | エイリアス | 出力形式 | ステータス |
 |---|---|---|---|
 | `linux-x86_64`（既定） | — | Linux x86-64 ELF64 | 実行検証済み |
-| `windows-x86_64` | — | Windows x86-64 PE32+ (`.exe`) | 実験的／スタブ（`--allow-experimental-stub` が必要） |
-| `aarch64-linux` | `linux-arm64` | AArch64 静的 Linux ELF64 | 実験的／スタブ（`--allow-experimental-stub` が必要） |
+| `windows-x86_64` | — | Windows x86-64 PE32+ (`.exe`) | **実動作クロスコンパイル（`v1.6.0`）** — `x86_64-w64-mingw32-gcc` / `FIR_CC_WINDOWS`（`--fir --shield=max` で Win32 アンチデバッグ＋`FNV-1a` 整合性検証付き；スタブは `--allow-experimental-stub`） |
+| `aarch64-linux` | `linux-arm64` | AArch64 Linux ELF64 | **実動作クロスコンパイル（`v1.6.0`）** — `aarch64-linux-gnu-gcc` / `FIR_CC_AARCH64`（スタブは `--allow-experimental-stub`） |
 | `aarch64-macos` | `macos-arm64` | Apple Silicon ARM64 Mach-O 64-bit | 実験的／スタブ（`--allow-experimental-stub` が必要） |
 
 ### Linux x86-64 ELF64
 ```bash
-./judeccaFIR build app.jds --fir -o app_linux
+./judeccaFIR build app.jds --fir --shield=max --anti-step -o app_linux
 ./app_linux
 ```
 
-### Windows PE32+ `.exe`（実験的／スタブのコンテナ出力）
+### Windows PE32+ `.exe`（実動作クロスコンパイル — `v1.6.0`）
+`x86_64-w64-mingw32-gcc`（または `FIR_CC_WINDOWS`）があれば実動作する Windows PE32+ `.exe` を自動生成します。`--fir --shield=max` では Win32 `IsDebuggerPresent` / `CheckRemoteDebuggerPresent` アンチデバッグ＋`FNV-1a` バイトコード整合性検証を組み込み、`--anti-step` では Win32 `QueryPerformanceCounter`（`QPC`）タイミング異常ガードを適用します。クロスコンパイラが無い場合は導入案内を表示してフェイルクローズします。
 ```bash
-./judeccaFIR build app.jds --fir --target windows-x86_64 --allow-experimental-stub -o app.exe
+# 実動作する Windows x86-64 PE32+ .exe をビルド
+./judeccaFIR build app.jds --fir --shield=max --target windows-x86_64 -o app.exe
 file app.exe
-# app.exe: PE32+ executable for MS Windows 6.00 (console), x86-64, 2 sections
+# app.exe: PE32+ executable (console) x86-64, for MS Windows
+
+# クロスコンパイラなしでスタブコンテナのみ出力したい場合
+./judeccaFIR build app.jds --fir --target windows-x86_64 --allow-experimental-stub -o app_stub.exe
 ```
 
-### AArch64 Linux 静的 ELF64（`--target aarch64-linux` / `linux-arm64`）
+### AArch64 Linux ELF64（`--target aarch64-linux` / `linux-arm64` — `v1.6.0`）
+`aarch64-linux-gnu-gcc`（または `FIR_CC_AARCH64`）があれば実動作する ELF64 aarch64 バイナリを自動ビルドします。クロスコンパイラが無い場合は導入案内を表示してフェイルクローズします。
 ```bash
-./judeccaFIR build app.jds --fir --target aarch64-linux --allow-experimental-stub -o app_arm64_linux
-# エイリアス: --target linux-arm64
+# 実動作する AArch64 Linux ELF64 をビルド（エイリアス: --target linux-arm64）
+./judeccaFIR build app.jds --fir --target aarch64-linux -o app_arm64_linux
 file app_arm64_linux
-# app_arm64_linux: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked
+# app_arm64_linux: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV)
+
+# スタブコンテナのみ出力したい場合
+./judeccaFIR build app.jds --fir --target aarch64-linux --allow-experimental-stub -o app_arm64_stub
 ```
 
 ### Apple Silicon macOS ARM64 Mach-O 64-bit（`--target aarch64-macos` / `macos-arm64`）
@@ -125,7 +137,7 @@ FIR_USER_TOKEN="<user-token>" ./app_leased; echo "server ON exit=$?"
 
 > **`v1.4.5` `--web-out` `loader.js` の変更**: 旧 `proofMix` は削除されました。`loader.js` は `/api/lease-proof`（`window.__JUDECCA_LEASE_PROOF_URL__` で上書き可能、`credentials: 'include'`）から署名済み証明（またはプロキシ経由リース）を取得します。`FIRL_PROOF_SECRET` は必ず認証済みバックエンドにのみ保持し、ブラウザ JS には**決して**埋め込まないでください。
 >
-> **`v1.4.6`–`v1.5.2` `lease_proxy_example.py` の変更**: `--fir-lease` 設定時（`--fir-shield` ビルドを含む）に生成されます。既定で `127.0.0.1:19460` を使用し、必須資格情報がないと起動を拒否、Bearer／Cookie 認証を定数時間で検証します（不一致時は `401`）。`v1.4.8` からは `Origin` ヘッダーが必須（欠如・不一致時は `403`）となり、`SESSION_TOKENS` または `SESSION_TOKEN` + `ALLOWED_BIN_IDS` によるユーザーごとの明示的な `bin_id` 拘束も要求、`v1.4.9` からは `ThreadingHTTPServer` で動作し、厳格な `3.0 s` 総時間デッドライン（分散スロードリップ枯渇対策）・`MAX_PER_IP = 4`・トークン単位の `:lease` / `:rpc` スコープ分離を強制します。公開ウェブルートからは**絶対に**配信しないでください。
+> **`v1.4.6`–`v1.6.0` `lease_proxy_example.py` の変更**: `--fir-lease` 設定時（`--fir-shield` ビルドを含む）に生成されます。既定で `127.0.0.1:19460` を使用し、必須資格情報がないと起動を拒否、Bearer／Cookie 認証を定数時間で検証します（不一致時は `401`）。`v1.4.8` からは `Origin` ヘッダーが必須（欠如・不一致時は `403`）となり、`SESSION_TOKENS` または `SESSION_TOKEN` + `ALLOWED_BIN_IDS` によるユーザーごとの明示的な `bin_id` 拘束も要求、`v1.4.9` からは `ThreadingHTTPServer` で動作し、厳格な `3.0 s` 総時間デッドライン（分散スロードリップ枯渇対策）・`MAX_PER_IP = 4`・トークン単位の `:lease` / `:rpc` スコープ分離を強制します。公開ウェブルートからは**絶対に**配信しないでください。
 >
 > **正直な注意点（Tier 2）:** ローカル RAM 上で実行されるコードは、カスタムカーネル／`ptrace`／ブラウザ解析ツールを用いる**正規ユーザー**によって依然ダンプされ得ます。128-bit Tardos 透かしは単独漏洩・2 人結託漏洩の双方に対する帰属追跡（`firl-trace-watermark` 整数 Z スコア `Z >= +3.80σ`）を、Poly-VM v4 はダンプ後の解析コスト上昇を提供します。機密ロジックをクライアント RAM に一切入れてはならない場合は **Tier 3**（ネイティブまたは WASM `--fir-enclave`）を使用してください。
 
@@ -138,16 +150,19 @@ FIR_USER_TOKEN="<user-token>" ./app_leased; echo "server ON exit=$?"
 ## Tier 3 — サーバー側リモート・エンクレーブ（`--fir-enclave` & `firl-web-serve` `POST /rpc`）
 
 正規ユーザーであっても**機密ロジックをクライアント RAM に一切載せてはならない**場合に使用します。
-- **`--fir-enclave`** は純粋な機密関数を **`0600` の `HMAC-SHA256` 署名付き `.firsrv` v3 バイトコードバンドル**（`--enclave-sign-key-hex` / `FIRL_ENCLAVE_KEY_HEX`；自動生成鍵は `--print-key-unsafe` 未指定時 `--key-out <path>`（`0600`）必須；旧 v1 は無条件拒否、未署名 v2 は `--allow-unsigned-enclave` 未指定時は拒否）へコンパイルし、`firl-serve`（ネイティブ X25519 認証 RPC）または `firl-web-serve`（`"JUDECCA-WEB-RPC-V3\0"` セッション HMAC 認証 **`POST /rpc`**）上に配置します。`v1.4.11` では IP 制限に加え **トークン／`user_id` 単位の RPC レート制限と高速列挙異常アラート** を強制します。
+- **`--fir-enclave`** は純粋な機密関数を **`0600` の `HMAC-SHA256` 署名付き `.firsrv` v3 バイトコードバンドル**（`--enclave-sign-key-hex` / `FIRL_ENCLAVE_KEY_HEX`；自動生成鍵は `--print-key-unsafe` 未指定時 `--key-out <path>`（`0600`）必須；旧 v1 は無条件拒否、未署名 v2 は `--allow-unsigned-enclave` 未指定時は拒否）へコンパイルし、`firl-serve`（ネイティブ X25519 認証 RPC）または `firl-web-serve`（`"JUDECCA-WEB-RPC-V3\0"` セッション HMAC 認証 **`POST /rpc`**）上に配置します。`v1.4.11` の IP・トークン／`user_id` 単位 RPC レート制限に加え、**`v1.6.0` では適応型プローブロックアウト（`--enclave-probe-limit N`、既定 `32`/60 秒）** を既定で有効化しました。60 秒ウィンドウ内で異なる固有引数を連続照会する列挙スイープ（例：8-bit `0..255` オラクル収集）を検知すると段階的な一時ロックアウト（`ERR_PROBE_LOCKOUT` / HTTP `429`）を適用し、通常の反復呼び出しには一切ペナルティを与えません。
 - **関数エクスポート許可リスト（`v1.4.8`–`v1.4.9`）**: `.firsrv` v2/v3 に `FIR_ENCLAVE_FLAG_PUBLIC` を記録し、既定ではトップレベル入口（`main` またはクライアントから呼ばれる境界関数）のみ外部から呼び出し可能とします（ビルド時 `--enclave-export <fn1,fn2>` で指定；サーバー側 `--allow-fn <id>` は公開エクスポートとの積集合へさらに絞り込む許可リストであり、非公開関数へは広げません）。
 - サーバーは **ゼロシステムコール・100 万命令フューエル制限サンドボックス** 内で `.firsrv` 関数を実行します（`v1.4.9` より `max <N>` なしの**すべて**の `.jds` `while` ループ（`word u8` および `word u64`）が `1,000,000,000` 上限＋早期 `:break;` へローワリングされるため、エンクレーブ／VM／ネイティブのいずれでも 255 回を超えて正確に動作し、暴走ループも 255 回目で黙って戻らず 100 万命令フューエル制限へクリーンに到達します）。
 - クライアントバイナリには **機密関数のコードが 0 バイト** しか含まれず（X25519 認証または Web セッション HMAC 認証 RPC スタブのみ）、正規ユーザーがクライアント上で `gdb` を実行しても機密ロジックをダンプできません。`FIR_USER_TOKEN` の失効で即座に実行を停止します。
 
-> **正直な注意点（Tier 3）:** サーバーエンクレーブ内であっても、入力空間が極端に狭い関数（例：単一の `u8` 引数）は正規呼び出し元によるブラックボックス総当たりで列挙され得ます。エンクレーブ API は広い入力・コンテキストとレート制限を前提に設計してください。
+> **正直な注意点（Tier 3）:** `--enclave-probe-limit` は短時間のオラクル収集スイープを阻止しますが、サーバーエンクレーブ内であっても入力空間が極端に狭い関数（例：単一の `u8` 引数）への低速・分散ブラックボックス照会による数学的露出そのものは消せません。エンクレーブ API は広い入力・コンテキストとレート制限・プローブロックアウトを組み合わせて設計してください。
 
 ```bash
 # ネイティブクライアント＋0600 署名付き .firsrv v3 サーバーバンドル（--key-out で 0600 ファイル出力）
 ./judeccaFIR build app.jds --fir-enclave [--enclave-export fn1,fn2] --key-out enclave.key -o app_enclave
+
+# 適応型プローブロックアウト（60 秒あたり固有引数 32 件既定、必要に応じて調整）付きで起動
+./judeccaFIR firl-serve --enclave-bundle app_enclave.firsrv --enclave-probe-limit 32 ...
 
 # WASM Tier 3 エンクレーブ（デコイ app.wasm + RPC loader.js -> firl-web-serve POST /rpc、ブラウザ内機密コード 0 B）
 ./judeccaFIR build examples/web_demo.jjs --target wasm32 --fir-enclave --web-out dist_enclave
@@ -230,17 +245,26 @@ Tier 1 と組み合わせて利用できるオプトイン強化プロファイ�
 ./judeccaFIR build app.jds --fir --sym-dict words.txt -o app_remapped
 ```
 
-## 正直な脅威モデルとセキュリティ境界マトリクス（`v1.5.2`）
+## 正直な脅威モデルとセキュリティ境界マトリクス（`v1.6.0`）
 
 Judecca FIR はオフラインバイナリに不可能な保証を主張せず、**Variant Forge ＋ 3 つの正直なセキュリティ層** へ役割を分離しています。要件に合わせて適切な組み合わせを選択してください。
 
 | 脅威シナリオ | 到達結果 | 適用層 / 機能 | 正直な運用指針 |
 |---|---|---|---|
-| **オフライン静的解析＆オープンソース「無料設計図」ツール**（IDA / Ghidra / `strings` / 自動アンパッカ / 公開ソース由来デオブファスケータ） | **公開ソース設計図の弱点を解消（クローズドソースのブラインド解析水準）＆ 64-bit 定数の代数・SMT 逆算を遮断（Tier 1 + Variant Forge `.jvar` / `--forge-seed`）** | **Tier 1**（`--fir` / `--fir --shield=max` / `--with-stdlib --fir`、`v1.5.1` `--fir-only`/`--fir-exclude`、`--vm-fast`、`--wrap-every-op`）＋ **Variant Forge（`.jvar` Mode A / Mode B）** または `--forge-seed` | 強化 Poly-VM v4 + MBA v2 により関数別 `HMAC-SHA256(seed, src_hash || fn_id)` 独立鍵、直接インライン x86-64 システムコール（`LD_PRELOAD` 耐性）、準同型アフィン・スタック `E(v) = (v * A + B) mod 2^64`、真の一方向 128-bit 定数比較（`_fv_owh128`）、算術・制御スーパーオペコード融合＋検証済み分岐レス二項高速パス、ループ認識型暗号化 `.rodata` ストリーム復号（`~4–6×`）、VM 内部符号化済み自己再帰、二重 MBA エイリアス、`FPVM_STR`/`FPVM_HOSTCALL`（`galaga.jds` 全 7/7 関数）、`g_fir_ok_seal`＋コールド `_fv_guard_*` を適用します。さらに **Variant Forge（`.jvar`）** を併用すると、VM ディスパッチ・トポロジ（`T0`–`T3`）、4..8 段符号化代数（`wrap_chain`、`v1.5.1` 既定の境界ラップで約 2.5× の変種ループ負荷を解消・`--wrap-every-op` オプトイン）、一方向ハッシュファミリ（`H0` SHA-256 / `H1` BLAKE2s-256 / `H2` ChaCha/ARX）＋2..8 回ミックスラウンド（`mix_chain`、標準暗号定数ゼロ）、バイトコード・フレーミング（`0..3`）、独自ワイヤ／コンテナ・マジック＋`hdr_perm` `0..5`（変種出力バイナリ内 `Judecca`/`FIR` 文字列 `0` 件）へ全面置換でき、オープンソースの「無料設計図」弱点を解消します。**正直な限界:** 攻撃者 CPU 上でのローカル RAM 動的解析や `u8 == 173` のような極小 8-bit 入力は物理的・暗号学的限界として残り、オプトイン `--vm-fast` は関数実行中にスタック上に一時的な事前デコード・フレームを置き（定数は `E(c)` 維持、ハンドラポインタはマスク＆終了時 `memzero` 消去）、`--fir-only`/`--fir-exclude` で除外された関数は通常のネイティブ機械語で動作します — 要件に応じて Tier 2 Tardos 透かしおよび Tier 3 `--fir-enclave` を使用してください。 |
+| **オフライン静的解析＆オープンソース「無料設計図」ツール**（IDA / Ghidra / `strings` / 自動アンパッカ / 公開ソース由来デオブファスケータ） | **公開ソース設計図の弱点を解消（クローズドソースのブラインド解析水準）＆ 64-bit 定数の代数・SMT 逆算を遮断（Tier 1 + Variant Forge `.jvar` / `--forge-seed`）** | **Tier 1**（`--fir` / `--fir --shield=max` / `--with-stdlib --fir`、`v1.5.1` `--fir-only`/`--fir-exclude`、`--vm-fast`、`--wrap-every-op`、`v1.6.0` `--anti-step`、`security-audit` / `--strict-secret-entropy`）＋ **Variant Forge（`.jvar` Mode A / Mode B）** または `--forge-seed` | 強化 Poly-VM v4 + MBA v2 により関数別 `HMAC-SHA256(seed, src_hash || fn_id)` 独立鍵、直接インライン x86-64 システムコール（`LD_PRELOAD` 耐性）、準同型アフィン・スタック `E(v) = (v * A + B) mod 2^64`、真の一方向 128-bit 定数比較（`_fv_owh128`）、算術・制御スーパーオペコード融合＋検証済み分岐レス二項高速パス、ループ認識型暗号化 `.rodata` ストリーム復号（`~4–6×`）、VM 内部符号化済み自己再帰、二重 MBA エイリアス、`FPVM_STR`/`FPVM_HOSTCALL`（`galaga.jds` 全 7/7 関数）、`g_fir_ok_seal`＋コールド `_fv_guard_*` を適用します。`v1.6.0` では `security-audit` / `--strict-secret-entropy` が `<= 16-bit` 低エントロピー機密比較（`W4001`/`E4001`）を事前に検出し、オプトイン `--anti-step`（`FIR_ANTI_STEP=1`）がコールド `_fv_guard_*` 単調クロック検査（Linux 直接 syscall `228` / Win32 `QPC`、`> 250 ms`）でシングルステップ・重量エミュレーション遅延を検知し `g_fir_ok_seal` を静かに汚染します。さらに **Variant Forge（`.jvar`）** を併用すると、VM ディスパッチ・トポロジ（`T0`–`T3`）、4..8 段符号化代数（`wrap_chain`、`v1.5.1` 既定の境界ラップで約 2.5× の変種ループ負荷を解消・`--wrap-every-op` オプトイン）、一方向ハッシュファミリ（`H0` SHA-256 / `H1` BLAKE2s-256 / `H2` ChaCha/ARX）＋2..8 回ミックスラウンド（`mix_chain`、標準暗号定数ゼロ）、バイトコード・フレーミング（`0..3`）、独自ワイヤ／コンテナ・マジック＋`hdr_perm` `0..5`（変種出力バイナリ内 `Judecca`/`FIR` 文字列 `0` 件）へ全面置換でき、オープンソースの「無料設計図」弱点を解消します。**正直な限界:** `--anti-step` や `security-audit` は動的ステップ解析や低エントロピー設計ミスへの耐性を高めますが、攻撃者 CPU 上でのローカル RAM 物理法則や極小ドメインのオフライン総当たり計算そのものを覆すことはできません。またオプトイン `--vm-fast` は関数実行中にスタック上に一時的な事前デコード・フレームを置き（定数は `E(c)` 維持、ハンドラポインタはマスク＆終了時 `memzero` 消去）、`--fir-only`/`--fir-exclude` で除外された関数は通常のネイティブ機械語で動作します — 要件に応じて Tier 2 Tardos 透かしおよび Tier 3 `--fir-enclave` を使用してください。 |
 | **鍵・トークンなしでのオフライン抽出や Web クローン** | **遮断 — クライアント内復号鍵 0 B ＋ 128-bit Tardos 結託耐性透かし（Tier 2）** | **Tier 2**（`--external-key`、`--fir-lease` + `firl-serve` V5、WASM `--fir-shield` + `firl-web-serve` V5、`firl-trace-watermark`） | クライアントバイナリ・ブラウザファイル内に復号鍵が 1 バイトもなく、静的 `K_bin` はサーバー外へ出ません。`--external-key`（`FIR3` AEAD）は既定で `--key-out` と実行時 `FIR_EXEC_KEY` が必須、`--fir-lease`（`FBN5`）は独立 PIC Poly-VM v4 を直接インライン syscall＋エフェメラル X25519＋**128-bit Tardos 二重オペコード結託耐性フィンガープリント**（`ADD`/`ADD_B`、`XOR`/`XOR_B`、`SUB`/`SUB_B`）と `bin_id` 拘束 `FIR_USER_TOKEN` で配信、WASM `--fir-shield`（`FWM5`）は **233 B デコイ専用 `app.wasm`**＋エフェメラル X25519（`/lease` JSON に `session_key` 非送信）＋**128 か所のライブ Tardos 秘密ペア透かし** で保護します。**正直な限界:** ローカル RAM 実行コードはカスタムカーネル／`ptrace`／ブラウザ解析ツールを用いる正規ユーザーに依然ダンプされ得ます（`firl-trace-watermark` が単独漏洩・2 人結託漏洩の双方を整数 Z スコア `Z >= +3.80σ`・`libm` 不使用・誤告発ゼロで特定し、Poly-VM v4 がダンプ後の解析コストを引き上げます）。 |
-| **正規ユーザーがクライアントで `gdb` / RAM ダンプして機密ロジックを抽出** | **遮断 — クライアント内機密コード 0 B（Tier 3）** | **Tier 3**（`--fir-enclave`、`--enclave-export`、`--enclave-sign-key-hex`、`firl-serve` X25519 RPC、`firl-web-serve` `POST /rpc`、`0600` 署名付き `.firsrv` v3） | 純粋な機密関数を `0600` `HMAC-SHA256` 署名付き `.firsrv` v3 バンドル（`FIR_ENCLAVE_FLAG_PUBLIC` 公開許可リスト付き、`--allow-fn` で絞り込み可、トークン／`user_id` 単位 RPC レート制限＋高速列挙異常アラート）へコンパイルし、サーバー側のゼロシステムコール・100 万命令フューエル制限サンドボックス上で実行します。クライアントバイナリには機密関数が **0 バイト** しか存在せず（認証済み RPC スタブのみ）、正規ユーザーが `gdb` を動かしても機密ロジックをダンプできず、`FIR_USER_TOKEN` 失効で即座に停止します。**正直な限界:** 入力空間が極端に狭い関数（例：単一の `u8` 引数）は正規呼び出し元によるブラックボックス総当たりで列挙され得るため、広い入力・コンテキストとレート制限を前提に設計してください。 |
+| **正規ユーザーがクライアントで `gdb` / RAM ダンプして機密ロジックを抽出** | **遮断 — クライアント内機密コード 0 B ＋ 適応型プローブロックアウト（Tier 3）** | **Tier 3**（`--fir-enclave`、`--enclave-export`、`--enclave-sign-key-hex`、`firl-serve` X25519 RPC、`firl-web-serve` `POST /rpc`、`v1.6.0` `--enclave-probe-limit N`、`0600` 署名付き `.firsrv` v3） | 純粋な機密関数を `0600` `HMAC-SHA256` 署名付き `.firsrv` v3 バンドル（`FIR_ENCLAVE_FLAG_PUBLIC` 公開許可リスト付き、`--allow-fn` で絞り込み可、トークン／`user_id` 単位 RPC レート制限＋`v1.6.0` 適応型プローブロックアウト `--enclave-probe-limit N` 既定 `32`/60 秒：固有引数スイープ時に `ERR_PROBE_LOCKOUT` / HTTP `429` で段階ロックアウト、通常反復呼び出し無影響）へコンパイルし、サーバー側のゼロシステムコール・100 万命令フューエル制限サンドボックス上で実行します。クライアントバイナリには機密関数が **0 バイト** しか存在せず（認証済み RPC スタブのみ）、正規ユーザーが `gdb` を動かしても機密ロジックをダンプできず、`FIR_USER_TOKEN` 失効で即座に停止します。**正直な限界:** 適応型プローブロックアウトは短時間のオラクル収集を阻止しますが、極端に狭い入力空間（例：単一の `u8` 引数）への低速・分散ブラックボックス照会による数学的露出そのものは消せないため、広い入力・コンテキストとレート制限を併用して設計してください。 |
 | **256-bit `--seed`（または鍛造コンパイラ・ドメイン）無しのソース流出** | **サイレントデコイ** | `forge-bind` + Personal Forge `.j9` + `--forge-seed` ドメイン結合 | 公式リリースバイナリは公開検証のため全ユーザーで 100% ビット同一（`B1 == B2`）です。一致する `--seed` が無い場合、あるいは `--forge-seed` プライベートコンパイラ（`my_judeccaFIR`）で封印された `.j9` が `my_judeccaFIR` 以外の環境へ持ち出された場合は（`.j9` と `--seed` の両方が漏洩しても）静かにデコイへコンパイル・展開されます（`--standard-domain` でオプトアウト可能）。 |
 | **ソースコード＋コンパイラ本体の同時流出** | **2FA 無しで遮断** | `--2fa-local`（TOTP + PIN v3） / `--2fa-discord`（1 回限りの承認＋通知） | オフラインの RFC 6238 TOTP + 10,000 ラウンド PIN HMAC-SHA256（`--2fa-local`、PIN v3 強度ポリシー適用）、または Discord 上の帯域外 1 回限り承認（`--2fa-discord`、所有者へ通知）を通過しない限り保護ビルドは fail-closed で停止します。 |
+
+## `v1.6.0` `.jds` 言語拡張・Ed25519 署名・実クロスコンパイル＆境界強化ツール
+
+| 領域 | `v1.6.0` 新機能 / 正直なセキュリティ境界 |
+|---|---|
+| **`.jds` 言語拡張（`i64`・`f64`・大型配列・マルチファイル `import`・>65KB）** | ファーストクラス符号付き `i64`（`let x: i64 = -42;`、符号付き `< <= > >= / % >>`、`print(x)` -> `-42`、安全な 0 除算・UB なし `INT64_MIN`）および `libm` 依存ゼロの IEEE-754 `f64`（`let pi: f64 = 3.14;`、四則／比較／単項 `-`、`f64()`/`i64()`/`u64()` キャスト、`print(pi)` -> `3.14`）を追加し、既存の符号なし `word u64`/`u8` と 100% 後方互換を維持します。`N > 64` の固定長配列（最大 `65,536`、例：`[0; 1024]`、`[0.0; 4096]`）は `--with-stdlib` なしで境界チェック付きスタンドアロンバッファへ自動ローワリングされ（`N <= 64` はゼロヒープ SROA を維持）、相対 `import "rel/path.jds";`（パストラバーサル／循環拒否・ダイヤモンド重複除去）とチャンク正規化により従来の 65,534 バイト単一ファイル上限を撤廃しました。 |
+| **内蔵 RFC 8032 Ed25519 署名＆`styx` 強化（H8＋マルチ IP 公平性）** | `sig-keygen` / `sig-sign` / `sig-verify`（`libc.so.6` のみ依存）によりリリースアーカイブおよび `SHA256SUMS.txt` の `.sig` 署名を検証できます。`styx` は `--pin-pubkey`・`--pin-sha256`・`--require-pinned-key`（`STYX_REQUIRE_PINNED=1`）、レジストリ Ed25519 署名検証、`~/.styx/trusted_keys` TOFU 不一致フェイルクローズ（`E5032`）、および `styx serve` の 128 クライアント上限・`/24` サブネット上限・スローヘッダ排除を実装しました。 |
+| **実クロスコンパイル（`windows-x86_64` & `aarch64-linux`）** | `x86_64-w64-mingw32-gcc`（`FIR_CC_WINDOWS`）で実動作する Windows x86-64 PE32+ `.exe`（`--fir --shield=max` で Win32 `IsDebuggerPresent`/`CheckRemoteDebuggerPresent`＋`FNV-1a` 整合性検証付き）、`aarch64-linux-gnu-gcc`（`FIR_CC_AARCH64`）で実動作する ELF64 aarch64 を自動ビルドし、クロスコンパイラ不在時は導入案内を表示してフェイルクローズします（スタブコンテナ用 `--allow-experimental-stub` も維持）。 |
+| **境界強化ツール（`security-audit`・`--enclave-probe-limit`・`--anti-step`）** | `judeccaFIR security-audit <file.jds> [--json]` および `--strict-secret-entropy` が Tier 1 オフラインビルドの `<= 16-bit` 機密比較（`W4001`/`E4001`）を検出して `>= 64-bit` 機密または Tier 3 `--fir-enclave` を推奨します。Tier 3 `--enclave-probe-limit N`（既定 `32`/60 秒）は固有引数スイープを `ERR_PROBE_LOCKOUT` / HTTP `429` で段階遮断し通常の反復呼び出しには影響しません。オプトイン `--anti-step`（`FIR_ANTI_STEP=1`）はコールド `_fv_guard_*` 単調クロック検査（Linux 直接 syscall `228` / Win32 `QPC`、`> 250 ms`）でシングルステップ・重量エミュレーション時に `g_fir_ok_seal` を静かに汚染します。*（正直な限界：動的ステップ解析・低エントロピー設計ミス・オラクル収集への防御を強化しますが、ローカル RAM 物理法則や極小ドメインのオフライン総当たり計算そのものを覆すものではありません。）* |
 
 ## `v1.5.2` `.jds` 表層言語の完全化・厳密診断＆ `--vm-fast` 保護下リーフヘルパー・インライン展開
 

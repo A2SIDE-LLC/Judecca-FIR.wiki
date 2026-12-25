@@ -1,8 +1,8 @@
 [日本語](Package-Manager-ja) · [English](Package-Manager) · **한국어**
 
-# 패키지 매니저 (`styx` — `v1.5.2`)
+# 패키지 매니저 (`styx` — `v1.6.0`)
 
-`judeccaFIR 1.5.2`에는 순수 `.jud`로 작성된 제로 의존성 패키지 매니저 **`styx`**(하위 호환 별칭 `pkg` 유지)가 내장됩니다. 로컬 경로, Git URL 및 공식 레지스트리(`https://jud.a2side.com`) 의존성 해석, `judecca.toml` 매니페스트 관리, 위변조 탐지 기능이 담긴 `judecca.lock` 락파일 생성, 그리고 프로젝트 전체 빌드 및 실행을 단일 CLI로 처리합니다.
+`judeccaFIR 1.6.0`에는 순수 `.jud`로 작성된 제로 의존성 패키지 매니저 **`styx`**(하위 호환 별칭 `pkg` 유지)가 내장됩니다. 로컬 경로, Git URL 및 공식 레지스트리(`https://jud.a2side.com`) 의존성 해석, `judecca.toml` 매니페스트 관리, 위변조 탐지 기능이 담긴 `judecca.lock` 락파일 생성, **`v1.6.0` Ed25519 레지스트리 서명 검증 및 TOFU 키 고정(`--pin-pubkey`, `--pin-sha256`, `--require-pinned-key`, `E5032`)**, 그리고 프로젝트 전체 빌드 및 실행을 단일 CLI로 처리합니다.
 
 ## 서브커맨드 레퍼런스
 
@@ -11,7 +11,7 @@
 | `judeccaFIR styx init [name]` | 현재 디렉터리(또는 `[name]`)에 `judecca.toml`과 `src/main.jds` 초기화 |
 | `judeccaFIR styx add <name> <path\|git-url>` | `judecca.toml`에 로컬 경로 또는 Git 저장소 의존성 추가 |
 | `judeccaFIR styx remove <name>` | `judecca.toml`에서 의존성 제거 |
-| `judeccaFIR styx install [--update-lock]` | 의존성 해석 및 검증 (`judecca.lock` 무결성 확인 또는 `--update-lock`으로 갱신) |
+| `judeccaFIR styx install [--update-lock] [--pin-pubkey <hex>] [--pin-sha256 <hex>] [--require-pinned-key]` | 의존성 해석 및 검증 (`judecca.lock` 무결성 확인 또는 `--update-lock` 갱신; Ed25519 레지스트리 서명 및 고정 키·해시 검증, `STYX_REQUIRE_PINNED=1`) |
 | `judeccaFIR styx list` | 해석된 패키지 및 의존성 목록 출력 |
 | `judeccaFIR styx build [--fir] [--with-stdlib] [--target ...]` | 의존 소스를 통합해 프로젝트 빌드 (`--fir`, `--with-stdlib`, ARM64 및 `wasm32` 포함 모든 5대 `--target` 지원) |
 | `judeccaFIR styx run` | 프로젝트를 빌드하고 즉시 실행 |
@@ -46,18 +46,20 @@ source = "path:../mymath"
 digest = "a1b2c3d4e5f6..."
 ```
 
-## 보안 검증 (`E5001` 및 `E5002`, `v1.2.7–v1.2.8` 강화)
+## 보안 검증 (`E5001`, `E5002` 및 `v1.6.0` `E5032` Ed25519 / 멀티 IP 강화)
 
-공급망 위변조, 아카이브 경로 이탈, 안전하지 않은 인자 주입을 방지하기 위해 `styx`는 다음 검증을 강제합니다.
+공급망 위변조, 키 치환 MITM, 아카이브 경로 이탈, DoS 및 안전하지 않은 인자 주입을 방지하기 위해 `styx`는 다음 검증을 강제합니다.
 
 | 오류 코드 / 검증 | 발생 조건 | 동작 |
 |---|---|---|
 | **`E5001`** | 경로 탐색(Path Traversal) 및 Zip Slip 차단 | 패키지 이름이나 엔트리 경로에 `..` 상위 경로 이탈 또는 허용되지 않은 절대 경로가 포함된 경우와, 압축 해제 전 `tar -tvzf` 사전 검증에서 Zip Slip 항목이 탐지된 경우 즉시 거부합니다. |
 | **`E5002`** | 락파일 다이제스트 위변조 차단 | 디스크의 의존 패키지 내용이 `judecca.lock`에 고정된 다이제스트와 일치하지 않으면 설치/빌드를 중단합니다. 의도된 변경이라면 `styx install --update-lock`을 명시적으로 실행하세요. |
+| **`E5032` & Ed25519 키 고정 (`v1.6.0` H8)** | 레지스트리 서명 / TOFU 불일치 | 내장 제로 의존성 RFC 8032 Ed25519로 레지스트리 서명을 `--pin-pubkey`, `--pin-sha256` 또는 `~/.styx/trusted_keys`와 대조 검증합니다. TOFU 키가 일치하지 않으면 즉시 **`E5032`** 페일 클로즈로 차단하며, `--require-pinned-key`(`STYX_REQUIRE_PINNED=1`)를 설정하면 CI/운영 환경에서 미고정 설치를 금지합니다. |
 | **안전한 `git clone --`** | Git URL 옵션 인젝션 방지 | `git clone` 호출 시 저장소 URL 앞에 `--`를 삽입하여 `-`로 시작하는 URL을 통한 Git CLI 옵션 주입을 차단합니다. |
 | **레지스트리 덮어쓰기 & slowloris 방어 (`v1.4.4`)** | 동일 버전 배포 / 유휴 지연 | 동일 버전 패키지 덮어쓰기를 차단(`HTTP 409 Conflict`)하고 `styx` 레지스트리의 slowloris 유휴 지연 공격을 방어합니다. 속도 제한은 루프백에서 프록시 신뢰를 명시하지 않는 한 위조된 `X-Forwarded-For` / `CF-Connecting-IP` 헤더를 무시합니다. |
 | **버전 이력 & 동시성 상한 (`v1.4.5`)** | 핑퐁 덮어쓰기 / 워커 고갈 | 추가 전용 `<name>.versions` 추적을 도입해 버전 핑퐁 덮어쓰기(`0.1.0 → 0.1.1 → 0.1.0` 시 `HTTP 409 Conflict`)를 막고, 최대 동시 워커를 64개(IP당 상한 4개, 초과 시 `HTTP 429`)로 높였습니다. |
 | **`.versions` 스트리밍 & 페일 클로즈 (`v1.4.6`)** | 대용량 이력 덮어쓰기 우회 | `pkg_versions_contains`가 4 MiB 상한 없이 `.versions`를 한 줄씩 스트리밍하며, 읽기 오류 시 페일 클로즈(`HTTP 500`)로 차단합니다. |
+| **멀티 IP 공정성 & slow-header 축출 (`v1.6.0`)** | 분산 `/24` 폭주 / 느린 헤더 지연 | `styx serve`가 **총 128 클라이언트 상한**, **`/24` 서브넷 연결 상한**, **slow-header 축출**을 적용해 분산 멀티 IP 고갈 시도에서도 레지스트리 응답성을 지킵니다. |
 
 ## 복사·붙여넣기 실습: `mymath` + `myapp`
 
@@ -153,7 +155,11 @@ echo "// modified" >> ../mymath/src/lib.jds
 ./judeccaFIR styx add mymath
 ```
 
-### 자체 레지스트리 서버 띄우기 (`styx serve`)
+### 자체 레지스트리 서버 띄우기 (`styx serve`) & 키 고정 검증 (`v1.6.0`)
 ```bash
+# 자체 레지스트리 실행 (v1.6.0: 128 클라이언트 상한, /24 서브넷 상한, slow-header 축출 적용)
 ./judeccaFIR styx serve --bind 127.0.0.1:9450 --dir ./registry --token <admin_secret>
+
+# 고정 Ed25519 키·SHA-256 엄격 CI 설치 (~/.styx/trusted_keys TOFU 불일치 시 E5032 페일 클로즈)
+STYX_REQUIRE_PINNED=1 ./judeccaFIR styx install --pin-pubkey "<ed25519-hex>" --pin-sha256 "<sha256-hex>"
 ```

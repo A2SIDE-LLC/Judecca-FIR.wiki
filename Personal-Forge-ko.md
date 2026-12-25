@@ -1,11 +1,11 @@
 [日本語](Personal-Forge-ja) · [English](Personal-Forge) · **한국어**
 
-# Personal Forge (`FIRF1`), `--forge-seed` & Variant Forge (`v1.5.2`)
+# Personal Forge (`FIRF1`), `--forge-seed` & Variant Forge (`v1.6.0`)
 
-**Personal Forge**는 봉인된 `.j9` 소스 파일, 암호화된 바이트코드/MBA 인코딩, 옵코드/호스트콜 순열을 **256-bit 암호 시드 `--seed`(64자리 16진수)** 에 묶는 기능이며, `--forge-seed`는 **Rust 0%** 환경에서 **절차적 컴파일 시점 합성**을 적용한 나만의 **구조 고유 비공개 컴파일러**(`my_judeccaFIR`)를 단조합니다. 한 걸음 더 나아간 **Judecca Variant Forge(`.jvar`, `v1.5.0`+, `v1.5.1`–`v1.5.2` 고속화)**는 완전한 비공개 컴파일러·VM·파생 언어를 생성해 오픈소스의 "무료 설계도" 약점을 없앱니다(자세한 내용은 [Judecca Variant Forge](Variant-Forge-ko) 참고).
+**Personal Forge**는 봉인된 `.j9` 소스 파일, 암호화된 바이트코드/MBA 인코딩, 옵코드/호스트콜 순열을 **256-bit 암호 시드 `--seed`(64자리 16진수)** 에 묶는 기능이며, `--forge-seed`는 **Rust 0%** 환경에서 **절차적 컴파일 시점 합성**을 적용한 나만의 **구조 고유 비공개 컴파일러**(`my_judeccaFIR`)를 단조합니다. 한 걸음 더 나아간 **Judecca Variant Forge(`.jvar`, `v1.5.0`+, `v1.5.1`–`v1.6.0` 고속화 및 경계 강화)**는 완전한 비공개 컴파일러·VM·파생 언어를 생성해 오픈소스의 "무료 설계도" 약점을 없앱니다(자세한 내용은 [Judecca Variant Forge](Variant-Forge-ko) 참고).
 
 > [!NOTE]
-> `--forge-seed`나 `--variant` 없이 빌드한 공식 릴리스 바이너리 자체는 누구나 재현 가능한 SHA-256을 검증할 수 있도록 **모든 사용자에게 100% 비트 동일(`B1 == B2`, SHA-256 `7d9c9f601aa740a3cba10706db2c610c33e006ef903ebb6abebc18e406231087`)** 상태를 유지합니다. 고유성은 빌드별 256-bit `--seed`, `--forge-seed` 비공개 컴파일러 단조, 그리고 `.jvar` Variant Forge(각각 해당 시드·청사진에 대한 `B1 == B2` 고정점 재현성 검증)에서 나옵니다.
+> `--forge-seed`나 `--variant` 없이 빌드한 공식 릴리스 바이너리 자체는 누구나 재현 가능한 SHA-256과 내장 Ed25519 `.sig` 서명(`judeccaFIR sig-verify`)을 검증할 수 있도록 **모든 사용자에게 100% 비트 동일(`B1 == B2`, SHA-256 `308d6a18b7670c611a2732c0656a053ea65937593064537902556356441874a7`)** 상태를 유지합니다. 고유성은 빌드별 256-bit `--seed`, `--forge-seed` 비공개 컴파일러 단조, 그리고 `.jvar` Variant Forge(각각 해당 시드·청사진에 대한 `B1 == B2` 고정점 재현성 검증)에서 나옵니다.
 
 ## 구조 고유 비공개 컴파일러 단조 (`--forge-seed` & `--variant`)
 
@@ -19,7 +19,7 @@
 
 # 비비밀 공개 Forge 지문 확인
 ./my_judeccaFIR --version
-# -> judeccaFIR 1.5.2 (forge=<8-hex>, synth=W4H128, ...)
+# -> judeccaFIR 1.6.0 (forge=<8-hex>, synth=W4H128, ...)
 
 # 또는 Variant Forge(.jvar)로 커스텀 VM 토폴로지(T0–T3), 4..8단계 wrap_chain,
 # H0–H2 해시 패밀리 + mix_chain, 커스텀 매직 및 Mode B 파생 언어 생성:
@@ -27,7 +27,7 @@
 ./judeccaFIR selfc build-standalone ./my_compiler --variant my_secret.jvar
 ```
 
-### `my_judeccaFIR`에 절차적 합성되는 컴파일 시점 구조 프로파일 (`v1.5.2`)
+### `my_judeccaFIR`에 절차적 합성되는 컴파일 시점 구조 프로파일 (`v1.6.0`)
 
 | 계층 | 컴파일 시점 절차적 합성 및 구조 변형 |
 |---|---|
@@ -45,7 +45,7 @@
 > - 단조한 컴파일러 바이너리(`my_judeccaFIR` 또는 `--variant` 바이너리)에는 구조 상수가 내장되므로 **비공개 빌드 도구**로 취급하고 **외부에 공개하거나 배포하지 마세요**. CI나 팀 환경에서 동일한 컴파일러를 결정론적으로 다시 단조하려면 `my_forge.seed` / `my_secret.jvar`(`0600`)를 안전한 빌드 환경에 보관하세요.
 > - 절차적 파이프라인 합성 + `_fv_owh128`은 공개 소스 기반 고정 템플릿 스크립트와 고엔트로피 64비트 상수의 대수·SMT 역산을 차단하며(`2^64` 전수 탐색 필요), **Variant Forge(`.jvar`, `v1.5.0`+, `v1.5.1` 경계 래핑 핫 ALU로 약 2.5× 변형 루프 부하 해소)**는 오픈소스의 "무료 설계도" 약점을 없애 클로즈드소스 블라인드 역공학 수준으로 끌어올립니다. 그럼에도 공격자 CPU에서의 로컬 RAM 동적 분석과 `u8 == 173` 같은 작은 8비트 입력은 물리적·암호학적 한계로 남으므로, 비밀 로직이 클라이언트 RAM에 절대 들어가면 안 될 때는 **Tier 2 V5**(Poly-VM + 128비트 Tardos 공모 저항 워터마킹)와 **Tier 3**(`--fir-enclave`)를 함께 사용하세요. 자세한 내용은 [Judecca Variant Forge](Variant-Forge-ko)와 [3티어 보안, 스트리밍 V5 & 엔클레이브](FIR2-Shield-and-Server-Lease-ko)를 참고하세요.
 
-## `judeccaFIR 1.5.2`에서의 `FIRF1` 동작 방식
+## `judeccaFIR 1.6.0`에서의 `FIRF1` 동작 방식
 
 순수 JUDECCA(`compiler-self/fir_forge_self.jud`)로 구현된 **Speck128/128-CTR** + **키 기반 HMAC-SHA256** 논스(`v1.4.3`에서 FNV-1a 대체) + **SplitMix64**를 사용합니다:
 1. **이중 레이어 `.j9` 봉인 (`forge-seal` / `forge-unseal`)**: 진짜 소스를 비가시 Unicode Variation Selectors(`U+FE00..U+FE0F`) 안에 64-bit MAC과 함께 암호화해 숨기고, 겉면에는 정상 실행되는 가짜 미끼를 남깁니다. `v1.4.3`부터 `build`와 `run`은 **`.j9` 입력을 자동으로 해제**하며, 시드(또는 단조 컴파일러 도메인)가 없거나 틀리면 조용히 디코이를 컴파일합니다. 공식 `judeccaFIR`에서도 해제할 수 있는 이식형 `.j9`가 필요하면 봉인 시 `--standard-domain`을 지정하세요.
@@ -86,7 +86,7 @@ SEED_B="$(printf '%064d' 0 | tr '0' '2')"
 ## 단독 컴파일러 자기 재빌드 (Rust 0%)
 
 ```bash
-# 공식 재현 가능 빌드 (B1 == B2, 공개 릴리스 SHA-256 7d9c9f601aa740a3cba10706db2c610c33e006ef903ebb6abebc18e406231087과 일치)
+# 공식 재현 가능 빌드 (B1 == B2, 공개 릴리스 SHA-256 308d6a18b7670c611a2732c0656a053ea65937593064537902556356441874a7과 일치, Ed25519 .sig 검증 가능)
 make selfhost
 
 # 구조 고유 비공개 컴파일러 단조 (지정한 --forge-seed에서도 B1 == B2 검증)

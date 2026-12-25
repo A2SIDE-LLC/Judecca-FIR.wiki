@@ -2,6 +2,9 @@
 
 # 標準ライブラリ：`f64`・ファイルシステム・TCP ソケット・GUI
 
+> [!TIP]
+> **`v1.6.0` ネイティブ `.jds` 標準対応:** 基本的な IEEE-754 **`f64`** 四則演算・比較・単項 `-`・`f64()`/`i64()`/`u64()` キャスト・`print(pi)`（**`libm` 依存ゼロ**）、ファーストクラス符号付き **`i64`**、および最大 **`65,536`** 要素の大型固定長配列（`[0; 1024]`、`[0.0; 4096]`）は **`--with-stdlib` なし** で直接ビルド・実行できます（詳細：[JDS 言語リファレンス](JDS-Language-Reference-ja)）。`--with-stdlib` は `fir_f64_sqrt`、ファイルシステム、TCP/HTTPS、動的 FFI、GUI/3D が必要な場合に使用してください。
+
 Judecca FIR には、**Personal Forge によってシャッフルされたホストコール ID**（`FPVM_HOSTCALL` / `FIR_HOSTCALL`）を備えた依存関係ゼロの C99 標準ライブラリランタイム（`runtime/fir_stdlib_rt.c` / `runtime/fir_stdlib_bridge.c`）が含まれており、純粋な `.jds` プログラムだけで浮動小数点演算・ファイル I/O・TCP ネットワーク通信・60 FPS GUI 描画を行えます。
 
 ## 純粋 `.jds` 組み込み GUI & タイミング関数

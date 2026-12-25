@@ -1,6 +1,6 @@
 **日本語** · [English](Tools-and-IDE) · [한국어](Tools-and-IDE-ko)
 
-# ツール・IDE・セルフホスティング (`v1.5.2`)
+# ツール・IDE・セルフホスティング (`v1.6.0`)
 
 ## 内蔵ネイティブ・コンパイラ Studio (`judeccaFIR gui`) & 対話型ウィザード (`judeccaFIR`)
 
@@ -28,7 +28,7 @@
 ### 対応 LSP 機能
 | 機能 | 内容 |
 |---|---|
-| **ライブ診断 (Diagnostics)** | `didOpen` / `didChange` 時に構文・意味解析を実行し、`E1001`–`E1005` に加え `v1.5.2` の厳密診断（`file:line:col`・`E3001` 引数個数・`E3002` 未定義変数）をリアルタイム通知 |
+| **ライブ診断 (Diagnostics)** | `didOpen` / `didChange` 時に構文・意味解析を実行し、`E1001`–`E1005` に加え厳密診断（`file:line:col`・`E3001` 引数個数・`E3002` 未定義変数）をリアルタイム通知 |
 | **ホバー (`textDocument/hover`)** | 関数シグネチャ・型・組み込み関数のドキュメントをホバー表示 |
 | **定義ジャンプ (`textDocument/definition`)** | 関数・構造体・変数の宣言箇所へ直接ジャンプ |
 | **補完 (`textDocument/completion`)** | キーワード・ユーザー定義シンボル・標準ライブラリ組み込み関数の補完候補を提示 |
@@ -57,6 +57,32 @@
 - **正確な `file:line:col` 構文エラー位置**（従来の汎用メッセージ `1:1: surface normalization failed` を置換）。
 - **厳密な呼び出し引数個数チェック（`E3001`）**：`fn add(a, b)` に対する `add(1)` のような引数不一致を `check` と `build` の双方で検出します。
 - **厳密な静的スコープ未定義変数チェック（`E3002`）**：C コード生成前の `check` 段階で `nope` のような未定義識別子を検出します。
+
+### 静的低エントロピー機密セキュリティ監査（`judeccaFIR security-audit`、`v1.6.0`）
+`v1.6.0` では、Tier 1 オフラインビルドに入る前に `<= 16-bit` の低エントロピー機密等値比較（`W4001` 警告 / `--strict-secret-entropy` 指定時は `E4001` エラー）を検出する静的セキュリティ監査コマンドを追加しました。
+```bash
+./judeccaFIR security-audit app.jds
+./judeccaFIR security-audit app.jds --json
+
+# ビルド時に低エントロピー機密比較をエラー（E4001）として厳格拒否
+./judeccaFIR build app.jds --fir --strict-secret-entropy -o app_hardened
+```
+- `u8 == 173` のような極小ドメイン比較はオフライン総当たり計算そのものを破れないため、`>= 64-bit` の高エントロピー機密またはサーバー側 Tier 3 `--fir-enclave` への移行を案内します。
+
+## 内蔵 RFC 8032 Ed25519 リリース署名（`sig-keygen` / `sig-sign` / `sig-verify`、`v1.6.0`）
+
+外部暗号ライブラリ不要（`libc.so.6` のみ依存）で、RFC 8032 Ed25519 鍵生成・署名・検証を標準搭載します。公式 `v1.6.0` リリースアーカイブと `SHA256SUMS.txt` には `.sig` 署名ファイルが同梱されます。
+
+```bash
+# 1. Ed25519 鍵ペアを生成（秘密鍵は 0600）
+./judeccaFIR sig-keygen --key-out release.sk --pub-out release.pk
+
+# 2. アーティファクトまたは SHA256SUMS.txt に署名
+./judeccaFIR sig-sign   SHA256SUMS.txt release.sk SHA256SUMS.txt.sig
+
+# 3. 公開鍵で署名を検証（改ざん時は非ゼロでフェイルクローズ）
+./judeccaFIR sig-verify SHA256SUMS.txt SHA256SUMS.txt.sig "$(cat release.pk)"
+```
 
 ## C ヘッダ自動 FFI バインディング生成ツール（`judeccaFIR bindgen`、`v1.3.0`）
 
@@ -89,41 +115,42 @@ Tier 2 ネイティブストリーミング V5（`FBN5`）または Web WASM V5�
 ./judeccaFIR firl-trace-watermark leaked_app.wasm --users users.txt
 ```
 
-## 100% Rust フリーのセルフホスティング (`compiler-self/`), `--forge-seed` & Variant Forge (`v1.5.2`)
+## 100% Rust フリーのセルフホスティング (`compiler-self/`), `--forge-seed` & Variant Forge (`v1.6.0`)
 
-`v1.5.2` 時点で、`main` ブランチには **Rust ファイルが 0 個** であり、コンパイラコアは **LLVM 不使用** です。コンパイラ全体が **20 個の純粋な `.jud` モジュール（865 個のコンパイル済み関数。実行検証済みの Linux x86_64 ELF64・WebAssembly 1.0 `.wasm` に加え、Windows PE32+ `.exe`・ARM64 Linux ELF64・Apple Silicon ARM64 Mach-O 向けの実験的／スタブ出力）** で記述されており、ビット単位で同一のスタンドアロンバイナリ（`libc.so.6` のみ依存；`--forge-seed`・`--variant` なしの公式ビルドは公開 SHA-256 再現検証のため全ユーザーで 100% ビット同一、`--variant` `.jvar` Mode A/B や `--forge-seed` ビルドでは構造固有プライベートコンパイラを合成しつつブループリント／シード別 `B1 == B2` 不動点も検証）へと自己再ビルドできます。*（注：ネイティブ Linux の `--fir` および `--with-stdlib` ビルドは一時 C（`0600`）へローワリングし、システムの `cc` でコンパイルします。）*
+`v1.6.0` 時点で、`main` ブランチには **Rust ファイルが 0 個** であり、コンパイラコアは **LLVM 不使用** です。コンパイラ全体が **純粋な `.jud` モジュール（実行検証済みの Linux x86_64 ELF64・WebAssembly 1.0 `.wasm`、`v1.6.0` で実行可能になった Windows PE32+ `.exe`・AArch64 Linux ELF64 クロスビルド、および Apple Silicon ARM64 Mach-O 向けの実験的／スタブ出力）** で記述されており、ビット単位で同一のスタンドアロンバイナリ（`libc.so.6` のみ依存；`--forge-seed`・`--variant` なしの公式ビルドは公開 SHA-256 再現検証のため全ユーザーで 100% ビット同一、`--variant` `.jvar` Mode A/B や `--forge-seed` ビルドでは構造固有プライベートコンパイラを合成しつつブループリント／シード別 `B1 == B2` 不動点も検証）へと自己再ビルドできます。*（注：ネイティブ Linux の `--fir` および `--with-stdlib` ビルドは一時 C（`0600`）へローワリングしシステムの `cc` でコンパイルし、実 Windows/AArch64 クロスビルドには `x86_64-w64-mingw32-gcc` / `aarch64-linux-gnu-gcc` を使用します。）*
 
-| フォレンジック検証項目 | 検証結果（`v1.5.2`） |
+| フォレンジック検証項目 | 検証結果（`v1.6.0`） |
 |---|---|
-| `ldd judeccaFIR` | `libc.so.6` のみ（GUI・暗号・LLVM の静的リンクゼロ） |
-| `nm -C` の Rust シンボル数 | **0**（純粋な `judecca_fn_*` 関数が `865` 個） |
+| `ldd judeccaFIR` | `libc.so.6` のみ（GUI・暗号・Ed25519・LLVM の静的リンクゼロ） |
+| `nm -C` の Rust シンボル数 | **0**（純粋な `judecca_fn_*` セルフホスト関数群） |
 | `strings` の Rust 痕跡 | **0** |
-| 公式セルフ再ビルド不動点（`B1 == B2`） | `sha256(B1) == sha256(B2)` = `7d9c9f601aa740a3cba10706db2c610c33e006ef903ebb6abebc18e406231087`（ビット完全一致の公開再現ビルド） |
+| 公式セルフ再ビルド不動点（`B1 == B2`） | `sha256(B1) == sha256(B2)` = `308d6a18b7670c611a2732c0656a053ea65937593064537902556356441874a7`（ビット完全一致の公開再現ビルド＋Ed25519 `.sig` 署名検証） |
 | 鍛造／変種コンパイラ不動点（`--forge-seed` / `--variant`） | 指定シード・`.jvar` ごとに `sha256(B1) == sha256(B2)`（構造固有の非公開ビルドツール・公開禁止） |
 | `rustc` / `cargo` トラップテスト（`exit 99`） | **呼び出し 0 回** |
 
-### コンパイラの再ビルド・変種生成 & 全 8 件のテストスイート実行（Rust ゼロ）
+### コンパイラの再ビルド・変種生成 & 全テストスイート実行（Rust ゼロ）
 
 ```bash
-make download-seed   # v1.5.2 judeccaFIR スタンドアロンバイナリを取得
+make download-seed   # v1.6.0 judeccaFIR スタンドアロンバイナリを取得
 make selfhost        # compiler-self/*.jud から ./judeccaFIR を自己再ビルド（公式 B1 == B2）
-make test            # tests/run_tests.sh（全 8 件の E2E テスト、約 12 秒）
+make test            # tests/run_tests.sh（全 E2E テストを実行）
 
 # Variant Forge: 非公開 0600 .jvar ブループリント -> Mode A コンパイラまたは Mode B 派生言語生成
 ./judeccaFIR variant-init my_secret.jvar --topology auto --hash auto --bc-framing auto --wrap-steps 6 --mix-rounds 4
 ./judeccaFIR selfc build-standalone ./my_compiler --variant my_secret.jvar
 ./judeccaFIR spawn-variant --variant my_secret.jvar --name nova --ext .nv --dialect auto --out-dir ./nova-lang
 
-# v1.5.1–v1.5.2 選択的関数仮想化＆VM 高速化オプション（標準・変種コンパイラ双方で利用可能）
+# v1.5.1–v1.6.0 選択的関数仮想化・VM 高速化・境界強化オプション（標準・変種コンパイラ双方で利用可能）
 ./my_compiler build app.jds --fir --fir-only check_license,verify_key -o app_selective
 ./my_compiler build app.jds --fir --fir-exclude render_frame -o app_fast_render
-./my_compiler build app.jds --fir --vm-fast -o app_vm_fast   # v1.5.2: 保護下リーフヘルパー・インライン展開＆呼び出し #0 封印鍵スケジュールキャッシュを含む
+./my_compiler build app.jds --fir --vm-fast -o app_vm_fast   # 保護下リーフヘルパー・インライン展開＆呼び出し #0 封印鍵スケジュールキャッシュを含む
+./my_compiler build app.jds --fir --strict-secret-entropy --anti-step -o app_guarded
 ./my_compiler build app.jds --fir --wrap-every-op -o app_wrap_all
 
 # または軽量な --forge-seed 手続き的合成（※ ./my_judeccaFIR は公開しないこと）
 ./judeccaFIR selfc build-standalone ./my_judeccaFIR --forge-seed auto --key-out my_forge.seed
 ./my_judeccaFIR --version
-# -> judeccaFIR 1.5.2 (forge=<8-hex>, synth=W4H128, ...)
+# -> judeccaFIR 1.6.0 (forge=<8-hex>, synth=W4H128, ...)
 ```
 
 > [!IMPORTANT]

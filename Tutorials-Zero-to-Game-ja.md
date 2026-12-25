@@ -39,8 +39,8 @@ print(double_plus(21, 7));
 ./calc_fir
 # Output: 49
 
-# Windows x86-64 .exe (requires x86_64-w64-mingw32-gcc)
-./judeccaFIR build calc.jds --fir --target windows-x86_64 --allow-experimental-stub --function double_plus --args 21,7 -o calc_fir.exe
+# Windows x86-64 .exe (v1.6.0: x86_64-w64-mingw32-gcc / FIR_CC_WINDOWS で実動作 PE32+ を生成; スタブのみ必要な場合は --allow-experimental-stub を追加)
+./judeccaFIR build calc.jds --fir --target windows-x86_64 --function double_plus --args 21,7 -o calc_fir.exe
 ```
 
 バイナリサイズはわずか **約 18 KB**、実行時間は **1 ms 未満** で、内部に平文のバイトコードは一切含まれていません。

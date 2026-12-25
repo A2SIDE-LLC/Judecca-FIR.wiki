@@ -1,6 +1,6 @@
 [日本語](Tools-and-IDE-ja) · [English](Tools-and-IDE) · **한국어**
 
-# 도구, IDE 및 셀프 호스팅 (`v1.5.2`)
+# 도구, IDE 및 셀프 호스팅 (`v1.6.0`)
 
 ## 내장 네이티브 컴파일러 스튜디오 (`judeccaFIR gui`) & 대화형 마법사 (`judeccaFIR`)
 
@@ -28,7 +28,7 @@
 ### 지원 LSP 기능
 | 기능 | 설명 |
 |---|---|
-| **실시간 진단 (Diagnostics)** | `didOpen` / `didChange` 시 문법·의미 검사를 거쳐 `E1001`–`E1005` 및 `v1.5.2` 엄격 진단(`file:line:col`, `E3001` 인자 수, `E3002` 미정의 변수)을 실시간 제공 |
+| **실시간 진단 (Diagnostics)** | `didOpen` / `didChange` 시 문법·의미 검사를 거쳐 `E1001`–`E1005` 및 엄격 진단(`file:line:col`, `E3001` 인자 수, `E3002` 미정의 변수)을 실시간 제공 |
 | **호버 (`textDocument/hover`)** | 함수 시그니처, 타입 및 내장 함수 문서를 호버로 표시 |
 | **정의 이동 (`textDocument/definition`)** | 함수, 구조체, 변수 선언 위치로 즉시 이동 |
 | **자동 완성 (`textDocument/completion`)** | 키워드, 사용자 정의 심볼, 표준 라이브러리 내장 함수 자동 완성 |
@@ -57,6 +57,32 @@
 - **정확한 `file:line:col` 구문 오류 위치** 출력(기존 범용 메시지 `1:1: surface normalization failed` 대체).
 - **엄격한 호출 인자 개수 검사 (`E3001`)**: `fn add(a, b)`에 `add(1)`을 호출하는 등 인자 수 불일치를 `check`와 `build` 양쪽에서 감지합니다.
 - **엄격한 렉시컬 스코프 미정의 변수 검사 (`E3002`)**: C 코드젠으로 넘어가기 전 `check` 단계에서 `nope` 같은 미정의 식별자를 즉시 보고합니다.
+
+### 정적 저엔트로피 비밀 보안 감사 (`judeccaFIR security-audit`, `v1.6.0`)
+`v1.6.0`에서는 Tier 1 오프라인 빌드에 들어가기 전에 `<= 16-bit` 비밀 상등 비교(`W4001` 경고 / `--strict-secret-entropy` 시 `E4001` 오류)를 사전에 찾아내는 정적 보안 감사 명령이 추가되었습니다.
+```bash
+./judeccaFIR security-audit app.jds
+./judeccaFIR security-audit app.jds --json
+
+# 빌드 시 저엔트로피 비밀 비교를 오류(E4001)로 강제 차단
+./judeccaFIR build app.jds --fir --strict-secret-entropy -o app_hardened
+```
+- `u8 == 173` 같은 작은 도메인 비밀 검사는 오프라인 전수 탐색 수학 자체를 깰 수 없으므로, `>= 64-bit` 고엔트로피 비밀 사용 또는 서버 측 Tier 3 `--fir-enclave` 전환을 안내합니다.
+
+## 내장 RFC 8032 Ed25519 릴리스 서명 (`sig-keygen` / `sig-sign` / `sig-verify`, `v1.6.0`)
+
+외부 암호 라이브러리 없이(`libc.so.6` 단일 의존성) RFC 8032 Ed25519 키 생성, 아티팩트 서명, 검증을 기본 내장합니다. 공식 `v1.6.0` 릴리스 타르볼과 `SHA256SUMS.txt`는 모두 `.sig` 파일과 함께 배포됩니다.
+
+```bash
+# 1. Ed25519 키쌍 생성 (비밀키 0600)
+./judeccaFIR sig-keygen --key-out release.sk --pub-out release.pk
+
+# 2. 아티팩트 또는 SHA256SUMS.txt 서명
+./judeccaFIR sig-sign   SHA256SUMS.txt release.sk SHA256SUMS.txt.sig
+
+# 3. 공개키로 서명 검증 (변조 시 0이 아닌 코드로 페일 클로즈)
+./judeccaFIR sig-verify SHA256SUMS.txt SHA256SUMS.txt.sig "$(cat release.pk)"
+```
 
 ## C 헤더 자동 FFI 바인딩 생성기 (`judeccaFIR bindgen`, `v1.3.0`)
 
@@ -89,41 +115,42 @@ Tier 2 네이티브 스트리밍 V5(`FBN5`) 또는 웹 WASM V5(`FWM5`) 빌드를
 ./judeccaFIR firl-trace-watermark leaked_app.wasm --users users.txt
 ```
 
-## 100% Rust-Free 셀프 호스팅 (`compiler-self/`), `--forge-seed` & Variant Forge (`v1.5.2`)
+## 100% Rust-Free 셀프 호스팅 (`compiler-self/`), `--forge-seed` & Variant Forge (`v1.6.0`)
 
-`v1.5.2` 기준으로 `main` 브랜치에는 **Rust 파일이 0개**이며 컴파일러 코어는 **LLVM 미사용**입니다. 전체 컴파일러가 **20개의 순수 `.jud` 모듈(865개 컴파일 함수; 런타임 검증이 완료된 Linux x86_64 ELF64 및 WebAssembly 1.0 `.wasm`, 그리고 Windows PE32+ `.exe`·ARM64 Linux ELF64·Apple Silicon ARM64 Mach-O용 실험적/스텁 컨테이너 출력)**로 작성되어, 바이트 단위로 동일한 단독 바이너리(`libc.so.6` 단일 의존성; `--forge-seed`·`--variant` 없는 공식 빌드는 공개 SHA-256 재현 검증을 위해 모든 사용자에게 100% 비트 동일하며, `--variant` `.jvar` Mode A/B 및 `--forge-seed` 빌드는 구조 고유 비공개 컴파일러를 합성하면서도 해당 청사진·시드의 `B1 == B2` 고정점을 검증)로 스스로 재빌드할 수 있습니다. *(참고: 네이티브 Linux `--fir` 및 `--with-stdlib` 빌드는 코드를 임시 C(`0600`)로 내려보낸 뒤 시스템 `cc`로 컴파일합니다.)*
+`v1.6.0` 기준으로 `main` 브랜치에는 **Rust 파일이 0개**이며 컴파일러 코어는 **LLVM 미사용**입니다. 전체 컴파일러가 **순수 `.jud` 모듈(런타임 검증이 완료된 Linux x86_64 ELF64 및 WebAssembly 1.0 `.wasm`, `v1.6.0` 실제 실행 가능 Windows PE32+ `.exe` 및 AArch64 Linux ELF64 크로스 컴파일, Apple Silicon ARM64 Mach-O용 실험적/스텁 컨테이너 출력)**로 작성되어, 바이트 단위로 동일한 단독 바이너리(`libc.so.6` 단일 의존성; `--forge-seed`·`--variant` 없는 공식 빌드는 공개 SHA-256 재현 검증을 위해 모든 사용자에게 100% 비트 동일하며, `--variant` `.jvar` Mode A/B 및 `--forge-seed` 빌드는 구조 고유 비공개 컴파일러를 합성하면서도 해당 청사진·시드의 `B1 == B2` 고정점을 검증)로 스스로 재빌드할 수 있습니다. *(참고: 네이티브 Linux `--fir` 및 `--with-stdlib` 빌드는 코드를 임시 C(`0600`)로 내려보낸 뒤 시스템 `cc`로 컴파일하며, 실제 Windows/AArch64 크로스 타깃은 `x86_64-w64-mingw32-gcc` / `aarch64-linux-gnu-gcc`를 사용합니다.)*
 
-| 포렌식 검증 항목 | 검증 결과 (`v1.5.2`) |
+| 포렌식 검증 항목 | 검증 결과 (`v1.6.0`) |
 |---|---|
-| `ldd judeccaFIR` | `libc.so.6` 단일 의존성 (GUI·암호·LLVM 정적 링크 0) |
-| `nm -C` Rust 심볼 | **0** (순수 `judecca_fn_*` 함수 `865`개) |
+| `ldd judeccaFIR` | `libc.so.6` 단일 의존성 (GUI·암호·Ed25519·LLVM 정적 링크 0) |
+| `nm -C` Rust 심볼 | **0** (순수 `judecca_fn_*` 셀프 호스팅 함수) |
 | `strings` Rust 흔적 | **0** |
-| 공식 자가 재빌드 고정점 (`B1 == B2`) | `sha256(B1) == sha256(B2)` = `7d9c9f601aa740a3cba10706db2c610c33e006ef903ebb6abebc18e406231087` (비트 단위 완전 일치 공개 재현 빌드) |
+| 공식 자가 재빌드 고정점 (`B1 == B2`) | `sha256(B1) == sha256(B2)` = `308d6a18b7670c611a2732c0656a053ea65937593064537902556356441874a7` (비트 단위 완전 일치 공개 재현 빌드 + Ed25519 `.sig` 서명 검증) |
 | 단조 / 변형 컴파일러 고정점 (`--forge-seed` / `--variant`) | 지정 시드·`.jvar` 청사진별 `sha256(B1) == sha256(B2)` (구조 고유 비공개 빌드 도구 · 외부 배포 금지) |
 | `rustc`/`cargo` 트랩 테스트 (`exit 99`) | **호출 0회** |
 
-### 컴파일러 재빌드 · 변형 생성 및 전체 8개 테스트 스위트 실행 (Rust 0%)
+### 컴파일러 재빌드 · 변형 생성 및 전체 테스트 스위트 실행 (Rust 0%)
 
 ```bash
-make download-seed   # v1.5.2 judeccaFIR 단독 바이너리 다운로드
+make download-seed   # v1.6.0 judeccaFIR 단독 바이너리 다운로드
 make selfhost        # compiler-self/*.jud에서 ./judeccaFIR 자가 재빌드 (공식 B1 == B2)
-make test            # tests/run_tests.sh 전체 8개 E2E 테스트 실행 (~12초)
+make test            # tests/run_tests.sh 전체 E2E 테스트 실행
 
 # Variant Forge: 비공개 0600 .jvar 청사진 -> Mode A 컴파일러 또는 Mode B 파생 언어 생성
 ./judeccaFIR variant-init my_secret.jvar --topology auto --hash auto --bc-framing auto --wrap-steps 6 --mix-rounds 4
 ./judeccaFIR selfc build-standalone ./my_compiler --variant my_secret.jvar
 ./judeccaFIR spawn-variant --variant my_secret.jvar --name nova --ext .nv --dialect auto --out-dir ./nova-lang
 
-# v1.5.1–v1.5.2 선택적 함수 가상화 및 VM 성능 제어 (순정 및 변형 컴파일러 모두 지원)
+# v1.5.1–v1.6.0 선택적 함수 가상화, VM 성능 제어 및 경계 강화 (순정 및 변형 컴파일러 모두 지원)
 ./my_compiler build app.jds --fir --fir-only check_license,verify_key -o app_selective
 ./my_compiler build app.jds --fir --fir-exclude render_frame -o app_fast_render
-./my_compiler build app.jds --fir --vm-fast -o app_vm_fast   # v1.5.2: 보호 리프 헬퍼 인라이닝 & #0번째 호출 봉인 키 스케줄 캐시 포함
+./my_compiler build app.jds --fir --vm-fast -o app_vm_fast   # 보호 리프 헬퍼 인라이닝 & #0번째 호출 봉인 키 스케줄 캐시 포함
+./my_compiler build app.jds --fir --strict-secret-entropy --anti-step -o app_guarded
 ./my_compiler build app.jds --fir --wrap-every-op -o app_wrap_all
 
 # 또는 경량 --forge-seed 절차적 합성 (※ ./my_judeccaFIR는 외부 배포 금지)
 ./judeccaFIR selfc build-standalone ./my_judeccaFIR --forge-seed auto --key-out my_forge.seed
 ./my_judeccaFIR --version
-# -> judeccaFIR 1.5.2 (forge=<8-hex>, synth=W4H128, ...)
+# -> judeccaFIR 1.6.0 (forge=<8-hex>, synth=W4H128, ...)
 ```
 
 > [!IMPORTANT]

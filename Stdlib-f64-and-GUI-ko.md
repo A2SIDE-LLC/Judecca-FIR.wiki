@@ -2,6 +2,9 @@
 
 # 표준 라이브러리: `f64`, 파일시스템, TCP 소켓, GUI
 
+> [!TIP]
+> **`v1.6.0` 네이티브 `.jds` 내장 지원:** 기본 IEEE-754 **`f64`** 산술·비교·단항 `-`·`f64()`/`i64()`/`u64()` 캐스트·`print(pi)`(**`libm` 의존성 0**), 일급 부호 있는 **`i64`**, 그리고 최대 **`65,536`** 원소의 대형 고정 배열(`[0; 1024]`, `[0.0; 4096]`)은 이제 **`--with-stdlib` 없이** 바로 컴파일·실행됩니다(상세: [JDS 언어 레퍼런스](JDS-Language-Reference-ko)). `--with-stdlib`는 `fir_f64_sqrt`, 파일시스템, TCP/HTTPS, 동적 FFI, GUI/3D가 필요할 때 사용하세요.
+
 Judecca FIR는 **Personal Forge로 셔플된 호스트콜 ID**(`FPVM_HOSTCALL` / `FIR_HOSTCALL`)를 갖춘 무의존성 C99 표준 라이브러리 런타임(`runtime/fir_stdlib_rt.c` / `runtime/fir_stdlib_bridge.c`)을 포함하여, 순수 `.jds` 프로그램만으로 부동소수점 연산, 파일 I/O, TCP 네트워킹, 60 FPS GUI 렌더링을 실행할 수 있습니다.
 
 ## 순수 `.jds` 내장 GUI 및 타이밍 함수

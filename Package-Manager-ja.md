@@ -1,8 +1,8 @@
 **日本語** · [English](Package-Manager) · [한국어](Package-Manager-ko)
 
-# パッケージマネージャ（`styx` — `v1.5.2`）
+# パッケージマネージャ（`styx` — `v1.6.0`）
 
-`judeccaFIR 1.5.2` には、純粋な `.jud` で実装されたゼロ依存パッケージマネージャ **`styx`**（後方互換エイリアス `pkg` も引き続き利用可能）が組み込まれています。ローカルパス依存・Git URL 依存・公式レジストリ（`https://jud.a2side.com`）依存の解決、`judecca.toml` マニフェスト管理、改ざん検知付き `judecca.lock` ロックファイル生成、およびプロジェクト全体のビルド・実行を単一コマンドで行えます。
+`judeccaFIR 1.6.0` には、純粋な `.jud` で実装されたゼロ依存パッケージマネージャ **`styx`**（後方互換エイリアス `pkg` も引き続き利用可能）が組み込まれています。ローカルパス依存・Git URL 依存・公式レジストリ（`https://jud.a2side.com`）依存の解決、`judecca.toml` マニフェスト管理、改ざん検知付き `judecca.lock` ロックファイル生成、**`v1.6.0` Ed25519 レジストリ署名検証＆TOFU 鍵ピン留め（`--pin-pubkey`、`--pin-sha256`、`--require-pinned-key`、`E5032`）**、およびプロジェクト全体のビルド・実行を単一コマンドで行えます。
 
 ## サブコマンド一覧
 
@@ -11,7 +11,7 @@
 | `judeccaFIR styx init [name]` | カレントディレクトリ（または `[name]`）に `judecca.toml` と `src/main.jds` を生成 |
 | `judeccaFIR styx add <name> <path\|git-url>` | `judecca.toml` にローカルパスまたは Git リポジトリ依存を追加 |
 | `judeccaFIR styx remove <name>` | `judecca.toml` から依存を削除 |
-| `judeccaFIR styx install [--update-lock]` | 依存パッケージを解決・検証し、`judecca.lock` を検証または更新（`--update-lock`） |
+| `judeccaFIR styx install [--update-lock] [--pin-pubkey <hex>] [--pin-sha256 <hex>] [--require-pinned-key]` | 依存パッケージを解決・検証し、`judecca.lock` を検証または更新（`--update-lock`）；Ed25519 レジストリ署名およびピン留め鍵／ハッシュを検証（`STYX_REQUIRE_PINNED=1`） |
 | `judeccaFIR styx list` | 解決済みのパッケージと依存ツリーを表示 |
 | `judeccaFIR styx build [--fir] [--with-stdlib] [--target ...]` | 依存ソースを統合してプロジェクトをビルド（`--fir` や ARM64・`wasm32` 含む全 5 `--target` に対応） |
 | `judeccaFIR styx run` | プロジェクトをビルドして即座に実行 |
@@ -46,18 +46,20 @@ source = "path:../mymath"
 digest = "a1b2c3d4e5f6..."
 ```
 
-## セキュリティ検証（`E5001`・`E5002`、`v1.2.7–v1.2.8` 強化）
+## セキュリティ検証（`E5001`・`E5002`＆`v1.6.0` `E5032` Ed25519 / マルチ IP 強化）
 
-パッケージマネージャはサプライチェーン攻撃・アーカイブ展開時のパス脱出・不正なオプション注入を防ぐため、以下の厳格な検証を行います。
+パッケージマネージャはサプライチェーン攻撃・鍵差し替え MITM・アーカイブ展開時のパス脱出・DoS や不正なオプション注入を防ぐため、以下の厳格な検証を行います。
 
 | エラーコード / 検証 | 条件 | 挙動 |
 |---|---|---|
 | **`E5001`** | パストラバーサル & Zip Slip 検出 | パッケージ名やエントリファイルに `..` や絶対パスが含まれる場合、また展開前の `tar -tvzf` 事前検証で危険なエントリ（Zip Slip）を検出した場合に即座に拒否して終了します。 |
 | **`E5002`** | ロックファイルダイジェスト改ざん検出 | 依存パッケージの内容が `judecca.lock` に記録されたダイジェストと一致しない場合、ビルド／インストールを拒否します。意図的な更新の場合は `styx install --update-lock` を明示的に実行してください。 |
+| **`E5032` & Ed25519 鍵ピン留め（`v1.6.0` H8）** | レジストリ署名／TOFU 不一致 | 組み込みゼロ依存 RFC 8032 Ed25519 でレジストリ署名を `--pin-pubkey`、`--pin-sha256`、または `~/.styx/trusted_keys` と照合します。TOFU 鍵の不一致時は即座に **`E5032`** でフェイルクローズし、`--require-pinned-key`（`STYX_REQUIRE_PINNED=1`）を指定すると CI／本番での未ピン留めインストールを禁止します。 |
 | **安全な `git clone --`** | Git URL オプションインジェクション防止 | `git clone` 呼び出し時にリポジトリ URL の直前へ `--` を付与し、`-` で始まる悪意ある URL によるオプション注入を防止します。 |
 | **レジストリ上書き & slowloris 対策（`v1.4.4`）** | 同一バージョン公開／アイドル停滞 | 同一バージョンのパッケージ上書きをブロック（`HTTP 409 Conflict`）し、`styx` レジストリの slowloris アイドル停滞への耐性を強化しました。レート制限はループバック上でプロキシ信頼を明示しない限り、偽装された `X-Forwarded-For` / `CF-Connecting-IP` を無視します。 |
 | **バージョン履歴 & 同時接続上限（`v1.4.5`）** | ピンポン上書き／ワーカー枯渇 | 追記専用 `<name>.versions` 追跡を追加してバージョンのピンポン上書き（`0.1.0 → 0.1.1 → 0.1.0` は `HTTP 409 Conflict`）を防止し、最大同時ワーカー数を 64・IP あたり上限 4（`HTTP 429`）へ引き上げました。 |
 | **`.versions` ストリーミング & フェイルクローズ（`v1.4.6`）** | 巨大履歴による上書き回避 | `pkg_versions_contains` が 4 MiB 上限なしの行単位ストリーミングで `.versions` を読み取り、読み取りエラー時はフェイルクローズ（`HTTP 500`）します。 |
+| **マルチ IP 公平性 & slow-header 排除（`v1.6.0`）** | 分散 `/24` フラッド／低速ヘッダ攻撃 | `styx serve` に **最大 128 クライアント上限**・**`/24` サブネット接続上限**・**slow-header 排除**を実装し、分散マルチ IP 枯渇攻撃下でもレジストリ応答性を維持します。 |
 
 ## コピペで試すチュートリアル：`mymath` + `myapp`
 
@@ -153,7 +155,11 @@ echo "// modified" >> ../mymath/src/lib.jds
 ./judeccaFIR styx add mymath
 ```
 
-### 自前レジストリサーバーの起動 (`styx serve`)
+### 自前レジストリサーバーの起動 (`styx serve`) & 鍵ピン留め検証 (`v1.6.0`)
 ```bash
+# 自前レジストリを起動（v1.6.0: 128 クライアント上限・/24 サブネット上限・slow-header 排除を適用）
 ./judeccaFIR styx serve --bind 127.0.0.1:9450 --dir ./registry --token <admin_secret>
+
+# ピン留め Ed25519 鍵・SHA-256 による厳格な CI インストール（~/.styx/trusted_keys TOFU 不一致は E5032 でフェイルクローズ）
+STYX_REQUIRE_PINNED=1 ./judeccaFIR styx install --pin-pubkey "<ed25519-hex>" --pin-sha256 "<sha256-hex>"
 ```

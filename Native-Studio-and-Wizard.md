@@ -1,6 +1,6 @@
 [日本語](Native-Studio-and-Wizard-ja) · **English** · [한국어](Native-Studio-and-Wizard-ko)
 
-# Native Compiler Studio & Interactive Wizard (`v1.5.2`)
+# Native Compiler Studio & Interactive Wizard (`v1.6.0`)
 
 Starting in `v1.3.3`–`v1.4.0`, `judeccaFIR` ships both a **built-in native desktop Compiler Studio (`judeccaFIR gui`)** and a **beginner-friendly interactive terminal wizard (`judeccaFIR`)** inside the single standalone binary — with **zero browser required** and **zero static GUI library linkage** (`ldd judeccaFIR` still depends only on `libc.so.6`).
 
@@ -131,9 +131,9 @@ Both the Native Studio (`01 Workspace`) and the CLI (`--target <name>`) emit out
 | Target Flag | Output Format | Status & Notes |
 |---|---|---|
 | `linux-x86_64` | Linux ELF64 | **Runtime-verified** default native target (Tier 1 Hardened Poly-VM v4 + MBA v2 with `--fir`) |
-| `windows-x86_64` | Windows PE32+ `.exe` | **Experimental / stub** container output (valid PE64 format; not yet full runtime verified) |
-| `aarch64-linux` | ARM64 Linux ELF64 | **Experimental / stub** container output (valid ELF64 format; not yet full runtime verified) |
-| `aarch64-macos` | Apple Silicon ARM64 Mach-O | **Experimental / stub** container output (valid Mach-O format; not yet full runtime verified) |
+| `windows-x86_64` | Windows PE32+ `.exe` | **Real runnable binary (`v1.6.0`)** via `x86_64-w64-mingw32-gcc` (`FIR_CC_WINDOWS`, incl. `--fir --shield=max` Win32 `IsDebuggerPresent`/`CheckRemoteDebuggerPresent` + `FNV-1a`; fails closed if absent; `--allow-experimental-stub` preserved for stub containers) |
+| `aarch64-linux` | ARM64 Linux ELF64 | **Real runnable binary (`v1.6.0`)** via `aarch64-linux-gnu-gcc` (`FIR_CC_AARCH64`; fails closed if absent; `--allow-experimental-stub` preserved for stub containers) |
+| `aarch64-macos` | Apple Silicon ARM64 Mach-O | **Experimental / stub** container output (valid Mach-O format; requires `--allow-experimental-stub`) |
 | `wasm32` | WebAssembly 1.0 `.wasm` | **Runtime-verified** (`~455 B–955 B` binary or `--web-out <dir>` browser bundle) |
 
 ---
@@ -154,6 +154,6 @@ Both the Native Studio (`01 Workspace`) and the CLI (`--target <name>`) emit out
 
 ## Related Guides
 
-- [Getting Started](Getting-Started) — Download `v1.5.2` and run your first program in 60 seconds
+- [Getting Started](Getting-Started) — Download `v1.6.0` and run your first program in 60 seconds
 - [3-Tier Security, Streaming V5 & Enclave](FIR2-Shield-and-Server-Lease) — Deep dive on Tier 1 Poly-VM v4 + MBA v2 (`--fir`), Tier 2 `--external-key --key-out` / Native Streaming V5 (`FBN5`), and Tier 3 `--fir-enclave`
 - [Tools, IDE & Self-Hosting](Tools-and-IDE) — Built-in LSP 3.17 server, `bindgen`, VS Code extension, and 0%-Rust self-rebuild
